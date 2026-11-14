@@ -50,8 +50,10 @@ send: async func(device-addr: string, data-type: data-type,
 `progress-event` 填了的话，传输期间宿主会以**插件消息**（`on-event` 的 `plugin-message`）送回：
 
 ```json
-{ "eventName": "<你填的事件名>", "payload": "{\"progress\": 0.42}" }
+{ "eventName": "<你填的事件名>", "payload": "{\"progress\": 0.42}", "host": true }
 ```
+
+宿主发的插件消息都带 `"host": true`，别的插件用 `event.send-event` 广播的消息不会有，可以据此分辨。
 
 `progress` 在 0 到 1 之间，不会比每 250 ms 更频繁，成功结束时一定有一条 `1.0`。
 

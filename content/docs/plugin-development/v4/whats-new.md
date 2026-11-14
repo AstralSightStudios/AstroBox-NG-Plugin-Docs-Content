@@ -68,6 +68,7 @@ match transport::send(&addr, &data).await {
 ## 5. 新增能力
 
 - [HTTP 服务器](./host-api/http-server)：在本机起一个端口，常用于接 OAuth 回调
+- [WebSocket](./host-api/websocket)：作为客户端连接 `ws://` / `wss://` 服务器，推送或拉取收消息
 - [应用内浏览器](./host-api/browser)：可拦截导航、读 cookie、注入 JS
 
 - [设备通知与实时活动](./host-api/notification)：向穿戴设备发送、更新及撤回通知和超级岛实时活动

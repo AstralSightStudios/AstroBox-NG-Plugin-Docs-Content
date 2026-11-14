@@ -72,8 +72,11 @@ cancel-task: async func(task-id: string) -> result<_, string>;
 
 ```json
 { "eventName": "queue.task",
-  "payload": "{\"taskId\":\"plugin-…\",\"status\":\"running\",\"progress\":0.42}" }
+  "payload": "{\"taskId\":\"plugin-…\",\"status\":\"running\",\"progress\":0.42}",
+  "host": true }
 ```
+
+宿主发的插件消息都带 `"host": true`，别的插件用 `event.send-event` 广播的同名事件不会有，可以据此分辨。
 
 | 字段 | 含义 |
 |---|---|

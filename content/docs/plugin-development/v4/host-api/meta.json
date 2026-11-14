@@ -2,6 +2,7 @@
   "title": "Host API",
   "pages": [
     "http-server",
+    "websocket",
     "browser",
     "notification",
     "identity",
