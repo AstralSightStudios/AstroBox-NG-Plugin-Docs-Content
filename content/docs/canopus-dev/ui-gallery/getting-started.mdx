@@ -17,10 +17,6 @@ canopus-abi = { git = "https://github.com/AstralSightStudios/Canopus.git" }
 
 `band-10-pro` 会启用 `aeris_ui::device` 下的原生 LVGL 组件，对应小米手环 10 Pro 固件 `3.101.043`。只使用布局或配色时，可以不加这个 feature；`gallery` 则是 Aeris UI Gallery 应用自己用的开关，普通模块一般用不到。
 
-## 在浏览器调试应用
-
-使用包含 DevBox 的 Aeris UI 修订后，应用可以沿用上面的 Git 依赖写法。在应用目录运行 `cargo aeris-devbox`，调试器会使用 Cargo 已解析的 Aeris UI 版本。首次安装命令及注册应用首页的方式见 [DevBox 接入说明](https://github.com/ClaralightDesign/Aeris-UI/tree/main/devbox)。
-
 ## 在页面中创建组件
 
 在 Canopus 页面的创建回调里调用下面的代码，把有效的 LVGL 父对象传给 `mount_progress`。这里的横向进度条由 LVGL 直接绘制，不需要加载位图。记得保留返回的句柄，页面销毁之前都可以通过 `set` 更新进度。
