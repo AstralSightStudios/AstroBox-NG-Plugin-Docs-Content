@@ -1,5 +1,5 @@
 ---
-title: "分页器与分页指示器"
+title: "Page Indicator"
 description: "横向切换同宽页面，并让圆点跟随页间进度。"
 ---
 
@@ -12,7 +12,7 @@ use aeris_ui::{
 };
 ```
 
-<AerisPreview component="pager" title="分页器与分页指示器预览">
+<AerisPreview component="pager" title="Page Indicator 预览">
 
 ```rust title="基础用法"
 use aeris_ui::{
@@ -46,7 +46,19 @@ if !pager.is_null() {
 
 </AerisPreview>
 
-指示器放在分页器外，页面切换时仍然可见。`Indicator<N>` 的圆点数由泛型决定，必须和实际页数一致；多出来的圆点不会被使用。
+指示器放在分页器外，页面切换时仍然可见。全屏页面可用 `Indicator::new_for_viewport` 创建底部渐隐和对应设备的指示器。小米手环 11 使用弧形分页点，非当前页的点以 40% 不透明度绘制。横向翻页与点按圆点都可在上方预览试用。`Indicator<N>` 的圆点数由泛型决定，必须和实际页数一致；多出来的圆点不会被使用。
+
+## 设计变体与 Rust 接口
+
+Figma 的 `Page Indicator` 示例覆盖 2–5 页，`Current page` 从 1 开始。Rust `PageIndicatorState { active, count }` 使用零基索引，设计稿第 1 页对应 `active: 0`。纯布局支持最多 8 个圆点，超出当前页范围的索引夹到最后一页。设备端 `Indicator<N>` 由调用方提供圆点数量。
+
+```rust title="Rust 组件示例"
+use aeris_ui::{PageIndicatorLayout, PageIndicatorState};
+
+pub fn second_of_three() -> PageIndicatorLayout {
+    PageIndicatorLayout::measure(PageIndicatorState { active: 1, count: 3 })
+}
+```
 
 ## 组件结构
 
@@ -166,8 +178,8 @@ pub unsafe fn page(parent: Obj, x: i32, width: i32, height: i32) -> Obj
 
 ## 相关组件
 
-- [滚动容器](./scroll.mdx)：子页内的纵向列表。
-- [页面容器](./page.mdx)：承载分页器和指示器。
-- [状态卡](./status-card.mdx)：分页演示中的页面内容。
+- [Scroll Area](./scroll.mdx)：子页内的纵向列表。
+- [Page](./page.mdx)：承载分页器和指示器。
+- [Status Card](./status-card.mdx)：分页演示中的页面内容。
 
 设备端入口：`device::lv::{pager, page} · device::page_indicator::Indicator`

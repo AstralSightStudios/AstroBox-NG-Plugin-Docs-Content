@@ -1,5 +1,5 @@
 ---
-title: "滚动容器"
+title: "Scroll Area"
 description: "在固定标题栏和底部渐隐之间浏览纵向内容。"
 ---
 
@@ -13,7 +13,7 @@ use aeris_ui::{
 };
 ```
 
-<AerisPreview component="scroll" title="滚动容器预览">
+<AerisPreview component="scroll" title="Scroll Area 预览">
 
 ```rust title="基础用法"
 use aeris_ui::{
@@ -61,6 +61,10 @@ if !list.is_null() {
 | 标题栏 | 单独创建，不随列表滚动。 |
 
 ## 示例
+
+### 按挂载的栏计算留白
+
+先用 `viewport.vertical_content()` 创建纵向滚动区，再用 `page::scroll_bars(list, Some(&header), Some(&indicator))` 按实际挂载的标题栏与分页栏计算上下内边距。挂载在其中的控件从留白后的内容原点开始布局。只有单侧固定栏时，另一侧传入 `None`。也可用 `page::scroll_with_bars` 一次创建全屏滚动区并设置留白。
 
 ### 自定义可视高度
 
@@ -137,8 +141,8 @@ pub unsafe fn scroll_in(parent: Obj, bounds: Rect) -> Obj
 
 ## 相关组件
 
-- [页面容器](./page.mdx)：承载列表、标题栏和渐隐层。
-- [分页器](./pager.mdx)：横向切换带滚动列表的页面。
-- [卡片](./card.mdx)：列表项的常用形态。
+- [Page](./page.mdx)：承载列表、标题栏和渐隐层。
+- [Page Indicator](./pager.mdx)：横向切换带滚动列表的页面。
+- [Jump Card](./card.mdx)：列表项的常用形态。
 
 设备端入口：`device::page::scroll_in`

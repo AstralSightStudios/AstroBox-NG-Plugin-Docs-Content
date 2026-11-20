@@ -1,0 +1,38 @@
+---
+title: "Text Block"
+description: "显示分组标题、多行说明或带图标的紧凑标题。"
+---
+
+<AerisPreview component="text-block" title="Text Block 预览">
+
+```rust title="Rust 组件示例"
+use aeris_ui::{
+    device::{lv::Obj, text_block::{self, TextBlockOptions, TextBlockStyle}},
+    geometry::Rect,
+};
+
+pub unsafe fn mount(root: Obj) -> Option<Obj> {
+    unsafe {
+        text_block::create(root, Rect::new(4, 8, 328, 80), "Default Screen", "", TextBlockOptions {
+            style: TextBlockStyle::Compact,
+            show_subtitle: false,
+            ..TextBlockOptions::default()
+        })
+    }
+}
+```
+
+</AerisPreview>
+
+## 布局与属性
+
+Figma 的 `Text Block` 有两个同名 `Default` 变体。Rust 通过 `TextBlockStyle` 区分。两种布局的容器背景都默认透明，由父页面提供底色。
+
+| Figma 属性 | Rust 类型 | 默认 | 行为 |
+| --- | --- | --- | --- |
+| 布局 | `style: TextBlockStyle` | `Standard` | `Standard` 在标题下方显示可换行的详细说明。`Compact` 布局在标题前显示图标。 |
+| `Title` | `show_title: bool` | `true` | 隐藏时释放标题占用的空间。 |
+| `Subtitle` | `show_subtitle: bool` | `true` | 控制 `Standard` 布局的说明。`Compact` 只有图标和标题。 |
+| 图标 | `icon: Option<&CStr>` | `None` | `Compact` 默认用带局部底板的灯泡图标，可传自定义图标路径。 |
+
+用 `text_block::create(parent, area, title, subtitle, options)` 创建，返回 `Option<Obj>`。组件不响应点击。`area` 决定换行说明的可用空间。同时显示标题和说明时至少需要 102 px 高度，其余组合至少需要 80 px。设计宽度 408 px，手环页面可传 328 px，并根据说明长度预留高度。

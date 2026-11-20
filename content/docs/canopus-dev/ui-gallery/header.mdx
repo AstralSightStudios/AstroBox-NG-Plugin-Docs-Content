@@ -1,32 +1,94 @@
 ---
-title: "标题栏"
+title: "Header & Footer"
 description: "承载主次标题、时钟和快捷操作，并在两组标题间过渡。"
 ---
 
-标题栏固定在页面顶部，用两个标题表述同一页面的不同范围，比如“我的计时”和“快速计时”。左侧在设置与返回之间切换，右侧是新建按钮；标题和时钟会随当前范围移动，切换时有 360 ms 的连续过渡。
+Header & Footer 用于承载时钟、当前标题和页面操作。页面可选顶部、底部或简洁布局。顶部的三种标题布局可以随滚动在大标题和小标题之间切换。预览按所选设备显示完整页面。上下滚动时，列表会从固定栏的半透明渐变背景下方经过。
 
 ```rust title="Rust"
 use aeris_ui::device::header;
 ```
 
-<AerisPreview component="header" title="标题栏预览">
+<AerisPreview component="header" title="Header & Footer 预览">
 
 ```rust title="基础用法"
-use aeris_ui::device::header;
+use aeris_ui::device::header::{HeaderBar, HeaderOptions, HeaderStyle};
 
-unsafe { header::build(root, on_settings, on_back, on_add) };
-header::configure(false, b"My timers\0", b"Quick timers\0");
-header::show(false, false);
-
-// 切换范围时播放过渡。
-header::show(true, true);
+let header = unsafe {
+    HeaderBar::new_for_viewport(root, aeris_ui::device::display_profile().viewport, "Settings", None, HeaderOptions {
+        style: HeaderStyle::Top,
+        ..HeaderOptions::default()
+    })
+};
 ```
 
 </AerisPreview>
 
-标题和按钮文案都是 NUL 结尾的字节串。`configure` 只负责摆放和提供两组标题，不会自动切换；显示哪一组由 `show` 决定。
+## 设计变体与 Rust 接口
 
-## 组件结构
+Figma 的 `Header&Footer` 包含六种基础布局。小标题的大小切换由 `large_title` 控制。
+
+| Figma `Style` | `HeaderStyle` | 行为 |
+| --- | --- | --- |
+| `Top&Regular` / `Top&LargeTitle` | `Top`（默认） | 顶部居中，左侧设置，右侧新增。 |
+| `Bottom&Regular` | `Bottom` | 底部栏，显示时钟、标题和两侧操作。 |
+| `Left` / `Left&LargeTitle` | `Left` | 文本靠左，右侧关闭。 |
+| `Right` / `Right&LargeTitle` | `Right` | 文本靠右，左侧返回。 |
+| `Simple` | `Simple` | 右对齐时钟。 |
+| `CenterSimple` | `CenterSimple` | 居中时钟。 |
+
+`HeaderBar::new(page_root, title, scroll, options)` 返回 `Option<HeaderBar>`。`title` 是普通 `&str`。`HeaderOptions::large_title` 为 `bool`，默认 `false`，用于 `Top`、`Left` 和 `Right`。左右回调为 `Option<LvxEventCallback>`，默认 `None`。已有主次标题动效仍使用 `build/configure/show`。
+
+`HeaderStyle::ClockOnly` 已弃用，原有调用可改用 `HeaderStyle::CenterSimple`。
+
+新页面可用 `HeaderBar::new_for_viewport` 搭配 `HeaderStyle::Navigation`。小米手环 11 的导航标题在滚动时保留同一文字节点，从 7 apx 连续缩到 4.5 apx。10 Pro 仍用大、小标题过渡。手环 11 的 `HeaderButton` 和 `FooterButton` 变体分别在胶囊顶端和底端放置按钮。
+
+## 大标题展示
+
+打开 `Large Title` 标签内的下拉菜单可切换三个按钮组合。
+
+| 预览选项 | 按钮 | `HeaderStyle` |
+| --- | --- | --- |
+| `2 Buttons` | 左侧设置、右侧新增 | `Top` |
+| `Right` | 右侧关闭 | `Left` |
+| `Left` | 左侧返回 | `Right` |
+
+每个组合都支持上下滚动。10 Pro 上的大标题在固定栏下方有独立的 91 px 高区域，由 `large_title_area()` 返回。启用时传入纵向滚动容器，用 `header.content_top()` 获取列表或正文的起始位置。在应用的 `LV_EVENT_SCROLL`（12）回调里用 `lvx_object_scroll_y` 取得偏移，交给 `update_scroll`。0 px 显示大标题，滚到 91 px 显示完整小标题，中途大标题淡出，栏内的小标题淡入并略微向上移动。回顶时效果逆转，顶部回弹按 0 px 处理。内容短于可滚动范围时，标题跟随实际偏移。
+
+`page::right_header` 已弃用。可用 `HeaderStyle::Right` 和 `on_left` 迁移。需要自定义 `about` 外观时可继续调用 `page::header`。以下代码展示使用 `scroll_bars` 为实际挂载的标题栏预留空间。
+
+```rust title="Rust 组件示例"
+use aeris_ui::{
+    device::{display_profile, header::{HeaderBar, HeaderOptions, HeaderStyle}, lv::Obj, page},
+};
+use canopus_target_private::lvx_object_scroll_y;
+
+pub unsafe fn mount(root: Obj) -> Option<(HeaderBar, Obj, i32)> {
+    let viewport = display_profile().viewport;
+    let body = unsafe { page::scroll_in(root, viewport.vertical_content()) };
+    let header = unsafe {
+        HeaderBar::new_for_viewport(root, viewport, "Settings", Some(body), HeaderOptions {
+            style: HeaderStyle::Navigation,
+            large_title: true,
+            ..HeaderOptions::default()
+        })
+    }?;
+    page::scroll_bars(body, Some(&header), None);
+    let content_top = header.content_top();
+    Some((header, body, content_top))
+}
+
+// 在 body 的 LV_EVENT_SCROLL 回调中调用，并传入同一页面保存的句柄。
+pub unsafe fn on_body_scroll(header: &HeaderBar, body: Obj) {
+    header.update_scroll(unsafe { lvx_object_scroll_y(body) });
+}
+```
+
+## 主次标题切换（旧版入口）
+
+旧版计时页面使用两组标题描述当前范围，例如“我的计时”和“快速计时”。两组标题的过渡时长为 360 ms。
+
+### 组件结构
 
 | 组成 | 说明 |
 | --- | --- |
@@ -66,7 +128,7 @@ unsafe {
         on_settings,
     );
 }
-header::show_secondary(false, false);
+header::show_secondary(false);
 ```
 
 `build_secondary` 使用独立的标题栏实例，不会影响主标题栏。销毁页面前调用 `stop_secondary`。
@@ -125,7 +187,7 @@ pub unsafe fn build(
 | `show(secondary, animated)` | 显示主标题或次标题，并决定是否过渡。 |
 | `settle()` | 立即完成当前过渡。 |
 | `stop()` | 停止过渡定时器；删除根对象前调用。 |
-| `show_secondary(secondary, animated)` | 次级标题栏的显示入口。 |
+| `show_secondary(secondary)` | 次级标题栏的显示入口。 |
 | `settle_secondary()` / `stop_secondary()` | 次级标题栏的完成与清理。 |
 | `build_secondary(root, titles, on_back, action_icon, on_action)` | 创建返回加动作按钮的标题栏。 |
 
@@ -144,21 +206,21 @@ pub unsafe fn build(
 
 - 标题使用 `Color::Accent`，时钟和图标使用主文字色或素材原色。
 - 左侧按钮使用黑色底图；右侧按钮使用主色底图，图标会根据主题重新染色。
-- 页面背景由[页面容器](./page.mdx)提供，标题栏只画自己的两半底图。
+- 页面背景由[Page](./page.mdx)提供，标题栏只画自己的两半底图。
 - 换主题时通过[主题生成器](./theme.mdx)更新语义色和按钮素材。
 
 ## 交互与适配
 
-- 标题栏素材和时钟布局按 336 × 480 设备设计，不随分辨率缩放。
+- 旧版 `build/configure/show` 沿用 10 Pro 的布局。新页面可传入设备视口，由 `HeaderBar` 处理边缘按钮、时钟和标题位置。
 - 网页预览读取浏览器本地时间，固件读取设备时间，两边可能不同。
 - 删除根对象前调用 `stop()` 或 `stop_secondary()`，否则过渡回调还会继续访问对象。
 - `configure` 必须在 `build` 之后调用；没有实例时它什么也不做。
-- 简单返回页优先用 `page::right_header`，避免为一个按钮维护完整标题栏。
+- 简单返回页使用 `HeaderBar::new` 和 `HeaderStyle::Right`。
 
 ## 相关组件
 
-- [页面容器](./page.mdx)：标题栏的挂载点。
-- [图标按钮](./icon-button.mdx)：标题栏里的圆钮形态。
-- [滚动容器](./scroll.mdx)：标题栏下方的固定列表区域。
+- [Page](./page.mdx)：标题栏的挂载点。
+- [Round Button](./icon-button.mdx)：标题栏里的圆钮形态。
+- [Scroll Area](./scroll.mdx)：标题栏下方的固定列表区域。
 
 设备端入口：`device::header`

@@ -1,5 +1,5 @@
 ---
-title: "弹窗"
+title: "Dialog"
 description: "在模糊背景上请求确认，保留当前页面上下文。"
 ---
 
@@ -12,7 +12,39 @@ use aeris_ui::{
 };
 ```
 
-<AerisPreview component="dialog" title="弹窗预览">
+<AerisPreview component="dialog" title="Dialog 预览">
+
+```rust title="自适应确认弹窗"
+use aeris_ui::device::{dialog, display_profile, lv::Obj};
+
+static mut DIALOG: Option<dialog::Layers> = None;
+
+let viewport = display_profile().viewport;
+let layers = unsafe {
+    dialog::confirmation(
+        root, viewport, "Save changes?",
+        "Do you want to save your changes before leaving?",
+        dialog::Action { label: "Continue", callback: on_confirm },
+        Some("Cancel"),
+    )
+};
+if let Some(layers) = layers {
+    unsafe { DIALOG = Some(layers) };
+    dialog::open(root, layers);
+}
+
+extern "C" fn on_confirm(_: Obj) {
+    if let Some(layers) = unsafe { DIALOG } {
+        dialog::close(layers);
+    }
+}
+```
+
+</AerisPreview>
+
+`dialog::confirmation` 根据设备视口布置标题、正文和按钮。将取消文案设为 `None` 可显示单按钮版本。DevBox 会按画布尺寸生成背景模糊，手环 11 的原生构建使用半透明遮罩。
+
+## 兼容旧版弹窗
 
 ```rust title="基础用法"
 use aeris_ui::{capsule::CapsuleKind, device::{dialog, lv, page}};
@@ -44,9 +76,20 @@ extern "C" fn reset(event: lv::Obj) {
 }
 ```
 
-</AerisPreview>
-
 `confirm` 会把弹窗挂到当前页面的 `LIMIT`，并返回表面对象。`dialog::show` 从事件数据里取出根对象，然后把这块表面移到前景。
+
+## 设计变体与 Rust 接口
+
+Figma 的 `Dialog` 对应 `device::dialog::confirm`，标题、说明、取消和继续文案由调用方传入。设计样例为 336 × 480 px 的确认对话框。需要自己布置内容时使用 `dialog::layers`。
+
+```rust title="Rust 组件示例"
+use aeris_ui::device::{dialog, lv::Obj};
+
+pub unsafe fn confirm_save(root: Obj, on_confirm: extern "C" fn(Obj)) -> Obj {
+    unsafe { dialog::confirm(root, "Save changes?", &["Your settings will be updated."],
+        "Continue", "Cancel", on_confirm) }
+}
+```
 
 ## 组件结构
 
@@ -185,8 +228,8 @@ pub unsafe fn confirm(
 
 ## 相关组件
 
-- [确认浮层](./confirmation-overlay.mdx)：操作完成后的结果反馈。
-- [胶囊按钮](./capsule-button.mdx)：弹窗底部按钮的形态。
-- [菜单](./menu.mdx)：不需要阻断页面时使用局部菜单。
+- [Confirmation Overlay](./confirmation-overlay.mdx)：操作完成后的结果反馈。
+- [Button](./capsule-button.mdx)：弹窗底部按钮的形态。
+- [Card Menu](./menu.mdx)：不需要阻断页面时使用局部菜单。
 
 设备端入口：`device::dialog::{confirm, show, dismiss}`

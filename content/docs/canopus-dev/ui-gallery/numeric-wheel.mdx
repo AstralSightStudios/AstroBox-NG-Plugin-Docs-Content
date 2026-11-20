@@ -1,5 +1,5 @@
 ---
-title: 数字滚轮
+title: "Numeric Wheel"
 description: 上下拖动一至三列数字滚轮，松手后吸附到选中值。
 ---
 
@@ -12,7 +12,9 @@ use aeris_ui::{
 };
 ```
 
-<AerisPreview component="numeric-wheel" title="数字滚轮预览">
+在预览中切换设备可查看列宽和字号的变化。每列至少需要 72 px；小米手环 11 的安全区宽 188 px，最多排两列。
+
+<AerisPreview component="numeric-wheel" title="Numeric Wheel 预览">
 
 ```rust title="基础用法"
 use aeris_ui::{device::numeric_wheel::{Column, NumericWheel}, geometry::Rect};
@@ -41,6 +43,25 @@ let [month, day] = app.wheel.finish();
 </AerisPreview>
 
 把回调事件原样交给 `handle_event`，提交时调用 `finish`。
+
+## 设计变体与 Rust 接口
+
+Figma 的 `NumPickers` 对应 `NumericWheelStyle::WithUnit`（`Default`）和 `NumericWheelStyle::NumberOnly`（`Variant2`）。通过 `mount_with_styles` 按列传入样式。默认样式为 `WithUnit`，要求标签是 NUL 结尾的字节串。`NumberOnly` 将数字窗垂直居中，标签可留空。旧 `NumericWheel::mount` 已弃用，兼容入口为所有列选择 `WithUnit`。
+
+```rust title="Rust 组件示例"
+use aeris_ui::{
+    device::{lv::Obj, numeric_wheel::{Column, NumericWheel, NumericWheelStyle}},
+    geometry::Rect,
+};
+
+pub unsafe fn mount(root: Obj, on_scroll: extern "C" fn(Obj)) -> Option<NumericWheel<1>> {
+    unsafe { NumericWheel::mount_with_styles(
+        root, Rect::new(0, 84, 336, 200),
+        [Column { min: 0, max: 59, initial: 15, label: b"", badge_width: 0 }],
+        [NumericWheelStyle::NumberOnly], 0, on_scroll,
+    ) }
+}
+```
 
 ## 组件结构
 
@@ -124,7 +145,7 @@ if day > last {
 
 ## 接口参考
 
-### `NumericWheel::mount`
+### `NumericWheel::mount`（兼容入口）
 
 ```rust
 pub unsafe fn mount(
@@ -186,13 +207,13 @@ pub unsafe fn mount(
 - 在 UI 线程创建；父对象负责销毁，实例使用期间父对象必须有效。
 - 回调必须把事件交给创建时的同一实例，`handle_event` 依靠滚动对象指针找到对应列。
 - 组件自身不校验业务规则，月份天数、时区或时长上限由应用处理。
-- 每列最多 100 个值；需要更大范围时改用[分级滑块](./stepped-slider.mdx)或分段输入。
+- 每列最多 100 个值；需要更大范围时改用[Stepped Slider](./stepped-slider.mdx)或分段输入。
 - 放在页面底部时，确保 200 px 高度和标签区域都不会被裁切。
 
 ## 相关组件
 
-- [分级滑块](./stepped-slider.mdx)：把有限档位映射到一条轨道。
-- [滚动数字](./rolling-time.mdx)：只用于展示时间，不接收输入。
-- [选项网格](./option-grid.mdx)：预设值比连续数字更合适时使用。
+- [Stepped Slider](./stepped-slider.mdx)：把有限档位映射到一条轨道。
+- [Large Scritto Text](./rolling-time.mdx)：只用于展示时间，不接收输入。
+- [Option Grid](./option-grid.mdx)：预设值比连续数字更合适时使用。
 
 设备端入口：`device::numeric_wheel::NumericWheel`

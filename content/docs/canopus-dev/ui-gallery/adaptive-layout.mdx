@@ -1,0 +1,63 @@
+---
+title: 自适应布局与 apx
+description: 根据设备安全区排布 Aeris UI 组件，并用 apx 计算默认字号。
+---
+
+用 `device::display_profile()` 读取当前设备的 `Viewport`。`bounds()` 是完整屏幕范围，`content()` 是相对于页面根对象的矩形安全区。铺底色和挂载全屏分页器时使用屏幕范围。排布需要完整显示的卡片、文字和按钮时使用安全区。[设备配置源码](https://github.com/ClaralightDesign/Aeris-UI/blob/2b5269a/crates/aeris-ui/display-profiles.json)
+
+| 预览设备 | 屏幕尺寸 | 安全区尺寸 | 4 apx |
+| --- | --- | --- | --- |
+| 小米手环 10 Pro | 336 × 480 | 336 × 480 | 25 px |
+| 小米手环 11 | 212 × 520 | 188 × 392 | 22 px |
+| Redmi Watch | 432 × 514 | 388 × 470 | 30 px |
+
+Card Menu、Switcher、Action Card 和旧版键盘的接口仍使用固定布局。文档预览会将这些示例等比缩进所选设备的安全区。
+
+## 在 Gallery 中对照设备
+
+切换设备后，可以横向滑动浏览卡片、按钮和反馈展页。在卡片展页点按 **Inputs** 或 **Input Controls**，可进入滚轮和确认滑块。对照不同设备时，可以留意标题随滚动的变化、分页点的位置和控件字号。[Gallery 源码](https://github.com/ClaralightDesign/Aeris-UI/tree/2b5269a/examples/gallery)
+
+<AerisPreview component="gallery" title="Aeris UI Gallery" />
+
+## 让布局按可用宽度排布
+
+`layout` 可独立于设备功能使用。`Box::children` 包裹内容，`Flex::row` 和 `Flex::column` 排列控件，`Grid::columns` 创建等宽列。`Leaf::new` 可以保存调用方自己的控件数据。空容器可用来绘制底板或留出空间。
+
+```rust title="按可用宽度排布设置项"
+use aeris_ui::{
+    layout::{Box as LayoutBox, Flex, Grid, Leaf},
+    utilities,
+};
+
+let tags = [
+    Leaf::new("Daily").class(utilities!("w-[120px]")),
+    Leaf::new("Workout").class(utilities!("w-[144px]")),
+];
+let tiles = [Leaf::new("Display"), Leaf::new("Sound")];
+let columns = if content.w >= 300 { 2 } else { 1 };
+let children = [
+    Flex::row(&tags).class(utilities!("w-full flex-wrap gap-2")),
+    Grid::columns(columns, &tiles).class(utilities!("w-full gap-2")),
+];
+let root = LayoutBox::children(&children).class(utilities!("w-full p-3 gap-y-3"));
+```
+
+1. 为叶子数据实现 `Measure<T>`，返回首选宽度和指定宽度下的高度。
+2. 调用 `layout::compute(&root, content, &metrics, &mut scratch)`。`scratch` 用 `LayoutSlot::EMPTY` 初始化，需要容纳布局树中的全部节点。如果布局挂在一个已有安全区偏移的滚动容器中，传入以容器原点开始的矩形，避免加入两次偏移。
+3. 在 UI 线程调用 `device::layout::mount`，用回调创建各个叶子控件。安全区尺寸变化时重新计算布局并重建对应子树。
+
+`utilities!` 在编译期解析类名。间距以 4 个设备像素为一档，例如 `p-3` 是 12 px，`p-[18px]` 则直接指定 18 px。网格支持 1–8 列、跨列和自动行高。[完整设置页示例](https://github.com/ClaralightDesign/Aeris-UI/blob/2b5269a/devbox/component-previews/src/layout.rs)
+
+## 用 apx 表达逻辑字号
+
+`TextSize` 将字号角色映射到 apx：正文 4 apx、标题 4.5 apx、显示文字 5 apx、大标题 7 apx、数字 6.5 apx。设备按自己的 apx 比例换算并取整，因此同一个字号角色在不同屏幕上得到不同的像素值。
+
+```rust
+use aeris_ui::{device::display_profile, Apx, TextSize};
+
+let viewport = display_profile().viewport;
+let body_px = TextSize::Body.pixels(viewport);
+let heading_px = viewport.apx(Apx::from_halves(9)); // 4.5 apx
+```
+
+可以用 `lv::text_apx` 或 `cards::text_apx` 显式指定逻辑字号。需要固定尺寸的组件仍可使用 `lv::text_px`。在 DevBox 的「元素」中选中文字，即可对照字号的 apx 来源、实际渲染字号与独立行高。[Aeris DevBox](/docs/canopus-dev/devbox)

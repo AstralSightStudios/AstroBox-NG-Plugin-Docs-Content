@@ -1,6 +1,23 @@
 ---
 title: 主题生成器
-description: 调整 Aeris 基础配色，在小米手环 10 Pro 的组件上预览。
+description: 调整 Aeris 基础配色，切换设备查看 Aeris 配色和按钮材质。
 ---
 
 <AerisThemeGenerator />
+
+## 在应用中使用主题
+
+将主题放在应用根目录的 `aeris.config.toml`，和 `Cargo.toml`、`Canopus.toml` 同级。颜色使用 `#RRGGBB`，省略的字段沿用组件默认值。强调色还会用于推导主按钮的填充和前景色。
+
+```toml title="aeris.config.toml"
+[theme]
+button_style = "glass"
+
+[theme.colors]
+background = "#000000"
+primary_text = "#FFFFFF"
+secondary_text = "#AAAAAA"
+accent = "#0088FF"
+```
+
+`button_style` 可选 `"glass"` 或 `"flat"`，在 Rust 中对应 `ButtonTheme::Glass` 和 `ButtonTheme::Normal`。参考 Gallery 的构建脚本，把 TOML 配置转为应用内的 Rust 代码，并在创建组件前调用 `aeris_ui::theme::apply`。DevBox 会监听这个配置文件，原生安装包需要重新构建。[Gallery 主题构建脚本](https://github.com/ClaralightDesign/Aeris-UI/blob/2b5269a/examples/gallery/build.rs)

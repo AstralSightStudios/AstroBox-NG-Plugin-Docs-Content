@@ -2,6 +2,7 @@
   "title": "Aeris UI",
   "pages": [
     "getting-started",
+    "adaptive-layout",
     "components",
     "theme",
     "linoval-sans",
@@ -14,6 +15,7 @@
     "capsule-button",
     "icon-button",
     "card",
+    "text-block",
     "status-card",
     "switch",
     "radio",

@@ -1,5 +1,5 @@
 ---
-title: "滚动数字"
+title: "Large Scritto Text"
 description: "逐位滚动地呈现时间变化，未变化的数字保持原位。"
 ---
 
@@ -12,7 +12,7 @@ use aeris_ui::{
 };
 ```
 
-<AerisPreview component="rolling-time" title="滚动数字预览">
+<AerisPreview component="rolling-time" title="Large Scritto Text 预览">
 
 ```rust title="基础用法"
 use aeris_ui::{
@@ -28,7 +28,19 @@ if let Some(mut number) = unsafe { RollingNumber::new(root, area, b"2:30", 48) }
 
 </AerisPreview>
 
-文本只接受 ASCII 数字和冒号，最多 8 个字符。`new` 会在首次排布时校验字号和宽度，放不下就返回 `None`，不会给出一个被裁切的数字。
+预览在完整时间放不下时用 `2:30` 演示相同字号。文本只接受 ASCII 数字和冒号，最多 8 个字符。`new` 会在首次排布时校验字号和宽度，放不下就返回 `None`，不会给出一个被裁切的数字。
+
+## 设计变体与 Rust 接口
+
+Figma 的 `Large Scritto Text` 是强调当前读数的大号数字样式。可用 `RollingNumber::new` 的 `font_px: i32` 指定字号，传入数字和冒号。Scritto 为设计稿样式名，设备上由 Aeris 的数字字模绘制。
+
+```rust title="Rust 组件示例"
+use aeris_ui::{device::{lv::Obj, rolling_number::RollingNumber}, geometry::Rect};
+
+pub unsafe fn mount(root: Obj) -> Option<RollingNumber> {
+    unsafe { RollingNumber::new(root, Rect::new(20, 50, 296, 84), b"5:14", 72) }
+}
+```
 
 ## 组件结构
 
@@ -158,8 +170,8 @@ pub unsafe fn detail(parent: Obj, text: &[u8]) -> Option<Self>
 
 ## 相关组件
 
-- [计时卡](./countdown-card.mdx)：卡片内的滚动时间。
-- [进度环](./progress-ring.mdx)：与时间一起呈现剩余比例。
-- [数字滚轮](./numeric-wheel.mdx)：用滚动方式输入数值。
+- [Action Card](./countdown-card.mdx)：卡片内的滚动时间。
+- [Circular Progress Indicator](./progress-ring.mdx)：与时间一起呈现剩余比例。
+- [Numeric Wheel](./numeric-wheel.mdx)：用滚动方式输入数值。
 
 设备端入口：`device::rolling_number::RollingNumber`

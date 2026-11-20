@@ -19,19 +19,19 @@ Aeris UI 是给可穿戴设备用的 Canopus 界面组件库。它要解决的�
 
 点九图（Nine-patch）的思路，是把底图分成固定区和可伸缩区。四角保留形状，上下边沿沿水平方向伸缩，左右边沿沿垂直方向伸缩，中间区域填满剩余空间。这样卡片变宽时，圆角和描边仍能保持原来的比例，不会跟着一起被拉扁。[Android Developers · NinePatch](https://developer.android.com/develop/ui/views/graphics/drawables#nine-patch)
 
-Aeris UI 的九宫格模型只需要四张角图和一张均匀底图，四边与中央复用同一张底图。`NineSliceLayout::measure` 负责计算九块区域的位置与尺寸，常规角块是 38 × 38 px；空间不够时，角块会被限制在可用宽高的一半。当前默认卡面在资源生成阶段就拼成一张 328 × 98 px 的位图，设备端只用一个 LVGL 图像对象绘制。[九宫格布局源码](https://github.com/ClaralightDesign/Aeris-UI/blob/14cab6f1516a5bfb2f14032277cbe6515f0c94ff/crates/aeris-ui/src/nine_slice.rs) · [卡片用法](./card.mdx)
+Aeris UI 的九宫格模型只需要四张角图和一张均匀底图，四边与中央复用同一张底图。`NineSliceLayout::measure` 负责计算九块区域的位置与尺寸，常规角块是 38 × 38 px；空间不够时，角块会被限制在可用宽高的一半。当前默认卡面在资源生成阶段就拼成一张 328 × 98 px 的位图，设备端只用一个 LVGL 图像对象绘制。[九宫格布局源码](https://github.com/ClaralightDesign/Aeris-UI/blob/14cab6f1516a5bfb2f14032277cbe6515f0c94ff/crates/aeris-ui/src/nine_slice.rs) · [Jump Card](./card.mdx)
 
-固定高度的胶囊按钮在设备端用左、中、右三片。常用尺寸下，两端各占 80 px，中段随按钮宽度伸缩。页面给出 336 px 可用宽度时，`page::button_in` 会在两侧各内缩 3 px，得到 330 px 的按钮，其中 170 px 由中段填充。按钮标签是独立排版的，三片位图只负责画底面，改文案不会影响切片。[胶囊按钮用法](./capsule-button.mdx) · [切片绘制源码](https://github.com/ClaralightDesign/Aeris-UI/blob/14cab6f1516a5bfb2f14032277cbe6515f0c94ff/crates/aeris-ui/src/device/lv.rs#L336)
+固定高度的胶囊按钮在设备端用左、中、右三片。常用尺寸下，两端各占 80 px，中段随按钮宽度伸缩。页面给出 336 px 可用宽度时，`page::button_in` 会在两侧各内缩 3 px，得到 330 px 的按钮，其中 170 px 由中段填充。按钮标签是独立排版的，三片位图只负责画底面，改文案不会影响切片。[Button](./capsule-button.mdx) · [切片绘制源码](https://github.com/ClaralightDesign/Aeris-UI/blob/14cab6f1516a5bfb2f14032277cbe6515f0c94ff/crates/aeris-ui/src/device/lv.rs#L336)
 
 ### 按安全区分配可用空间
 
-`Viewport` 同时保存屏幕边界和矩形安全区。`page::screen_in` 按屏幕边界创建页面根对象，`Viewport::content()` 把安全区换算成相对于页面根对象的 `Rect`。你可以把这个矩形交给 `scroll_in`，也可以从中划分按钮和输入控件的区域。数字滚轮会按可用宽度排 1–3 列，收窄时先缩列间距和列宽，每列至少保留 72 px，整组居中。[页面容器](./page.mdx) · [数字滚轮](./numeric-wheel.mdx)
+`Viewport` 同时保存屏幕边界和矩形安全区。`page::screen_in` 按屏幕边界创建页面根对象，`Viewport::content()` 把安全区换算成相对于页面根对象的 `Rect`。你可以把这个矩形交给 `scroll_in`，也可以从中划分按钮和输入控件的区域。数字滚轮会按可用宽度排 1–3 列，收窄时先缩列间距和列宽，每列至少保留 72 px，整组居中。[Page](./page.mdx) · [Numeric Wheel](./numeric-wheel.mdx)
 
-适配的边界要说清楚：以组件支持的尺寸入口为准。默认卡面、标题栏位图这些，仍然按当前设备规格绘制，不是无限拉伸的矢量图。网页预览会随文档栏宽等比缩放画布，并把点击坐标换算回设备坐标，所以预览里点得准，不代表真机上可以照抄屏幕坐标。
+`device::display_profile()` 返回当前屏幕配置。布局组件可以用 `Viewport::content()` 内的宽度决定一列还是多列，默认字号则按设备的 apx 比例计算。带有「预览设备」菜单的示例会按所选设备的分辨率、安全区和字号重新渲染，并保留当前样式与参数。[自适应布局与 apx](./adaptive-layout.mdx)
 
 ## 让动效解释变化
 
-动效从触点和状态出发，不是给每个东西都加一段入场动画。复选框的方形底板渐变颜色和透明度，勾号或减号从中心缩放，卡片和文字保持原位。分级滑块让轨道的填充段数与当前档位对应，点按两端和拖动轨道得到一致的反馈。连续点按复选框时，动画从当前画面转向新的目标状态，而不是先跳回起点重播。见[复选框](./checkbox.mdx)和[分级滑块](./stepped-slider.mdx)。[Apple 人机交互指南 · 动效](https://developer.apple.com/design/human-interface-guidelines/motion)
+动效从触点和状态出发，不是给每个东西都加一段入场动画。复选框的方形底板渐变颜色和透明度，勾号或减号从中心缩放，卡片和文字保持原位。分级滑块让轨道的填充段数与当前档位对应，点按两端和拖动轨道得到一致的反馈。连续点按复选框时，动画从当前画面转向新的目标状态，而不是先跳回起点重播。见[Multi-select Card](./checkbox.mdx)和[Stepped Slider](./stepped-slider.mdx)。[Apple 人机交互指南 · 动效](https://developer.apple.com/design/human-interface-guidelines/motion)
 
 ## 代码如何承接设计
 
@@ -41,10 +41,10 @@ Aeris UI 的九宫格模型只需要四张角图和一张均匀底图，四边�
 | 设备组件 | Aeris UI 在 LVGL 上组合位图、字形与交互图层。组件绘制状态并接收事件，应用处理计时、保存和业务决策。 |
 | 交互文档 | 网页展厅通过 WebAssembly 运行共享的 Rust 组件和位图资源。可以在文档中点按或拖动组件，再用同一套 API 接入设备页面。 |
 
-组件要在 UI 线程创建。页面负责对象生命周期，业务回调只把状态交给组件；需要过渡时，页面按帧推进动画。分层之后，底板、图标和文字可以各自响应状态变化，图标缩放也不会改变卡片的布局或点按范围。具体实现可以从[页面容器](./page.mdx)、[卡片](./card.mdx)和[主题生成器](./theme.mdx)看起。
+组件要在 UI 线程创建。页面负责对象生命周期，业务回调只把状态交给组件；需要过渡时，页面按帧推进动画。分层之后，底板、图标和文字可以各自响应状态变化，图标缩放也不会改变卡片的布局或点按范围。具体实现可以从[Page](./page.mdx)、[Jump Card](./card.mdx)和[主题生成器](./theme.mdx)看起。
 
 通过[引入组件库](./getting-started.mdx)把 Aeris UI 接进 Canopus 模块，或者浏览[组件目录](./components.mdx)看交互预览和 Rust 用法。
 
-在浏览器中调试自己的 Aeris UI 应用，可以用 [Aeris DevBox](/docs/canopus-dev/devbox)检查对象、查看构建日志并导出截图或录屏。
+在浏览器中调试自己的 Aeris UI 应用，可以用 [Aeris DevBox](/docs/canopus-dev/devbox)并排检查设备、查看热重载结果、录制绘制耗时或旋转查看 3D 图层。内置 Gallery 已迁入 Aeris UI 仓库的 `examples/gallery`，在仓库根目录运行 `cargo aeris-devbox --demo` 可对照手环 10 Pro 和手环 11。Gallery 原生安装包目前面向 10 Pro。[Gallery 源码与构建说明](https://github.com/ClaralightDesign/Aeris-UI/tree/2b5269a/examples/gallery)
 
 如果你有小米手环 10 Pro，欢迎抢先体验我们的实机 Gallery：[https://abox.run/open?source=beta&code=BJA79SYNCQ](https://abox.run/open?source=beta&code=BJA79SYNCQ)

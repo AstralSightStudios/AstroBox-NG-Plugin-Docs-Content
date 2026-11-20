@@ -1,5 +1,5 @@
 ---
-title: 确认浮层
+title: "Confirmation Overlay"
 description: 在模糊背景上呈现操作结果，支持三种底板、自定义图标和可展开的二级正文。
 ---
 
@@ -9,7 +9,7 @@ description: 在模糊背景上呈现操作结果，支持三种底板、自定�
 use aeris_ui::device::confirmation_overlay::{self, FirstStageTap, Icon, Options, Style};
 ```
 
-<AerisPreview component="confirmation-overlay" title="确认浮层预览">
+<AerisPreview component="confirmation-overlay" title="Confirmation Overlay 预览">
 
 ```rust title="基础用法"
 use aeris_ui::device::confirmation_overlay::{self, Style};
@@ -21,13 +21,30 @@ unsafe {
 
 </AerisPreview>
 
-最简调用只用到 `show`、`Style` 和一条 NUL 结尾的标题。`root` 必须是有效的 336 × 480 页面根对象，浮层会覆盖整个页面并截取背景快照。传入 `None` 时使用内置对号，标题最多显示两行，超出部分省略。
+最简调用只用到 `show`、`Style` 和一条 NUL 结尾的标题。`root` 需覆盖当前设备视口。浮层会覆盖整个页面，DevBox 按所选设备的画布尺寸生成背景模糊。传入 `None` 时使用内置对号，标题最多显示两行，超出部分省略。
+
+## 设计变体与 Rust 接口
+
+Figma 的 `Style=Simple` 展示图标与结果，对应 `Options::description: Option<&CStr>` 的默认值 `None`。`Complex` 对应 `Some(正文)`，入场确认后展开说明。Rust 的 `Style` 单独控制底板外观，可选 `Neutral`、`PrimarySoft` 或 `Primary`。预览的 `Simple` 和 `Complex` 使用 `Neutral` 底板，其余两个标签用带正文的示例展示强调色底板。
+
+```rust title="Rust 组件示例"
+use aeris_ui::device::{confirmation_overlay::{self, Options, Style}, lv::Obj};
+
+pub unsafe fn show_saved(root: Obj) -> bool {
+    unsafe {
+        confirmation_overlay::show_with_options(root, Style::Primary, None, c"Saved", Options {
+            description: Some(c"Your settings are ready."),
+            ..Options::default()
+        })
+    }
+}
+```
 
 ## 组件结构
 
 | 组成 | 说明 |
 | --- | --- |
-| 背景层 | 页面快照加模糊，与[弹窗](./dialog.mdx)共用同一套遮罩。 |
+| 背景层 | 页面快照加模糊，与[Dialog](./dialog.mdx)共用同一套遮罩。 |
 | 底板圆盘 | 一级样式为 182 px 圆盘，二级样式缩到 72 px 并上移。 |
 | 图标 | 默认 102 px；自定义位图按原始宽高比缩放，中心与圆盘对齐。 |
 | 标题 | 25 px，宽度 292 px，位于屏幕下方约 405 px 处。 |
@@ -141,7 +158,7 @@ pub unsafe fn show(root: Obj, style: Style, icon: Option<Icon<'_>>, message: &CS
 
 | 参数 | 类型 | 说明 |
 | --- | --- | --- |
-| `root` | `Obj` | 336 × 480 页面根对象，用于挂载浮层和获取背景快照。 |
+| `root` | `Obj` | 当前设备的全屏页面根对象，用于挂载浮层和获取背景快照。 |
 | `style` | `Style` | `Neutral`、`PrimarySoft` 或 `Primary`。 |
 | `icon` | `Option<Icon>` | `None` 使用内置对号。 |
 | `message` | `&CStr` | 标题，NUL 结尾的 UTF-8 文本。 |
@@ -197,21 +214,21 @@ pub unsafe fn show_with_options(
 
 - 圆盘颜色来自 `Color::Accent`，`Neutral` 改用 `Color::PrimaryText`。
 - 标题使用 `Color::PrimaryText`，正文使用 `Color::SecondaryText`。
-- 背景模糊与[弹窗](./dialog.mdx)共用，不能在浮层上单独调整模糊强度。
+- 背景模糊与[Dialog](./dialog.mdx)共用，不能在浮层上单独调整模糊强度。
 - 想统一换色，用[主题生成器](./theme.mdx)更新语义色，而不是在调用处传色值。
 
 ## 交互与适配
 
 - 在 UI 线程调用。同一时间只允许一个浮层，`dialog::busy()` 为真时新的调用会失败。
 - 页面根对象销毁前调用 `hide(root)`，避免动画定时器继续访问已删除的对象。
-- 浮层没有确认按钮。它表达结果，不请求决策；需要用户确认时用[弹窗](./dialog.mdx)。
+- 浮层没有确认按钮。它表达结果，不请求决策；需要用户确认时用[Dialog](./dialog.mdx)。
 - 标题适合一到两行短句，正文适合补充位置、数量或下一步；更长的内容请放到详情页。
 - 点按一级是否进入二级要在调用时就决定，运行中不能切换。
 
 ## 相关组件
 
-- [弹窗](./dialog.mdx)：需要在操作前请求确认时使用。
-- [状态卡](./status-card.mdx)：在页面内保留一条状态摘要。
-- [进度环](./progress-ring.mdx)：需要展示过程而不是结果时使用。
+- [Dialog](./dialog.mdx)：需要在操作前请求确认时使用。
+- [Status Card](./status-card.mdx)：在页面内保留一条状态摘要。
+- [Circular Progress Indicator](./progress-ring.mdx)：需要展示过程而不是结果时使用。
 
 设备端入口：`device::confirmation_overlay::{show, show_with_options, dismiss, hide}`

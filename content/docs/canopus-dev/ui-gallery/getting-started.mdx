@@ -5,17 +5,26 @@ description: 在 Canopus Rust 模块中添加 Aeris UI 依赖并创建第一个�
 
 ## 添加 Cargo 依赖
 
-在模块的 `Cargo.toml` 里加上下面两项。Cargo 会直接从 GitHub 拉取指定修订的组件库和 Canopus SDK，不需要你先克隆到本地。[Aeris UI 源码仓库](https://github.com/ClaralightDesign/Aeris-UI)
+在模块的 `Cargo.toml` 里加上下面两项。Cargo 会直接从 GitHub 拉取组件库和 Canopus SDK，不需要你先克隆到本地。[Aeris UI 源码仓库](https://github.com/ClaralightDesign/Aeris-UI)
 
 ```toml title="Cargo.toml"
 [dependencies]
 aeris-ui = { git = "https://github.com/ClaralightDesign/Aeris-UI.git", features = ["band-10-pro"] }
-canopus-abi = { git = "https://github.com/AstralSightStudios/Canopus.git" }
+canopus-abi = { git = "https://github.com/AstralSightStudios/Canopus.git", rev = "f196b200823f47780c73ae48c4c62da8fe5311df" }
 ```
 
 如果你的模块已经直接引用了 Canopus SDK，注意别拉出两个来源：让 `canopus-abi` 和 Aeris UI 使用相同的 Git 地址和修订，Cargo 才能共享同一套 ABI 类型。两边修订不一致时，编译器报的错可能绕好几个弯，最后才发现是类型来自两份不同的 SDK。
 
-`band-10-pro` 会启用 `aeris_ui::device` 下的原生 LVGL 组件，对应小米手环 10 Pro 固件 `3.101.043`。只使用布局或配色时，可以不加这个 feature；`gallery` 则是 Aeris UI Gallery 应用自己用的开关，普通模块一般用不到。
+按构建目标选择 Aeris UI 的 Cargo feature。
+
+| 构建目标 | Cargo feature |
+| --- | --- |
+| 小米手环 10 Pro `3.101.043` 原生 LVGL | `band-10-pro` |
+| 小米手环 11 `4.100.155` 原生 LVGL | `band-11` |
+| Emscripten 浏览器预览 | `devbox`，见 [Aeris DevBox](/docs/canopus-dev/devbox) |
+| 纯布局、主题与动效模型 | 使用默认配置 |
+
+上例的 Canopus 修订与 Aeris UI `2b5269a` 一致。升级组件库时可对照最新的依赖声明。[Aeris UI 的 Cargo.toml](https://github.com/ClaralightDesign/Aeris-UI/blob/2b5269a/crates/aeris-ui/Cargo.toml)
 
 ## 在页面中创建组件
 
@@ -23,16 +32,19 @@ canopus-abi = { git = "https://github.com/AstralSightStudios/Canopus.git" }
 
 ```rust title="Rust"
 use aeris_ui::{
-    device::{lv::Obj, progress_bar::ProgressBar},
+    device::{display_profile, lv::Obj, progress_bar::{ProgressBar, ProgressBarOptions}},
     geometry::Rect,
     progress_ring::STEPS,
     theme::Color,
 };
 
 unsafe fn mount_progress(parent: Obj) -> Option<ProgressBar> {
-    let area = Rect::new(8, 20, 320, 12);
+    let safe = display_profile().viewport.content();
+    let area = Rect::new(safe.x + 8, safe.y + 20, safe.w - 16, 12);
     let fill = Color::Accent.resolve();
-    let mut bar = unsafe { ProgressBar::new(parent, area, 0x2F2F2F, fill) }?;
+    let mut bar = unsafe {
+        ProgressBar::new_with_options(parent, area, 0xFFFFFF, fill, ProgressBarOptions::default())
+    }?;
     bar.set(STEPS / 2);
     Some(bar)
 }

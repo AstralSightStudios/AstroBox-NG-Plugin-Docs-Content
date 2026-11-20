@@ -1,28 +1,31 @@
 ---
-title: "页面容器"
+title: "Page"
 description: "组织腕上页面的根对象、背景和安全区。"
 ---
 
-页面容器是每个腕上页面的起点。它按视口创建一块 336 × 480 的根对象，并由 `Viewport` 把屏幕边界和矩形安全区分开：子组件挂在根对象上，布局坐标相对根对象计算，而不是直接照抄屏幕坐标。
+页面容器是每个腕上页面的起点。它按当前视口的屏幕边界创建根对象。用 `Viewport::content()` 取得相对于页面根对象的矩形安全区，再据此绘制卡片或排布其他子组件。
 
 ```rust title="Rust"
 use aeris_ui::{device::page, geometry::Viewport};
 ```
 
-<AerisPreview component="page" title="页面容器预览">
+<AerisPreview component="page" title="Page 预览">
 
 ```rust title="基础用法"
-use aeris_ui::device::{cards, page};
+use aeris_ui::{device::{cards, display_profile, page}, geometry::Rect};
 
-let root = unsafe { page::screen(parent) };
+let viewport = display_profile().viewport;
+let root = unsafe { page::screen_in(parent, viewport) };
 if !root.is_null() {
-    unsafe { cards::status_card(root, 98, "Page", "336 x 480") };
+    let safe = viewport.content();
+    let row = Rect::new(safe.x + 4, safe.y + 8, safe.w - 8, 98);
+    unsafe { cards::jump_card_in(root, row, "Page", "Safe area", Default::default()) };
 }
 ```
 
 </AerisPreview>
 
-`page::screen` 使用 `Viewport::BAND_10_PRO`，适合当前 336 × 480 的设备。需要在其他分辨率或留出屏幕圆角时，改用 `screen_in` 并传入自定义视口。
+`page::screen` 使用 `device::display_profile().viewport`。需要指定视口时，可以显式调用 `screen_in`。
 
 ## 组件结构
 
@@ -32,7 +35,7 @@ if !root.is_null() {
 | 内容区 | 由 `Viewport::content()` 换算出的安全区，坐标相对根对象。 |
 | 子组件 | 标题栏、滚动容器、卡片等直接挂在根对象上，由父对象统一销毁。 |
 
-页面本身不排布内容。纵向列表交给[滚动容器](./scroll.mdx)，标题交给[标题栏](./header.mdx)，页面切换交给[分页器](./pager.mdx)。
+页面本身不排布内容。纵向列表交给[Scroll Area](./scroll.mdx)，标题交给[Header & Footer](./header.mdx)，页面切换交给[Page Indicator](./pager.mdx)。
 
 ## 示例
 
@@ -62,10 +65,18 @@ if let (Some(viewport), Some(root)) = (viewport, root) {
 
 ### 简单返回页
 
-只需要一个返回按钮和标题时，用 `right_header`，不必引入完整标题栏：
+用 `HeaderStyle::Navigation` 创建包含标题与返回操作的导航栏。
 
 ```rust title="返回标题栏"
-unsafe { page::right_header(root, "Details\0", on_back) };
+use aeris_ui::device::header::{HeaderBar, HeaderOptions, HeaderStyle};
+
+let header = unsafe {
+    HeaderBar::new_for_viewport(root, viewport, "Details", None, HeaderOptions {
+        style: HeaderStyle::Navigation,
+        on_left: Some(on_back),
+        ..Default::default()
+    })
+};
 ```
 
 ## 坐标与布局
@@ -97,10 +108,10 @@ pub unsafe fn screen_in(parent: Obj, viewport: Viewport) -> Obj
 
 | 函数 | 说明 |
 | --- | --- |
-| `screen(parent)` | 使用 `Viewport::BAND_10_PRO` 创建页面。 |
+| `screen(parent)` | 使用当前设备视口创建页面。 |
 | `scroll(parent)` | 在默认视口内创建纵向滚动区域。 |
 | `scroll_in(parent, bounds)` | 在指定矩形内创建纵向滚动区域。 |
-| `right_header(root, title, on_back)` | 创建带返回按钮的简单标题栏。 |
+| `right_header(root, title, on_back)` | 旧版返回标题栏。新页面可使用 `HeaderBar::new_for_viewport`。 |
 | `button(parent, y, title, kind, action)` | 在页面宽度内创建胶囊按钮。 |
 
 ### 常量
@@ -128,8 +139,8 @@ pub unsafe fn screen_in(parent: Obj, viewport: Viewport) -> Obj
 
 ## 相关组件
 
-- [滚动容器](./scroll.mdx)：纵向内容超出屏幕时使用。
-- [标题栏](./header.mdx)：完整的主次标题和操作按钮。
-- [分页器](./pager.mdx)：多个同宽页面横向切换。
+- [Scroll Area](./scroll.mdx)：纵向内容超出屏幕时使用。
+- [Header & Footer](./header.mdx)：完整的主次标题和操作按钮。
+- [Page Indicator](./pager.mdx)：多个同宽页面横向切换。
 
 设备端入口：`device::page::screen_in`

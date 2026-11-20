@@ -1,9 +1,9 @@
 ---
 title: Aeris DevBox
-description: 在浏览器预览 Canopus 应用，检查 LVGL 对象并导出截图和录屏。
+description: 在浏览器预览 Canopus 应用，并排调试设备，检查 LVGL 对象、图层和绘制性能。
 ---
 
-DevBox 是 Aeris UI 的本地浏览器调试器。接入后，它会把应用的 Rust 页面、状态和导航编译到 WebAssembly，让你直接操作界面，检查当前画面的 LVGL 对象。预览采用小米手环 10 Pro 的 336 × 480 画布。
+DevBox 是 Aeris UI 的本地浏览器调试器。接入后，它会把应用的 Rust 页面、状态和导航编译到 WebAssembly，让你直接操作界面，检查当前画面的 LVGL 对象。默认预览小米手环 10 Pro。为项目配置多台设备后，可以在同一工作台并排调试。
 
 ![Aeris DevBox 中高亮了轻翎计时器的「15 秒」按钮，右侧显示 LVGL 对象树和样式面板](/assets/images/docs/canopus-dev/devbox.png)
 
@@ -13,7 +13,7 @@ DevBox 是 Aeris UI 的本地浏览器调试器。接入后，它会把应用的
 
 按常规 Canopus 流程检查界面，需要为目标固件构建 `.canopus` 包，再装到 Mirage 或真机上，从管理器打开模块页面。接入 DevBox 后，日常的界面和交互调试可以在本地浏览器完成。
 
-- **保存后直接验证界面。** 默认开启的自动刷新会在重新构建成功后更新预览。改完按钮间距、页面布局或交互逻辑，可以直接点按按钮、切换页面，省去每次改动都打包和安装模块的步骤。
+- **保存后直接验证界面。** 默认开启的热重载会在构建成功后尝试恢复当前页面、滚动位置和支持的控件状态。改完按钮间距、页面布局或交互逻辑，可以直接点按按钮、切换页面，省去每次改动都打包和安装模块的步骤。
 - **从画面定位到具体对象。** 遇到文字被裁切或按钮位置不对，可以直接在画布上选中元素，查看它在 LVGL 对象树中的层级、尺寸、内边距和计算后的样式，缩小排查范围。
 - **单独复现组件问题。** 用独立场景打开待检查的组件，可以跳过进入该页面所需的导航步骤，直接反复检查同一个布局或交互。
 - **让 AI 助手操作预览并复测。** 通过 MCP 或 Agent CLI 接入后，AI 助手可以等待最新构建、读取日志和 LVGL 对象树，在独立的浏览器预览中复现点按、滑动或返回操作，再用截图核对修改后的界面。[接入 AI 助手](#接入-ai-助手)
@@ -72,26 +72,32 @@ aeris_ui::devbox_app!(browser::start);
 
 ### 配置并运行
 
-在应用目录创建 `devbox.json`。所有路径相对于这份配置文件。
+在应用目录创建 `aeris.config.toml`，DevBox 设置写在 `[devbox]`。路径都相对于配置文件；同一文件也可以定义[应用主题](/docs/canopus-dev/ui-gallery/theme)。已有的 `devbox.json` 仍可使用。
 
-```json title="devbox.json"
-{
-  "title": "我的手表应用",
-  "manifest": "Cargo.toml",
-  "features": ["devbox"],
-  "source": "src/lib.rs",
-  "watch": ["assets", "build.rs"]
-}
+```toml title="aeris.config.toml"
+[devbox]
+title = "我的手表应用"
+manifest = "Cargo.toml"
+features = ["devbox"]
+devices = ["xiaomi-band-10-pro-3.101.043", "xiaomi-band-11-4.100.155"]
+hot_reload = true
+auto_refresh = true
+agent_cli = false
+mcp = false
+source = "src/lib.rs"
+watch = ["assets", "build.rs"]
 ```
 
 | 字段 | 用途 |
 | --- | --- |
-| `title` | 工具栏显示的应用名称。必填。 |
-| `manifest` | 应用包的 `Cargo.toml`。工作区项目要指向包含静态库目标的成员清单。必填。 |
-| `features` | 浏览器构建要启用的 Cargo feature。应用须在该构建中启用 `aeris-ui/devbox`。 |
-| `source` | 在「源代码」面板里默认打开的项目文件。留空时可从文件树选择。 |
-| `watch` | 额外监听的素材、构建脚本或目录。应用及 Cargo 本地依赖的 Rust 源码会自动监听。 |
-| `scenes` | 可选的场景列表。每项包含唯一的 `id`、显示用 `title`，以及可选的 `source`。 |
+| `title` | 工具栏显示的应用名称。 |
+| `manifest` | 应用包的 `Cargo.toml`。工作区项目要指向包含静态库目标的成员清单。 |
+| `features` | 浏览器构建要启用的 Cargo feature。 |
+| `devices` | 按顺序排列的设备 ID，第一项为默认设备。省略时只启动小米手环 10 Pro。 |
+| `source` | 「源代码」面板默认打开的项目文件。 |
+| `watch` | 额外监听的素材、构建脚本或目录。应用及本地 Cargo 依赖的 Rust 源码会自动监听。 |
+| `icon` | 浏览器标签页的自定义图标路径。省略时读取 `Canopus.toml` 的 `[native_app].icon`。 |
+| `[[devbox.scenes]]` | 独立测试场景。每项指定唯一的 `id`、显示用 `title`，以及可选的 `source`。 |
 
 在应用目录运行以下命令并打开终端显示的地址。首次构建会编译 Rust 和 LVGL，后续构建复用本地缓存。
 
@@ -99,15 +105,30 @@ aeris_ui::devbox_app!(browser::start);
 cargo aeris-devbox
 ```
 
-可用 `cargo aeris-devbox configs/watch.json` 选择其他配置，或用 `AERIS_DEVBOX_PORT=5180 cargo aeris-devbox` 指定本地端口。
+可用 `cargo aeris-devbox configs/watch.toml` 选择其他配置，或用 `AERIS_DEVBOX_PORT=5180 cargo aeris-devbox` 指定本地端口。
 
-如果要为组件提供独立的测试场景，在配置中填写 `scenes`，并使用 `aeris_ui::devbox_scenes!(browser::render)` 注册入口。场景函数的签名为 `fn(aeris_ui::devbox::Obj, &str) -> bool`，第二个参数是场景 ID。ID 以小写字母或数字开头，可再包含小写字母、数字、连字符和下划线，最多 127 个字符。使用场景入口时，同一个预览目标只注册这一个挂载宏。
+如果要为组件提供独立的测试场景，在配置中加上 `[[devbox.scenes]]`，并使用 `aeris_ui::devbox_scenes!(browser::render)` 注册入口。
+
+```toml title="aeris.config.toml"
+[[devbox.scenes]]
+id = "settings"
+title = "设置页"
+source = "src/settings.rs"
+```
+
+场景函数的签名为 `fn(aeris_ui::devbox::Obj, &str) -> bool`，第二个参数是场景 ID。ID 以小写字母或数字开头，可再包含小写字母、数字、连字符和下划线，最多 127 个字符。使用场景入口时，同一个预览目标只注册这一个挂载宏。
 
 ## 调试界面
 
+### 对照不同设备
+
+选中某台设备的画面或工具栏名称，即可切换检查对象。每台设备有独立的预览状态、场景和本地存储。应用通过 `aeris_ui::device::display_profile().viewport` 获取当前屏幕与安全区。[设备尺寸与 apx](/docs/canopus-dev/ui-gallery/adaptive-layout)
+
+除上例两款手环外，`devices` 还可以配置 `redmi-watch`。在 Aeris UI 仓库根目录运行 `cargo aeris-devbox --demo`，可直接对照同一份 Gallery 在两款手环上的表现。
+
 ### 缩放、平移与标尺
 
-在支持画布平移的版本中，100% 时画面显示为 **168 × 240 CSS 像素**，圆角随画面同比缩放。缩放菜单支持输入到 0.1%，触控板捏合可连续缩放。双指滑动可平移，也可以拖动预览区空白处，或按住空格、鼠标中键从画面上拖动。标尺、元素坐标和截图导出使用设备像素。
+100% 时，手环 10 Pro 的画面显示为 **168 × 240 CSS 像素**，屏幕轮廓随画面同比缩放。缩放菜单支持输入到 0.1%，触控板捏合可连续缩放。双指滑动可平移，也可以拖动预览区空白处，或按住空格、鼠标中键从画面上拖动。标尺、元素坐标和截图导出使用设备像素。
 
 | 快捷键 | 操作 |
 | --- | --- |
@@ -125,9 +146,17 @@ cargo aeris-devbox
 - **元素**支持搜索对象树。在画布上选取对象后，可以查看它的样式、布局、事件回调数量和属性。
 - **控制台**汇集构建日志和应用运行日志。出现构建失败提示时，点「查看详情」跳到控制台，或点「复制提示词」复制错误上下文。
 - **源代码**在支持文件树的版本中可浏览 `manifest` 对应的应用包目录。展开目录后可点开多个文件，在右侧标签间切换和关闭。源码区支持行号和常见语言的语法高亮。场景可通过自己的 `source` 指定默认打开的文件。
-- **资源**统计当前画面可见的图片对象，**性能**显示最近绘制间隔和预览的 WASM 内存，**图层**可以按绘制顺序查看可见对象。
+- **资源**统计当前画面可见的图片对象。**性能**显示最近绘制间隔和预览的 WASM 内存，可录制最多 60 秒，逐个查看绘制耗时和 Canvas 提交次数。采样来自浏览器预览。
+- **图层**按绘制顺序展示可见对象。拖动 3D 预览或使用方向键旋转，点选轮廓后可在列表中定位元素。DevBox 会标出对话框和结果浮层使用的背景模糊。
+- 在**元素**和画布选取提示中可查看文字的 apx 来源、实际渲染字号、字重、颜色和行高。手环 11 上随滚动收缩的标题会实时更新字号。
 
-设置里的「保存后自动刷新」默认开启。保存被监听的文件后，DevBox 重新构建，成功时重载预览。关闭此开关后，可以在构建完成后通过「重载」手动更新。若构建失败且已有成功的产物，当前预览仍可操作。同一应用在同一浏览器地址上的本地存储会在重载后保留。
+### 保存、构建与热重载
+
+默认启用 `hot_reload` 和 `auto_refresh`。DevBox 构建成功后先在后台启动新版并重放当前会话的操作，恢复页面、滚动位置和支持的控件状态后切换。构建或恢复失败后可继续操作旧版，恢复失败时也可选择「从首页启动新版」。应用的本地存储会跨热重载保留。
+
+关闭 `auto_refresh` 后，可以手动热重载。关闭 `hot_reload` 后，保存仍触发构建，点击「重载」从首页打开新版。工具栏「设置」内的临时开关在同一次服务运行期间有效，重启服务时恢复项目配置。
+
+「重新构建」和「清理构建缓存」都会提交一次构建。清理仅移除当前项目的 DevBox Cargo 与 LVGL 构建缓存，期间可继续使用已有预览。
 
 ### 接入 AI 助手
 
@@ -156,7 +185,7 @@ cargo aeris-devbox
 | 现象 | 处理方法 |
 | --- | --- |
 | 找不到 `cargo aeris-devbox` | 安装启动器，并确认 Cargo 的可执行文件目录在 `PATH` 中。 |
-| 无法打开 `devbox.json` | 切到应用目录运行，或传入配置文件路径。 |
+| 无法打开 `aeris.config.toml` | 切到应用目录运行，或传入配置文件路径。 |
 | 提示当前 Aeris UI 修订没有 DevBox | 检查应用实际解析到的 Aeris UI 版本，以及浏览器构建是否启用了 `aeris-ui/devbox`。 |
 | 找不到 LVGL 或 `emcc` | 检查 `LVGL_DIR/lvgl.h` 是否存在，并在当前终端运行 `emcc --version`。 |
 | 修改素材后画面没有更新 | 将素材路径加入 `watch`，检查「保存后自动刷新」是否开启，再到控制台查看构建结果。 |
