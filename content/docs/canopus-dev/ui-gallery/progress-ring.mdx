@@ -1,34 +1,50 @@
 ---
-title: "进度环"
-description: "用预渲染圆弧呈现 0–256 的环形进度。"
+title: "Circular Progress Indicator"
+description: "用确定进度或静态循环样式展示环形进度。"
 ---
 
-进度环由四段圆弧和圆头端点拼成，适合放在计时按钮或详情页中央。它只负责画当前进度，不推动时间，也不播放过渡；计时状态变化时由应用调用 `set`。
+在预览上方切换 `Determinate` 和 `Indeterminate`，每个标签分别演示显示底轨和隐藏底轨的效果。
 
-```rust title="Rust"
-use aeris_ui::{device::progress_ring::Ring, progress_ring::STEPS};
-```
-
-<AerisPreview component="progress-ring" title="进度环预览">
+<AerisPreview component="progress-ring" title="Circular Progress Indicator 预览">
 
 ```rust title="基础用法"
-use aeris_ui::{
-    device::{assets, lv, progress_ring::Ring},
-    progress_ring::STEPS,
-};
+use aeris_ui::device::progress_ring::{CircularProgressIndicator, ProgressRingOptions};
 
-unsafe { lv::image_child(root, assets::TIMER_DETAIL_TRACK, 6, 8) };
-if let Some(mut ring) = unsafe { Ring::detail(root, 6, 8) } {
-    ring.set_color(0x5EE7FE);
-    ring.set(STEPS / 4);
+if let Some(mut ring) = unsafe { CircularProgressIndicator::new(root, 8, 20, ProgressRingOptions::default()) } {
+    ring.set(128);
 }
 ```
 
 </AerisPreview>
 
-`STEPS` 为 256，进度是整数。`set` 会夹到上限，大于 256 的值显示为满环；小于 0 的 `u32` 不存在，所以只需处理上限。
+## 设计变体与 Rust 接口
 
-## 组件结构
+Figma 的 `Circular Progress Indicator` 对应 62 × 62 px 的 `CircularProgressIndicator`，环宽 6 px。
+
+| Figma 属性 | Rust 字段或方法 | 默认与行为 |
+| --- | --- | --- |
+| `样式` | `style: ProgressRingStyle` | `Determinate` 从顶部顺时针显示进度。`Indeterminate` 沿左上方显示纯色静态弧，不播放关键帧。两种样式默认使用 `Color::Ring`（`#FF8400`），可通过主题的 `ring` 或 `set_color` 调整。 |
+| `档位` | `set(steps: u32)` | 范围为 0–256，每 32 步对应设计稿 `01`–`09` 的一档（12.5%）。`Indeterminate` 不接收进度。 |
+| `Show background` | `show_background: bool` | 默认 `true`。底轨使用主题主文字色和 12% 不透明度。可以用 `set_show_background` 单独切换。进度为 0 且隐藏底轨时完全透明。 |
+
+下文的 `Ring::card` 和 `Ring::detail` 是计时场景专用的大尺寸和卡片尺寸圆环。
+
+```rust title="Rust 组件示例"
+use aeris_ui::device::{
+    lv::Obj, progress_ring::{CircularProgressIndicator, ProgressRingOptions, ProgressRingStyle},
+};
+
+pub unsafe fn mount(root: Obj) -> Option<CircularProgressIndicator> {
+    let mut ring = unsafe { CircularProgressIndicator::new(root, 8, 20, ProgressRingOptions {
+        style: ProgressRingStyle::Determinate,
+        show_background: false,
+    }) }?;
+    ring.set(96);
+    Some(ring)
+}
+```
+
+## 计时器圆环结构
 
 | 组成 | 说明 |
 | --- | --- |
@@ -115,10 +131,10 @@ ring.set(STEPS);
 
 ## 主题与样式
 
-- 环默认使用素材原色，调用 `set_color` 后覆盖为指定色值。
-- 组件不读取 `Color::Accent`，主题换色不会自动改变进度颜色。
-- 底轨是独立素材，颜色和透明度由素材决定。
-- 需要跟随主题时，在创建后调用 `set_color(Color::Accent.resolve())`。
+- 进度环默认使用 `Color::Ring`，默认 `#FF8400`；`set_color` 可以覆盖为任意 `0xRRGGBB`。
+- 主题里的 `ring` 改变后，新建的环和 `Ring` 会使用新颜色；已创建的环调用 `set_color(Color::Ring.resolve())` 刷新。
+- `CircularProgressIndicator` 的底轨使用 `Color::PrimaryText`，以 12% 不透明度绘制；`Ring::card` 和 `Ring::detail` 的底轨是独立素材。
+- 需要强调色进度环时，可以按状态传入 `Color::Accent.resolve()`，不必修改主题。
 
 ## 交互与适配
 
@@ -130,8 +146,8 @@ ring.set(STEPS);
 
 ## 相关组件
 
-- [横向进度条](./progress-bar.mdx)：线性进度。
-- [计时卡](./countdown-card.mdx)：按钮上的小环。
-- [滚动数字](./rolling-time.mdx)：与环一起呈现剩余时间。
+- [Progress Bar](./progress-bar.mdx)：线性进度。
+- [Action Card](./countdown-card.mdx)：按钮上的小环。
+- [Large Scritto Text](./rolling-time.mdx)：与环一起呈现剩余时间。
 
 设备端入口：`device::progress_ring::Ring`

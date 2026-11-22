@@ -10,7 +10,7 @@ description: 在 Canopus Rust 模块中添加 Aeris UI 依赖并创建第一个�
 ```toml title="Cargo.toml"
 [dependencies]
 aeris-ui = { git = "https://github.com/ClaralightDesign/Aeris-UI.git", features = ["band-10-pro"] }
-canopus-abi = { git = "https://github.com/AstralSightStudios/Canopus.git", rev = "f196b200823f47780c73ae48c4c62da8fe5311df" }
+canopus-abi = { git = "https://github.com/AstralSightStudios/Canopus.git", rev = "b12b70d35b74f7bfabb447517aa77afbc4dd2746" }
 ```
 
 如果你的模块已经直接引用了 Canopus SDK，注意别拉出两个来源：让 `canopus-abi` 和 Aeris UI 使用相同的 Git 地址和修订，Cargo 才能共享同一套 ABI 类型。两边修订不一致时，编译器报的错可能绕好几个弯，最后才发现是类型来自两份不同的 SDK。
@@ -21,10 +21,12 @@ canopus-abi = { git = "https://github.com/AstralSightStudios/Canopus.git", rev =
 | --- | --- |
 | 小米手环 10 Pro `3.101.043` 原生 LVGL | `band-10-pro` |
 | 小米手环 11 `4.100.155` 原生 LVGL | `band-11` |
+| REDMI Watch 6 `3.100.043` 原生 LVGL | `redmi-watch-6` |
 | Emscripten 浏览器预览 | `devbox`，见 [Aeris DevBox](/docs/canopus-dev/devbox) |
+| Gallery 的内置位图与 Linoval Sans 标签 | `gallery` 与 `gallery-assets` |
 | 纯布局、主题与动效模型 | 使用默认配置 |
 
-上例的 Canopus 修订与 Aeris UI `2b5269a` 一致。升级组件库时可对照最新的依赖声明。[Aeris UI 的 Cargo.toml](https://github.com/ClaralightDesign/Aeris-UI/blob/2b5269a/crates/aeris-ui/Cargo.toml)
+上例的 Canopus 修订与 Aeris UI `c6e9917` 一致。升级组件库时可对照最新的依赖声明。[Aeris UI 的 Cargo.toml](https://github.com/ClaralightDesign/Aeris-UI/blob/c6e9917/crates/aeris-ui/Cargo.toml)
 
 ## 在页面中创建组件
 

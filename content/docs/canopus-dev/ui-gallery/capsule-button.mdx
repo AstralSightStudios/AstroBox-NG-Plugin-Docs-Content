@@ -1,5 +1,5 @@
 ---
-title: "胶囊按钮"
+title: "Button"
 description: "用三片式胶囊承载常规或主要操作，宽度随内容区伸缩。"
 ---
 
@@ -9,7 +9,7 @@ description: "用三片式胶囊承载常规或主要操作，宽度随内容区
 use aeris_ui::{capsule::CapsuleKind, device::page};
 ```
 
-<AerisPreview component="capsule-button" title="胶囊按钮预览">
+<AerisPreview component="capsule-button" title="Button 预览">
 
 ```rust title="基础用法"
 use aeris_ui::{capsule::CapsuleKind, device::page};
@@ -23,9 +23,40 @@ unsafe {
 
 </AerisPreview>
 
-按钮标签是 NUL 结尾的字节串。`page::button` 按页面宽度创建，并在两侧各内缩 3 px；需要自定义宽度时改用 `button_in`。
+按钮标签是 NUL 结尾的 `&str`。`page::button` 按页面宽度创建，并在两侧各内缩 3 px；需要自定义宽度时改用 `button_in`。
 
-## 组件结构
+## 设计变体与 Rust 接口
+
+Figma 的 `Button` 提供三种操作层级，使用 `page::button_with_options` 配置。标题为 NUL 结尾的 `&str`。默认 `ButtonOptions { style: ButtonStyle::Regular, dimmed: false }`。`dimmed: bool` 对应 Figma `ignore=n/y`，设为 `true` 时降低不透明度，点击回调和数据照常传递。
+
+| Figma `Style` | Rust `ButtonStyle` | 高度 | 对应的旧 `CapsuleKind` |
+| --- | --- | --- | --- |
+| `Regular` | `Regular` | 68 px | `Regular`（70 px） |
+| `Secondary` | `Secondary` | 80 px | `Large`（82 px） |
+| `Primary` | `Primary` | 82 px | `LargePrimary`（82 px） |
+
+旧 `page::button`、`button_in` 和 `button_with_data` 已弃用。新入口接收矩形，页面铺满时传入 `Rect::new(0, y, page::WIDTH, style.height())`。用于显示数值与单位的 Figma `Capsule button(In-page)` 见 [Option Grid](./option-grid.mdx)。
+
+```rust title="Rust 组件示例"
+use aeris_ui::{
+    device::{lv::Obj, page::{self, ButtonOptions, ButtonStyle}},
+    geometry::Rect,
+};
+
+pub unsafe fn mount(root: Obj, on_continue: extern "C" fn(Obj)) -> Obj {
+    let style = ButtonStyle::Primary;
+    unsafe { page::button_with_options(
+        root, Rect::new(0, 8, page::WIDTH, style.height()), "Continue\0",
+        on_continue, 7, ButtonOptions { style, dimmed: true },
+    ) }
+}
+```
+
+## 旧版胶囊按钮与切片
+
+下方尺寸与示例适用于兼容的 `CapsuleKind` 和底层切片用法。
+
+### 组件结构
 
 | 组成 | 说明 |
 | --- | --- |
@@ -100,7 +131,7 @@ let button = unsafe {
 
 ## 接口参考
 
-### `page::button_in`
+### `page::button_in`（兼容入口）
 
 ```rust
 pub unsafe fn button_in(
@@ -151,13 +182,13 @@ pub unsafe fn button_in(
 - 在 UI 线程创建；父对象负责销毁。
 - `bounds` 的高度必须不小于按钮高度，否则返回空指针。
 - 宽度过大时中段会被拉伸，端帽保持比例，不会变扁。
-- 图标按钮不要用胶囊，改用[图标按钮](./icon-button.mdx)。
+- 图标按钮不要用胶囊，改用[Round Button](./icon-button.mdx)。
 - 主操作一屏只保留一个，多个 `LargePrimary` 会互相抢注意力。
 
 ## 相关组件
 
-- [图标按钮](./icon-button.mdx)：圆形图标操作。
-- [确认滑块](./confirm-slider.mdx)：需要手势确认的危险操作。
-- [弹窗](./dialog.mdx)：按钮通常成对出现在确认弹窗里。
+- [Round Button](./icon-button.mdx)：圆形图标操作。
+- [Slide Action](./confirm-slider.mdx)：需要手势确认的危险操作。
+- [Dialog](./dialog.mdx)：按钮通常成对出现在确认弹窗里。
 
 设备端入口：`device::page::button_in`

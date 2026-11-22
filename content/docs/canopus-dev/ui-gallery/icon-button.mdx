@@ -1,5 +1,5 @@
 ---
-title: "图标按钮"
+title: "Round Button"
 description: "用圆形底图加独立图标承载返回、设置和添加等操作。"
 ---
 
@@ -9,7 +9,7 @@ description: "用圆形底图加独立图标承载返回、设置和添加等操
 use aeris_ui::device::{assets, lv};
 ```
 
-<AerisPreview component="icon-button" title="图标按钮预览">
+<AerisPreview component="icon-button" title="Round Button 预览">
 
 ```rust title="基础用法"
 use aeris_ui::device::{assets, lv};
@@ -28,6 +28,20 @@ lv::bind(back.root, on_back, 0);
 </AerisPreview>
 
 点击事件绑定在 `button.root` 上，不是图标上。图标清除了可点击标记，点击会落到根对象。
+
+## 设计变体与 Rust 接口
+
+Figma 的 `Round button(page-edge)` 用 `RoundButtonStyle::Neutral` 表示 `Default`，用 `Accent` 表示 `Variant2`。`round_button_with_style` 接收样式和图标资源，使用设计定义的 68 × 68 px 圆面与 40 px 图标。默认样式为 `Neutral`，`Accent` 使用强调色素材。自定义尺寸和底图可继续用下文的 `lv::round_button`。
+
+```rust title="Rust 组件示例"
+use aeris_ui::device::{assets, lv::{self, HeaderButton, Obj, RoundButtonStyle}};
+
+pub unsafe fn mount(root: Obj, on_add: extern "C" fn(Obj)) -> HeaderButton {
+    let button = unsafe { lv::round_button_with_style(root, 262, 6, assets::ICON_ADD, RoundButtonStyle::Accent) };
+    lv::bind(button.root, on_add, 0);
+    button
+}
+```
 
 ## 组件结构
 
@@ -155,12 +169,12 @@ pub unsafe fn round_button(
 - 点击绑定在 `root`，不要绑定到 `icon`。
 - 底图和图标都是位图，缩放会损失清晰度；需要其他尺寸时重新导出素材。
 - 68 px 是触控友好的最小常用尺寸，小于 44 px 的按钮不建议用于主操作。
-- 标题栏布局已经包含按钮位置，优先用[标题栏](./header.mdx)而不是手工摆放。
+- 标题栏布局已经包含按钮位置，优先用[Header & Footer](./header.mdx)而不是手工摆放。
 
 ## 相关组件
 
-- [标题栏](./header.mdx)：按钮的固定布局位置。
-- [胶囊按钮](./capsule-button.mdx)：带文字的常规操作。
-- [菜单](./menu.mdx)：多个局部操作的集合。
+- [Header & Footer](./header.mdx)：按钮的固定布局位置。
+- [Button](./capsule-button.mdx)：带文字的常规操作。
+- [Card Menu](./menu.mdx)：多个局部操作的集合。
 
 设备端入口：`device::lv::{header_button, round_button}`

@@ -1,15 +1,15 @@
 ---
-title: "计时卡"
+title: "Action Card"
 description: "在列表中查看倒计时，并用右侧圆钮开始或暂停。"
 ---
 
-计时卡把时间、备注、进度环和开始/暂停按钮压进一张卡片。它负责画面，不负责计时：剩余时间、运行状态和环形进度都由应用算好，再交给 `render`。
+计时卡在同一张卡片内展示时间、备注、进度和开始或暂停按钮。应用计算剩余时间、运行状态与进度，再用 `render` 更新画面。
 
 ```rust title="Rust"
 use aeris_ui::device::countdown_card::{CardActions, CardState, CountdownCard};
 ```
 
-<AerisPreview component="countdown-card" title="计时卡预览">
+<AerisPreview component="countdown-card" title="Action Card 预览">
 
 ```rust title="基础用法"
 use aeris_ui::device::countdown_card::{CardActions, CardState, CountdownCard};
@@ -27,14 +27,37 @@ if let Some(card) = card.as_mut() {
 
 </AerisPreview>
 
-时间必须是 8 字节，例如 `b"00:02:30"`。`data` 会原样传给三个回调，适合在列表里标识具体任务。
+时间缓冲区为 8 字节，例如 `b"00:02:30"`。`data` 会原样传给三个回调，适合在列表里标识具体任务。
 
-## 组件结构
+## 设计变体与 Rust 接口
+
+Figma 的 `Action Cards` 中，播放图标对应 `CardState::Ready` 或 `Paused`，暂停图标对应 `Running`。`new_with_options` 创建时默认从 `Ready` 开始，应用通过 `render` 更新状态和进度。`CardOptions::show_subtitle: bool` 对应 Figma `Subtitle`，默认 `true`。`dimmed: bool` 默认 `false`，弱化外观保留点击和长按。旧 `CountdownCard::new` 已弃用。
+
+```rust title="Rust 组件示例"
+use aeris_ui::device::{
+    cards::CardOptions, countdown_card::{CardActions, CardState, CountdownCard}, lv::Obj,
+};
+
+pub unsafe fn mount(root: Obj, actions: CardActions) -> Option<CountdownCard> {
+    let mut card = unsafe { CountdownCard::new_with_options(
+        root, 8, *b"00:02:30", "", actions,
+        CardOptions { show_subtitle: false, ..CardOptions::default() },
+    ) }?;
+    card.render(*b"00:02:30", CardState::Running, 128, false);
+    Some(card)
+}
+```
+
+手环 11 将播放或暂停图标放在右侧，进度以底部横条显示。可用 `countdown_card::height(show_subtitle)` 排布卡片列表。时间输入使用 8 字节缓冲区。要显示较短的读数，可用 NUL 补齐，例如 `b"2:30\0\0\0\0"`。时间默认按 `TextSize::Heading` 换算字号。
+
+REDMI Watch 6 的时间使用 4.5 apx（30 px），右侧圆钮为 70 px。卡片高度由 `countdown_card::height(show_subtitle)` 返回，最小 120 px；列表使用 `Viewport::scroll_bounds()` 时，卡片左右各留 6 px，卡片间距为 8 px。
+
+## 组件结构（手环 10 Pro）
 
 | 组成 | 说明 |
 | --- | --- |
 | 卡面 | 328 × 98 px 圆角卡片，横向位置固定 4 px。 |
-| 时间 | 30 px，位于左上 22, 16，只占数字和冒号。 |
+| 时间 | 4.5 apx，位于左上 22, 16，只占数字和冒号。 |
 | 备注 | 25 px 次文字色，位于 22, 49。 |
 | 右侧圆钮 | 70 × 70 px，距右边 14 px，显示开始、播放或暂停图标。 |
 | 进度环 | 70 × 70 px，画在圆钮上；Ready 状态为 0。 |
@@ -78,7 +101,7 @@ if moving {
 card.set_ring_color(0x5EE7FE);
 ```
 
-颜色只作用于圆钮上的进度环，不影响时间和备注。
+这会设置手环 10 Pro 的进度环颜色，或手环 11 的横向进度条颜色。时间和备注继续使用主题文字色。
 
 ### 长按菜单
 
@@ -108,7 +131,7 @@ card.finish();
 
 ## 接口参考
 
-### `CountdownCard::new`
+### `CountdownCard::new`（兼容入口）
 
 ```rust
 pub unsafe fn new(
@@ -142,7 +165,7 @@ pub unsafe fn new(
 | 方法 | 返回值 | 说明 |
 | --- | --- | --- |
 | `render(bytes, state, ring_steps, animate_digits)` | `bool` | 更新时间、状态和环形进度，返回数字是否仍在动画。 |
-| `set_ring_color(color)` | — | 设置进度环的 `0xRRGGBB` 色值。 |
+| `set_ring_color(color)` | — | 设置进度环或进度条的 `0xRRGGBB` 填充色。 |
 | `draw(now)` | `bool` | 推进数字动画。 |
 | `finish()` | — | 立即完成数字动画。 |
 | `root` | `Obj` | 卡片根对象，可用于布局或销毁。 |
@@ -153,29 +176,29 @@ pub unsafe fn new(
 | --- | --- | --- |
 | 卡片 | 328 × 98 px | 与普通卡片一致。 |
 | 圆钮 | 70 × 70 px | 距右边 14 px。 |
-| 时间字号 | 30 px | 8 字节等宽数字。 |
+| 时间字号 | 4.5 apx | 由设备配置换算，使用等宽数字。 |
 | 进度范围 | 0–256 | `STEPS`。 |
 
 ## 主题与样式
 
 - 时间使用主文字色，备注使用次文字色。
 - 圆钮图标来自三张独立素材，切换状态时替换图片来源。
-- 进度环默认使用素材原色，`set_ring_color` 可覆盖。
-- 计时卡不随主题自动换环色，需要按状态或主题手动设置。
+- 进度环和进度条默认使用 `Color::Ring`，默认 `#FF8400`；`set_ring_color` 可按状态覆盖。
+- 主题里的 `ring` 改变后，新建的计时卡会直接使用新颜色；已创建的卡片需要重新调用 `set_ring_color`。
 
 ## 交互与适配
 
 - 在 UI 线程创建和更新；父对象负责销毁。
-- 时间固定 8 字节，不足或超出都会影响排版。
+- 时间缓冲区为 8 字节，滚动数字会读取到第一个 NUL 或缓冲区末尾。
 - 短按、长按和圆钮点击是三个独立入口，不要重复绑定。
 - 实际计时、持久化和通知由应用处理，组件只画状态。
 - 数字动画逐帧推进，页面不可见时停止调用 `draw`。
 
 ## 相关组件
 
-- [滚动数字](./rolling-time.mdx)：单独的大号时间显示。
-- [进度环](./progress-ring.mdx)：独立的环形进度。
-- [菜单](./menu.mdx)：长按后的操作集合。
-- [卡片](./card.mdx)：不带计时的普通列表项。
+- [Large Scritto Text](./rolling-time.mdx)：单独的大号时间显示。
+- [Circular Progress Indicator](./progress-ring.mdx)：独立的环形进度。
+- [Card Menu](./menu.mdx)：长按后的操作集合。
+- [Jump Card](./card.mdx)：不带计时的普通列表项。
 
 设备端入口：`device::countdown_card::CountdownCard`

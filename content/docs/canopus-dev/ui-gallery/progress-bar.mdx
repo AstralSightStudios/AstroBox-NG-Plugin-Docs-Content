@@ -1,5 +1,5 @@
 ---
-title: "横向进度条"
+title: "Progress Bar"
 description: "用底轨和填充层呈现 0–256 的线性进度。"
 ---
 
@@ -14,7 +14,7 @@ use aeris_ui::{
 };
 ```
 
-<AerisPreview component="progress-bar" title="横向进度条预览">
+<AerisPreview component="progress-bar" title="Progress Bar 预览">
 
 ```rust title="基础用法"
 use aeris_ui::{
@@ -34,6 +34,28 @@ if let Some(mut bar) = unsafe { ProgressBar::new(root, area, 0x2F2F2F, fill) } {
 </AerisPreview>
 
 `area` 同时决定位置、长度和粗细。圆角自动取高度的一半，所以 12 px 高的进度条两端是完整的半圆。
+
+## 设计变体与 Rust 接口
+
+Figma 的 `Progress Bar` 样例为 320 × 8 px，`Progress` 的九个档位对应 0–256 步，设计稿每增 12.5% 为 32 步。`ProgressBarOptions::show_background: bool` 对应 Figma `Show background`，默认 `true`，用 `set_show_background` 可单独调整底轨。底轨默认透明度为 `background_opacity: u8 = 31`（约 12%）。关闭底轨时填充仍按进度显示。
+旧 `ProgressBar::new` 已弃用，继续使用原先的不透明底轨。迁移并保持外观时设置 `background_opacity: 255`。
+
+```rust title="Rust 组件示例"
+use aeris_ui::{
+    device::{lv::Obj, progress_bar::{ProgressBar, ProgressBarOptions}},
+    geometry::Rect, theme::Color,
+};
+
+pub unsafe fn mount(root: Obj) -> Option<ProgressBar> {
+    let color = Color::Accent.resolve();
+    let mut bar = unsafe { ProgressBar::new_with_options(
+        root, Rect::new(8, 20, 320, 8), color, color, ProgressBarOptions::default(),
+    ) }?;
+    bar.set(160);
+    bar.set_show_background(false);
+    Some(bar)
+}
+```
 
 ## 组件结构
 
@@ -88,7 +110,7 @@ let area = Rect::new(16, 40, 304, 4);
 
 ## 接口参考
 
-### `ProgressBar::new`
+### `ProgressBar::new`（兼容入口）
 
 ```rust
 pub unsafe fn new(
@@ -134,12 +156,12 @@ pub unsafe fn new(
 - 进度变化立即重绘，没有动画和逐帧成本。
 - `area` 的宽高必须大于 0，否则创建失败。
 - 进度超过 256 时按满格显示，不会报错。
-- 需要更明显的进度感时，改用[进度环](./progress-ring.mdx)或[计时卡](./countdown-card.mdx)。
+- 需要更明显的进度感时，改用[Circular Progress Indicator](./progress-ring.mdx)或[Action Card](./countdown-card.mdx)。
 
 ## 相关组件
 
-- [进度环](./progress-ring.mdx)：环形进度。
-- [计时卡](./countdown-card.mdx)：列表中的倒计时摘要。
-- [滚动数字](./rolling-time.mdx)：数值本身比进度更重要时使用。
+- [Circular Progress Indicator](./progress-ring.mdx)：环形进度。
+- [Action Card](./countdown-card.mdx)：列表中的倒计时摘要。
+- [Large Scritto Text](./rolling-time.mdx)：数值本身比进度更重要时使用。
 
 设备端入口：`device::progress_bar::ProgressBar`

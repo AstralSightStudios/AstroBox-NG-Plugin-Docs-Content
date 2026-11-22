@@ -25,7 +25,7 @@ unsafe {
 
 ## 设计变体与 Rust 接口
 
-Figma 的 `Style=Simple` 展示图标与结果，对应 `Options::description: Option<&CStr>` 的默认值 `None`。`Complex` 对应 `Some(正文)`，入场确认后展开说明。Rust 的 `Style` 单独控制底板外观，可选 `Neutral`、`PrimarySoft` 或 `Primary`。预览的 `Simple` 和 `Complex` 使用 `Neutral` 底板，其余两个标签用带正文的示例展示强调色底板。
+Figma 的 `Style=Simple` 展示图标与结果，对应 `Options::description: Option<&CStr>` 的默认值 `None`。`Complex` 对应 `Some(正文)`，入场确认后展开说明。Rust 的 `Style` 单独控制底板外观，可选 `Neutral`、`PrimarySoft`、`Primary` 或 `Error`。预览的 `Simple` 和 `Complex` 使用 `Neutral` 底板，其余标签用带正文的示例展示强调色底板，`Error` 用于失败结果。
 
 ```rust title="Rust 组件示例"
 use aeris_ui::device::{confirmation_overlay::{self, Options, Style}, lv::Obj};
@@ -40,7 +40,7 @@ pub unsafe fn show_saved(root: Obj) -> bool {
 }
 ```
 
-## 组件结构
+## 组件结构（手环 10 Pro）
 
 | 组成 | 说明 |
 | --- | --- |
@@ -50,6 +50,8 @@ pub unsafe fn show_saved(root: Obj) -> bool {
 | 标题 | 25 px，宽度 292 px，位于屏幕下方约 405 px 处。 |
 | 正文 | 仅二级布局出现，25 px 次文字色，从屏幕底部之外滑入。 |
 | 时钟 | 右上角显示设备时间，位置与标题栏一致。 |
+
+REDMI Watch 6 使用安全区宽度排布文字，标题和正文按 27 px 正文与 34 px 行高换行。正文展开时，内容整体上移的行数由可用高度决定，避免被圆盘或屏幕底部遮挡。手环 11 使用 96 px 圆盘和更窄的正文列，展开时同样按可用行数上移。
 
 浮层的点击区域是整块表面：一级点按可关闭或进入二级，二级点按直接关闭。
 
@@ -212,9 +214,9 @@ pub unsafe fn show_with_options(
 
 ## 主题与样式
 
-- 圆盘颜色来自 `Color::Accent`，`Neutral` 改用 `Color::PrimaryText`。
+- 圆盘颜色来自 `Color::Accent`，`Neutral` 改用 `Color::PrimaryText`，`Error` 使用 `Color::Error` 的实色圆盘。
 - 标题使用 `Color::PrimaryText`，正文使用 `Color::SecondaryText`。
-- 背景模糊与[Dialog](./dialog.mdx)共用，不能在浮层上单独调整模糊强度。
+- 背景模糊与[Dialog](./dialog.mdx)共用，不能在浮层上单独调整模糊强度；遮罩按 `Color::Background` 染色。
 - 想统一换色，用[主题生成器](./theme.mdx)更新语义色，而不是在调用处传色值。
 
 ## 交互与适配

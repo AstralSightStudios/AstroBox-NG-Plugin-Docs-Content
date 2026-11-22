@@ -43,6 +43,8 @@ Figma 的 `Header&Footer` 包含六种基础布局。小标题的大小切换由
 
 新页面可用 `HeaderBar::new_for_viewport` 搭配 `HeaderStyle::Navigation`。小米手环 11 的导航标题在滚动时保留同一文字节点，从 7 apx 连续缩到 4.5 apx。10 Pro 仍用大、小标题过渡。手环 11 的 `HeaderButton` 和 `FooterButton` 变体分别在胶囊顶端和底端放置按钮。
 
+REDMI Watch 6 使用独立的标题栏布局。`new_for_viewport` 会创建 108 px 高的固定栏：时钟固定 26 px，左右按钮为 76 px 圆钮，距屏幕边 20 px。`Simple` 和 `CenterSimple` 只显示时钟。`new_in` 收到整屏或安全区矩形时，也会转到这套布局。
+
 ## 大标题展示
 
 打开 `Large Title` 标签内的下拉菜单可切换三个按钮组合。
@@ -53,7 +55,7 @@ Figma 的 `Header&Footer` 包含六种基础布局。小标题的大小切换由
 | `Right` | 右侧关闭 | `Left` |
 | `Left` | 左侧返回 | `Right` |
 
-每个组合都支持上下滚动。10 Pro 上的大标题在固定栏下方有独立的 91 px 高区域，由 `large_title_area()` 返回。启用时传入纵向滚动容器，用 `header.content_top()` 获取列表或正文的起始位置。在应用的 `LV_EVENT_SCROLL`（12）回调里用 `lvx_object_scroll_y` 取得偏移，交给 `update_scroll`。0 px 显示大标题，滚到 91 px 显示完整小标题，中途大标题淡出，栏内的小标题淡入并略微向上移动。回顶时效果逆转，顶部回弹按 0 px 处理。内容短于可滚动范围时，标题跟随实际偏移。
+每个组合都支持上下滚动。10 Pro 上的大标题在固定栏下方有独立的 91 px 高区域，由 `large_title_area()` 返回。REDMI Watch 6 的对应区域为 77 px，`Left` 和 `Right` 为 105 px；大标题从距屏幕左侧 32 px 处起排，使用 7 apx（47 px）字号和 8 apx 行高。启用时传入纵向滚动容器，用 `header.content_top()` 获取列表或正文的起始位置。在应用的 `LV_EVENT_SCROLL`（12）回调里用 `lvx_object_scroll_y` 取得偏移，交给 `update_scroll`。以 10 Pro 为例，0 px 显示大标题，滚到 91 px 显示完整小标题，中途大标题淡出，栏内的小标题淡入并略微向上移动；REDMI Watch 6 的区间对应 77 px。回顶时效果逆转，顶部回弹按 0 px 处理。内容短于可滚动范围时，标题跟随实际偏移。
 
 `page::right_header` 已弃用。可用 `HeaderStyle::Right` 和 `on_left` 迁移。需要自定义 `about` 外观时可继续调用 `page::header`。以下代码展示使用 `scroll_bars` 为实际挂载的标题栏预留空间。
 

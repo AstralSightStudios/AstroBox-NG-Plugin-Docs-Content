@@ -1,5 +1,5 @@
 ---
-title: "卡片"
+title: "Jump Card"
 description: "以统一底面呈现内容，或作为进入详情的入口。"
 ---
 
@@ -9,7 +9,7 @@ description: "以统一底面呈现内容，或作为进入详情的入口。"
 use aeris_ui::device::{cards, lv};
 ```
 
-<AerisPreview component="card" title="卡片预览">
+<AerisPreview component="card" title="Jump Card 预览">
 
 ```rust title="基础用法"
 use aeris_ui::device::{cards, lv};
@@ -30,7 +30,39 @@ if !detail.is_null() {
 
 `jump_card_with_detail` 返回卡片和副标题标签两个句柄。标题和副标题分别是 25 px 的中等和常规字重，副标题在标题下方 1 px。
 
-## 组件结构
+## 设计变体与 Rust 接口
+
+Figma 的 `Jump Cards` 有 Chevron、Up/down、无指示图标三种尾部样式，每种都有正常和弱化外观。对于不重复的 Figma 标签，`Variant3` 为无图标，`Variant12`、`Variant11`、`Variant10` 分别为这三种样式的弱化示例。
+
+| Rust 字段 | 类型 | 默认 | 行为 |
+| --- | --- | --- | --- |
+| `card.show_subtitle` | `bool` | `true` | 对应 Figma `Subtitle`，关闭时标题垂直居中。 |
+| `card.dimmed` | `bool` | `false` | 以半透明显示，保留应用绑定的点击回调。 |
+| `indicator` | `JumpIndicator` | `Chevron` | 还可选 `UpDown` 或 `None`，无图标时让出文字宽度。 |
+
+旧 `jump_card`、`jump_card_with_detail` 已弃用，用 `jump_card_with_options` 替换。返回值为卡片及副标题句柄，隐藏副标题时第二项为空指针。
+
+```rust title="Rust 组件示例"
+use aeris_ui::device::{
+    cards::{self, CardOptions, JumpCardOptions, JumpIndicator},
+    lv::Obj,
+};
+
+pub unsafe fn mount(root: Obj) -> (Obj, Obj) {
+    unsafe {
+        cards::jump_card_with_options(root, 8, "Favorites", "", JumpCardOptions {
+            card: CardOptions { show_subtitle: false, dimmed: false },
+            indicator: JumpIndicator::UpDown,
+        })
+    }
+}
+```
+
+手环 11 的 Jump Card 会在顶部放置指示图标，标题与副标题可换行。排列表时，先用 `cards::jump_card_height(width, title, subtitle, options)` 测量每一项，再把高度传给 `jump_card_in`，用实测高度计算下一项的起点。
+
+REDMI Watch 6 使用 `CardSpacing` 的圆角 36 px、左右内边距 22 px、上下内边距 20 px 和 12 px 间距。行高由 `cards::jump_card_height` 给出，最小 120 px；有尾部指示图标时，图标宽度也参与测量。列表放在 `Viewport::scroll_bounds()` 中时，卡片左右各留 6 px，文字从屏幕左侧 32 px 处起排。
+
+## 组件结构（手环 10 Pro）
 
 | 组成 | 说明 |
 | --- | --- |
@@ -152,21 +184,21 @@ pub unsafe fn jump_card_with_detail(
 - 标题使用 `Color::PrimaryText`，副标题使用 `Color::SecondaryText`。
 - 卡面是位图素材，换主题时随素材一起更新。
 - 箭头和图标是独立素材，不随文字颜色变化。
-- 状态卡有独立的底色和右侧素材，见[状态卡](./status-card.mdx)。
+- 状态卡有独立的底色和右侧素材，见[Status Card](./status-card.mdx)。
 
 ## 交互与适配
 
 - 在 UI 线程创建；父对象负责销毁。
-- 卡片横向位置固定为 4 px，宽度 328 px，适合 336 px 页面。
+- 手环 10 Pro 的默认卡片在 336 px 页面内左右各留 4 px。自定义宽度时可使用 `jump_card_in`。
 - 点击回调绑定在卡片对象上，事件数据可传列表索引。
-- 卡片高度固定 98 px，内容超出时会被裁切。
+- 手环 10 Pro 的标准卡片高 98 px。手环 11 上给 `jump_card_in` 分配 `jump_card_height` 返回的高度，可留出文字换行空间。
 - 需要更复杂的内容时，用 `lv::card` 加自定义子对象，而不是改卡片素材。
 
 ## 相关组件
 
-- [状态卡](./status-card.mdx)：成功、警告和错误状态。
-- [单选](./radio.mdx)：卡片内的圆形选中标记。
-- [开关](./switch.mdx)：卡片内的布尔设置。
-- [计时卡](./countdown-card.mdx)：带倒计时和进度环的卡片。
+- [Status Card](./status-card.mdx)：成功、警告和错误状态。
+- [Single-choice Card](./radio.mdx)：卡片内的圆形选中标记。
+- [Toggle Card](./switch.mdx)：卡片内的布尔设置。
+- [Action Card](./countdown-card.mdx)：带倒计时和进度环的卡片。
 
 设备端入口：`device::{lv::card, cards::jump_card_with_detail}`

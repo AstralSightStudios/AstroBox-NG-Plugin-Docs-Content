@@ -1,5 +1,5 @@
 ---
-title: "分级滑块"
+title: "Stepped Slider"
 description: "在 1–10 段轨道上调整离散档位，点按或拖动都可以。"
 ---
 
@@ -9,7 +9,7 @@ description: "在 1–10 段轨道上调整离散档位，点按或拖动都可�
 use aeris_ui::device::stepped_slider::SteppedSlider;
 ```
 
-<AerisPreview component="stepped-slider" title="分级滑块预览">
+<AerisPreview component="stepped-slider" title="Stepped Slider 预览">
 
 ```rust title="基础用法"
 use aeris_ui::device::{lv, page, stepped_slider::{self, SteppedSlider}};
@@ -24,7 +24,19 @@ extern "C" fn on_input(event: lv::Obj) {
 
 </AerisPreview>
 
-签名是 `create(parent, x, y, steps, initial, on_input)`。组件宽 328 px、高 98 px，横向位置通常居中；`steps` 为 1–10，档位范围是 `0..=steps`。
+签名是 `create(parent, x, y, steps, initial, on_input)`。组件宽 328 px、高 98 px，横向位置通常居中；`steps` 为 1–10，档位范围是 `0..=steps`。REDMI Watch 6 使用 120 px 的行高和 36 px 圆角，排布前先用 `SteppedSlider::height()` 取得当前设备的行高。
+
+## 设计变体与 Rust 接口
+
+Figma 的 `Slider` 用 `Steps` 和 `Value` 表达总档位与当前档位。Rust 的 `SteppedSlider::create` 接收 `steps: u8` 和初始级别，`set_level` 更新当前值。支持 1–10 档，级别从 0 到 `steps`，对应设计稿的有效组合。
+
+```rust title="Rust 组件示例"
+use aeris_ui::device::{lv::Obj, stepped_slider::SteppedSlider};
+
+pub unsafe fn mount(root: Obj, on_input: extern "C" fn(Obj)) -> Option<SteppedSlider> {
+    unsafe { SteppedSlider::create(root, 4, 44, 5, 2, on_input) }
+}
+```
 
 ## 组件结构
 
@@ -139,7 +151,7 @@ pub unsafe fn create(
 | 项目 | 值 | 说明 |
 | --- | --- | --- |
 | 组件宽度 | 328 px | 与卡片同宽。 |
-| 组件高度 | 98 px | 标准卡面高度。 |
+| 组件高度 | 98 px | 标准卡面高度；REDMI Watch 6 为 120 px，以 `SteppedSlider::height()` 为准。 |
 | 最大段数 | 10 | `MAX_STEPS`。 |
 | 轨道 | 160 × 10 px | 圆角 5 px。 |
 | 按钮 | 70 px 宽 | 图标 40 px。 |
@@ -154,15 +166,15 @@ pub unsafe fn create(
 ## 交互与适配
 
 - 在 UI 线程创建；父对象负责销毁。
-- 只支持 1–10 段，更多档位改用[数字滚轮](./numeric-wheel.mdx)。
+- 只支持 1–10 段，更多档位改用[Numeric Wheel](./numeric-wheel.mdx)。
 - 事件必须在 UI 线程交给同一个实例，组件依靠事件数据区分按钮和轨道。
 - 点按轨道是立即变化，点按按钮有 180 ms 过渡。
 - 宽度固定 328 px，不要放进更窄的卡片容器。
 
 ## 相关组件
 
-- [数字滚轮](./numeric-wheel.mdx)：数值范围更大时使用。
-- [确认滑块](./confirm-slider.mdx)：需要完整手势确认时使用。
-- [开关](./switch.mdx)：只有开和关两个状态。
+- [Numeric Wheel](./numeric-wheel.mdx)：数值范围更大时使用。
+- [Slide Action](./confirm-slider.mdx)：需要完整手势确认时使用。
+- [Toggle Card](./switch.mdx)：只有开和关两个状态。
 
 设备端入口：`device::stepped_slider::SteppedSlider`

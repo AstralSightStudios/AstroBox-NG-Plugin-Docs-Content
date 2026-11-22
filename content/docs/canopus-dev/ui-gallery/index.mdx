@@ -19,9 +19,9 @@ Aeris UI 是给可穿戴设备用的 Canopus 界面组件库。它要解决的�
 
 点九图（Nine-patch）的思路，是把底图分成固定区和可伸缩区。四角保留形状，上下边沿沿水平方向伸缩，左右边沿沿垂直方向伸缩，中间区域填满剩余空间。这样卡片变宽时，圆角和描边仍能保持原来的比例，不会跟着一起被拉扁。[Android Developers · NinePatch](https://developer.android.com/develop/ui/views/graphics/drawables#nine-patch)
 
-Aeris UI 的九宫格模型只需要四张角图和一张均匀底图，四边与中央复用同一张底图。`NineSliceLayout::measure` 负责计算九块区域的位置与尺寸，常规角块是 38 × 38 px；空间不够时，角块会被限制在可用宽高的一半。当前默认卡面在资源生成阶段就拼成一张 328 × 98 px 的位图，设备端只用一个 LVGL 图像对象绘制。[九宫格布局源码](https://github.com/ClaralightDesign/Aeris-UI/blob/14cab6f1516a5bfb2f14032277cbe6515f0c94ff/crates/aeris-ui/src/nine_slice.rs) · [Jump Card](./card.mdx)
+Aeris UI 的九宫格模型只需要四张角图和一张均匀底图，四边与中央复用同一张底图。`NineSliceLayout::measure` 负责计算九块区域的位置与尺寸，常规角块是 38 × 38 px；空间不够时，角块会被限制在可用宽高的一半。当前默认卡面在资源生成阶段就拼成一张 328 × 98 px 的位图，设备端只用一个 LVGL 图像对象绘制。[九宫格布局源码](https://github.com/ClaralightDesign/Aeris-UI/blob/c6e9917/crates/aeris-ui/src/nine_slice.rs) · [Jump Card](./card.mdx)
 
-固定高度的胶囊按钮在设备端用左、中、右三片。常用尺寸下，两端各占 80 px，中段随按钮宽度伸缩。页面给出 336 px 可用宽度时，`page::button_in` 会在两侧各内缩 3 px，得到 330 px 的按钮，其中 170 px 由中段填充。按钮标签是独立排版的，三片位图只负责画底面，改文案不会影响切片。[Button](./capsule-button.mdx) · [切片绘制源码](https://github.com/ClaralightDesign/Aeris-UI/blob/14cab6f1516a5bfb2f14032277cbe6515f0c94ff/crates/aeris-ui/src/device/lv.rs#L336)
+固定高度的胶囊按钮在设备端用左、中、右三片。常用尺寸下，两端各占 80 px，中段随按钮宽度伸缩。页面给出 336 px 可用宽度时，`page::button_in` 会在两侧各内缩 3 px，得到 330 px 的按钮，其中 170 px 由中段填充。按钮标签是独立排版的，三片位图只负责画底面，改文案不会影响切片。[Button](./capsule-button.mdx) · [切片绘制源码](https://github.com/ClaralightDesign/Aeris-UI/blob/c6e9917/crates/aeris-ui/src/device/lv.rs#L336)
 
 ### 按安全区分配可用空间
 
@@ -37,7 +37,7 @@ Aeris UI 的九宫格模型只需要四张角图和一张均匀底图，四边�
 
 | 层 | 实现 |
 | --- | --- |
-| 布局与主题 | Rust 定义屏幕安全区、九宫格尺寸、语义色和动效曲线。主题通过背景、主文字、次文字和强调色调整配色。 |
+| 布局与主题 | Rust 定义屏幕安全区、九宫格尺寸、语义色和动效曲线。主题通过背景、文字、强调色以及开关、状态和进度环配色调整界面。 |
 | 设备组件 | Aeris UI 在 LVGL 上组合位图、字形与交互图层。组件绘制状态并接收事件，应用处理计时、保存和业务决策。 |
 | 交互文档 | 网页展厅通过 WebAssembly 运行共享的 Rust 组件和位图资源。可以在文档中点按或拖动组件，再用同一套 API 接入设备页面。 |
 
@@ -45,6 +45,6 @@ Aeris UI 的九宫格模型只需要四张角图和一张均匀底图，四边�
 
 通过[引入组件库](./getting-started.mdx)把 Aeris UI 接进 Canopus 模块，或者浏览[组件目录](./components.mdx)看交互预览和 Rust 用法。
 
-在浏览器中调试自己的 Aeris UI 应用，可以用 [Aeris DevBox](/docs/canopus-dev/devbox)并排检查设备、查看热重载结果、录制绘制耗时或旋转查看 3D 图层。内置 Gallery 已迁入 Aeris UI 仓库的 `examples/gallery`，在仓库根目录运行 `cargo aeris-devbox --demo` 可对照手环 10 Pro 和手环 11。Gallery 原生安装包目前面向 10 Pro。[Gallery 源码与构建说明](https://github.com/ClaralightDesign/Aeris-UI/tree/2b5269a/examples/gallery)
+在浏览器中调试自己的 Aeris UI 应用，可以用 [Aeris DevBox](/docs/canopus-dev/devbox)并排检查设备、查看热重载结果、录制绘制耗时或旋转查看 3D 图层，也可以在「资源」面板里浏览位图、调整主题配色和导出字体。内置 Gallery 已迁入 Aeris UI 仓库的 `examples/gallery`，在仓库根目录运行 `cargo aeris-devbox --demo` 可对照手环 10 Pro、手环 11 和 REDMI Watch 6。Gallery 原生安装包面向手环 10 Pro 和 REDMI Watch 6，安装后可从 Canopus 管理器的模块详情点 **打开界面**。[Gallery 源码与构建说明](https://github.com/ClaralightDesign/Aeris-UI/tree/c6e9917/examples/gallery)
 
 如果你有小米手环 10 Pro，欢迎抢先体验我们的实机 Gallery：[https://abox.run/open?source=beta&code=BJA79SYNCQ](https://abox.run/open?source=beta&code=BJA79SYNCQ)

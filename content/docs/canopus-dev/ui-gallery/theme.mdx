@@ -1,13 +1,29 @@
 ---
 title: 主题生成器
-description: 调整 Aeris 基础配色，切换设备查看 Aeris 配色和按钮材质。
+description: 调整 Aeris 的基础配色与按钮材质，查看九项语义色的作用与配置方式。
 ---
 
 <AerisThemeGenerator />
 
-## 在应用中使用主题
+本页生成器预览页面背景、主文字、次文字和强调色四项基础配色；开关、成功、警告、错误和进度环的语义色可以在应用配置中设置，也可以在 DevBox 的「资源 → 主题生成」里一并调校。
 
-将主题放在应用根目录的 `aeris.config.toml`，和 `Cargo.toml`、`Canopus.toml` 同级。颜色使用 `#RRGGBB`，省略的字段沿用组件默认值。强调色还会用于推导主按钮的填充和前景色。
+## 完整调色板
+
+主题以 `#RRGGBB` 表示九项颜色，省略的字段沿用组件默认值。强调色还会用于推导主按钮的填充和前景色。
+
+| 配置键 | Rust 枚举 | 默认值 | 作用 |
+| --- | --- | --- | --- |
+| `background` | `Color::Background` | `#000000` | 页面底色、分页渐隐遮罩、分级滑块分隔线。 |
+| `primary_text` | `Color::PrimaryText` | `#FFFFFF` | 标题、正文、开关关闭态和进度底轨。 |
+| `secondary_text` | `Color::SecondaryText` | `#AAAAAA` | 副标题、说明文字和弹窗取消按钮。 |
+| `accent` | `Color::Accent` | `#0091FF` | 主按钮、选中态、标题栏标题、确认滑块和强调文字。 |
+| `switch` | `Color::Switch` | `#0AB348` | 开关的开启轨道。 |
+| `success` | `Color::Success` | `#32BE61` | 成功状态卡的图标与卡面。 |
+| `warning` | `Color::Warning` | `#E2AB21` | 警告状态卡的图标与卡面。 |
+| `error` | `Color::Error` | `#F55438` | 错误状态卡、结果浮层和退出确认滑块。 |
+| `ring` | `Color::Ring` | `#FF8400` | 进度环与 Action Card 的进度条。 |
+
+状态卡的默认卡面素材是暖色渐变。把 `success`、`warning` 或 `error` 改成其他色相时，Aeris 会按新颜色旋转九段渐变，并给平面图标重新着色，不需要重新导出素材。开关轨道、滑块前景和分页渐隐也按上面的语义色生成。
 
 ```toml title="aeris.config.toml"
 [theme]
@@ -17,7 +33,39 @@ button_style = "glass"
 background = "#000000"
 primary_text = "#FFFFFF"
 secondary_text = "#AAAAAA"
-accent = "#0088FF"
+accent = "#0091FF"
+switch = "#0AB348"
+success = "#32BE61"
+warning = "#E2AB21"
+error = "#F55438"
+ring = "#FF8400"
 ```
 
-`button_style` 可选 `"glass"` 或 `"flat"`，在 Rust 中对应 `ButtonTheme::Glass` 和 `ButtonTheme::Normal`。参考 Gallery 的构建脚本，把 TOML 配置转为应用内的 Rust 代码，并在创建组件前调用 `aeris_ui::theme::apply`。DevBox 会监听这个配置文件，原生安装包需要重新构建。[Gallery 主题构建脚本](https://github.com/ClaralightDesign/Aeris-UI/blob/2b5269a/examples/gallery/build.rs)
+`button_style` 可选 `"glass"` 或 `"flat"`，在 Rust 中对应 `ButtonTheme::Glass` 和 `ButtonTheme::Normal`。采用主题样式的状态卡也跟随按钮外观：玻璃使用渐变底板，扁平使用纯色底板。
+
+## 在应用中使用主题
+
+参考 Gallery 的构建脚本，把 TOML 配置转为应用内的 Rust 代码，并在创建组件前调用 `aeris_ui::theme::apply_palette`。数组顺序与 `Color::EDITABLE` 一致，未配置的项传 `None`：
+
+```rust title="启动时应用主题"
+use aeris_ui::theme::{self, ButtonTheme, Rgb};
+
+// 顺序：background, primary_text, secondary_text, accent,
+// switch, error, ring, success, warning。
+let color = |hex: &[u8]| Rgb::parse(hex);
+theme::apply_palette(ButtonTheme::Glass, [
+    color(b"#000000"),
+    color(b"#FFFFFF"),
+    color(b"#AAAAAA"),
+    color(b"#0091FF"),
+    None,
+    None,
+    None,
+    None,
+    None,
+]);
+```
+
+旧版 `theme::apply` 仍可接收前四项基础配色。应用只覆盖四项时，可以继续使用它；需要开关、状态或进度环配色时，改用 `apply_palette`。`Color::ALL` 保留给旧的四项入口，`Color::EDITABLE` 是完整的九项顺序。[Gallery 主题构建脚本](https://github.com/ClaralightDesign/Aeris-UI/blob/c6e9917/examples/gallery/build.rs)
+
+主题配置在构建时嵌入应用。DevBox 会监听 `aeris.config.toml`；在「资源 → 主题生成」里修改配色和按钮外观后，点「应用到项目」会写回配置文件并重新构建。也可以在独立预览里试用、复制或下载主题配置。原生安装包需要重新构建。

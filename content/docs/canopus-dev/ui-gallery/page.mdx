@@ -110,7 +110,11 @@ pub unsafe fn screen_in(parent: Obj, viewport: Viewport) -> Obj
 | --- | --- |
 | `screen(parent)` | 使用当前设备视口创建页面。 |
 | `scroll(parent)` | 在默认视口内创建纵向滚动区域。 |
+| `scroll_with_options(parent, options)` | 在默认视口内创建滚动区域，可开启滚动卡片缩放淡入。 |
 | `scroll_in(parent, bounds)` | 在指定矩形内创建纵向滚动区域。 |
+| `scroll_in_with_options(parent, bounds, options)` | 在指定矩形内创建滚动区域并应用滚动选项。 |
+| `scroll_with_bars(parent, viewport, header, footer)` | 用全高列表和实际挂载的栏创建滚动区域。 |
+| `scroll_with_bars_and_options(parent, viewport, header, footer, options)` | 同上，并应用滚动选项。 |
 | `right_header(root, title, on_back)` | 旧版返回标题栏。新页面可使用 `HeaderBar::new_for_viewport`。 |
 | `button(parent, y, title, kind, action)` | 在页面宽度内创建胶囊按钮。 |
 

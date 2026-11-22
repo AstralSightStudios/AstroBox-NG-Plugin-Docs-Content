@@ -1,5 +1,5 @@
 ---
-title: "复选框"
+title: "Multi-select Card"
 description: "用一张卡片呈现未选、部分选中和已选三种状态。"
 ---
 
@@ -12,7 +12,7 @@ use aeris_ui::{
 };
 ```
 
-<AerisPreview component="checkbox" title="复选框预览">
+<AerisPreview component="checkbox" title="Multi-select Card 预览">
 
 ```rust title="基础用法"
 use aeris_ui::{
@@ -43,7 +43,29 @@ if let Some(row) = checkbox.as_mut() {
 
 状态只决定首帧。点击不会自动改变状态，调用方要在回调里选择 `animate_cycle`、`animate_toggle` 或 `animate_to`，再把同一时钟的毫秒值交给 `draw`。
 
-## 组件结构
+## 设计变体与 Rust 接口
+
+Figma 的 `Multi-select List Cards` 映射到 `Checkbox::create_with_options`。初始 `State` 由应用传入，支持 `Unchecked`（未选）、`Mixed`（部分选中）和 `Checked`（已选）。Figma `Subtitle` 对应 `CardOptions::show_subtitle: bool`，默认 `true`，关闭时标题垂直居中。`dimmed: bool` 默认 `false`，对应三态的弱化外观，保留点击和状态切换。旧 `Checkbox::create` 已弃用。
+
+```rust title="Rust 组件示例"
+use aeris_ui::{
+    device::{cards::CardOptions, checkbox::{Checkbox, State}, lv::Obj},
+    geometry::Rect,
+};
+
+pub unsafe fn mount(root: Obj) -> Option<Checkbox> {
+    unsafe { Checkbox::create_with_options(
+        root, Rect::new(4, 8, 328, 100), "All Items", "", State::Mixed,
+        CardOptions { show_subtitle: false, dimmed: true },
+    ) }
+}
+```
+
+手环 11 将三态标记放在文字上方。可以先调用 `cards::choice_height(width, title, subtitle, options)`，再用计算所得的矩形调用 `Checkbox::create_with_options`。
+
+REDMI Watch 6 同样用 `cards::choice_height` 测量行高，三态标记保持在右侧；最小行高为 120 px，副标题换行时卡片自动撑高。
+
+## 组件结构（手环 10 Pro）
 
 | 组成 | 说明 |
 | --- | --- |
@@ -120,7 +142,7 @@ app.row.set_state(State::Checked);
 
 ## 接口参考
 
-### `Checkbox::create`
+### `Checkbox::create`（兼容入口）
 
 ```rust
 pub unsafe fn create(
@@ -182,14 +204,14 @@ pub unsafe fn create(
 
 - 在 UI 线程创建；父对象负责销毁。
 - 整张卡片是点击热区，不需要额外扩大范围。
-- 行距由调用方控制，标准高度 100 px，常用间距 8 px。
+- 行距由调用方控制，常用间距为 8 px。手环 10 Pro 的标准行高为 100 px，手环 11 的行高按内容测量。
 - 三态循环和两态切换是两个入口，调用前先确认业务语义。
 - 动画只在 `draw` 时推进，页面不可见时停止调用即可。
 
 ## 相关组件
 
-- [开关](./switch.mdx)：简单的布尔设置。
-- [单选](./radio.mdx)：互斥选项的圆形标记。
-- [单选列表](./choice-list.mdx)：一组互斥选项的整组管理。
+- [Toggle Card](./switch.mdx)：简单的布尔设置。
+- [Single-choice Card](./radio.mdx)：互斥选项的圆形标记。
+- [Choice List](./choice-list.mdx)：一组互斥选项的整组管理。
 
 设备端入口：`device::checkbox::Checkbox`

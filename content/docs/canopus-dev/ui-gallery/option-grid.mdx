@@ -1,5 +1,5 @@
 ---
-title: "选项网格"
+title: "Option Grid"
 description: "以双列预设卡片呈现数字或文字选项。"
 ---
 
@@ -9,7 +9,7 @@ description: "以双列预设卡片呈现数字或文字选项。"
 use aeris_ui::device::option_grid::{grid, OptionItem, OptionTitle};
 ```
 
-<AerisPreview component="option-grid" title="选项网格预览">
+<AerisPreview component="option-grid" title="Option Grid 预览">
 
 ```rust title="基础用法"
 use aeris_ui::device::option_grid::{grid, OptionItem, OptionTitle};
@@ -38,6 +38,21 @@ unsafe {
 </AerisPreview>
 
 主标题用 `OptionTitle` 区分数字和文字，副标题统一是 NUL 结尾的 `CStr`。`data` 是回调用的事件数据，建议显式编码选项含义，不要依赖排列顺序。
+
+## 设计变体与 Rust 接口
+
+Figma 的 `Capsule button(In-page)` 是 152 × 112 px 的数值和单位按钮。单独使用时调用 `option_grid::in_page_capsule_button`。其 `OptionItem` 包含主标题 `OptionTitle::Number(u32)` 或 `Text(&CStr)`、单位或说明 `subtitle: &CStr`，以及原样传给回调的 `data: usize`。现有 `grid` 使用同一绘制入口。
+
+```rust title="Rust 组件示例"
+use aeris_ui::device::{lv::Obj, option_grid::{self, OptionItem, OptionTitle}};
+
+pub unsafe fn mount(root: Obj, on_select: extern "C" fn(Obj)) -> Obj {
+    unsafe { option_grid::in_page_capsule_button(
+        root, 8, 96, OptionItem { title: OptionTitle::Number(1), subtitle: c"MIN", data: 60 },
+        on_select,
+    ) }
+}
+```
 
 ## 组件结构
 
@@ -144,14 +159,14 @@ pub unsafe fn grid<'a>(
 
 - 在 UI 线程创建；父对象负责销毁。
 - 固定双列，不支持单列或三列布局。
-- 选项过多时超出页面，需要放进[滚动容器](./scroll.mdx)。
+- 选项过多时超出页面，需要放进[Scroll Area](./scroll.mdx)。
 - 每项独立绑定点击，`data` 不应依赖标题文本。
 - 数字标题支持 `u32`，超大数值会占满卡片宽度并被省略。
 
 ## 相关组件
 
-- [单选列表](./choice-list.mdx)：选项需要显示选中状态时使用。
-- [数字滚轮](./numeric-wheel.mdx)：需要连续数值输入时使用。
-- [分级滑块](./stepped-slider.mdx)：有限档位调整。
+- [Choice List](./choice-list.mdx)：选项需要显示选中状态时使用。
+- [Numeric Wheel](./numeric-wheel.mdx)：需要连续数值输入时使用。
+- [Stepped Slider](./stepped-slider.mdx)：有限档位调整。
 
 设备端入口：`device::option_grid::grid`

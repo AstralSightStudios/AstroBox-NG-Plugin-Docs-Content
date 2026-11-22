@@ -1,15 +1,15 @@
 ---
-title: "确认滑块"
+title: "Slide Action"
 description: "通过完整的滑动手势确认不可逆操作。"
 ---
 
-确认滑块把“确认”变成一个必须完成的动作：按住滑块向右拖，只有拖到接近末端再松手才算确认；中途松手或滑出都会复位。它适合删除、重置这类不希望误触的操作。
+按住确认滑块并拖到轨道末端附近，松手才会确认。中途松手会复位。下面展示手环 10 Pro 的横向轨道和手环 11 的竖向轨道。
 
 ```rust title="Rust"
 use aeris_ui::device::{assets, confirm_slider::{self, Slider}};
 ```
 
-<AerisPreview component="confirm-slider" title="确认滑块预览">
+<AerisPreview component="confirm-slider" title="Slide Action 预览">
 
 ```rust title="基础用法"
 use aeris_ui::device::{assets, confirm_slider::{self, Slider}};
@@ -35,9 +35,28 @@ extern "C" fn on_drag(event: lv::Obj) {
 
 </AerisPreview>
 
-`STOCK_BOUNDS` 是设备底部的默认区域：336 × 88 px，纵向从 388 px 开始。轨道贴在该区域的底部，滑块从左侧 10 px 处开始。
+手环 10 Pro 的 `STOCK_BOUNDS` 从屏幕纵向 388 px 处开始，区域为 336 × 88 px。轨道贴在该区域的底部，滑块从左侧 10 px 处开始。
 
-## 组件结构
+## 设计变体与 Rust 接口
+
+Figma 的 `Slide Action` 用 `Status=Default` 和 `Completed` 表达滑块的两个端点。在横向轨道上，`SlideActionStatus::Ready` 对应左端，`Completed` 对应右端。拖动到达确认阈值并松手后，`drag` 返回 `true`，滑块留在右端。应用可调用 `set_status` 直接呈现任一状态，这会清除正在进行的手势，业务动作仍由应用决定。
+
+```rust title="Rust 组件示例"
+use aeris_ui::device::confirm_slider::{SlideActionStatus, Slider};
+
+pub fn show_result(slider: &mut Slider, completed: bool) {
+    let status = if completed { SlideActionStatus::Completed } else { SlideActionStatus::Ready };
+    slider.set_status(status);
+}
+```
+
+## 手环 11 竖向确认弹窗
+
+在手环 11 上，`SliderDialog::new(root, on_drag)` 会在全屏根对象中创建隐藏的滑块弹窗。用 `show()` 打开，再把滑块的事件交给 `drag(event)`。向上拖到阈值并松手时，`drag` 返回 `true`，弹窗播放退出动效。点按关闭图标或轨道外的空白也会关闭。预览打开时可直接拖动，关闭后通过 **Open slider** 再次打开。
+
+轨道四边各留 62 px，完整尺寸可用 `BAND_11_BOUNDS`。页面暂停时调用 `hide()` 立即收起弹窗。直接使用 `Slider::create` 时，手环 11 也使用竖向轨道和内置图标。
+
+## 组件结构（手环 10 Pro）
 
 | 组成 | 说明 |
 | --- | --- |
@@ -161,7 +180,8 @@ pub unsafe fn create(
 
 ## 主题与样式
 
-- 轨道和滑块是独立位图，颜色由素材决定。
+- 手环 10 Pro 和 REDMI Watch 6 的横向滑块位图会按主题强调色生成前景色；手环 11 的竖向滑块读取强调色和按钮外观。
+- 退出确认使用的 `exit-slider-fore` 跟随 `Color::Error`，默认 `#F55438`。
 - `caption_label` 使用固定灰色 `0x6C6C6C`，不读取主题文字色。
 - 提示会随拖动降低不透明度，不需要额外处理。
 - 换主题时通过[主题生成器](./theme.mdx)更新素材。
@@ -171,13 +191,13 @@ pub unsafe fn create(
 - 在 UI 线程创建；父对象负责销毁。
 - 只有 `drag` 返回 `true` 才执行操作，拖动过程不触发确认。
 - 拖出区域、短拖或手势取消都会复位。
-- 区域宽度决定行程，自定义区域时确认阈值会随之变化。
-- 需要普通确认时用[弹窗](./dialog.mdx)，不需要手势时不要强行使用滑块。
+- 横向轨道按可用宽度计算行程，竖向轨道按可用高度计算行程。
+- 需要普通确认时用[Dialog](./dialog.mdx)，不需要手势时不要强行使用滑块。
 
 ## 相关组件
 
-- [分级滑块](./stepped-slider.mdx)：有限档位调整。
-- [弹窗](./dialog.mdx)：不要求手势的确认。
-- [胶囊按钮](./capsule-button.mdx)：普通操作按钮。
+- [Stepped Slider](./stepped-slider.mdx)：有限档位调整。
+- [Dialog](./dialog.mdx)：不要求手势的确认。
+- [Button](./capsule-button.mdx)：普通操作按钮。
 
-设备端入口：`device::confirm_slider::Slider`
+设备端入口为 `device::confirm_slider::{Slider, SliderDialog}`。

@@ -1,5 +1,5 @@
 ---
-title: "开关"
+title: "Toggle Card"
 description: "打开或关闭一项设置，滑块在 220 ms 内平滑移动。"
 ---
 
@@ -9,7 +9,7 @@ description: "打开或关闭一项设置，滑块在 220 ms 内平滑移动。"
 use aeris_ui::device::{anim, cards::Choice, lv};
 ```
 
-<AerisPreview component="switch" title="开关预览">
+<AerisPreview component="switch" title="Toggle Card 预览">
 
 ```rust title="基础用法"
 use aeris_ui::device::{anim, cards::Choice, lv};
@@ -33,7 +33,27 @@ if app.vibration.draw(anim::now_ms()) {
 
 </AerisPreview>
 
-## 组件结构
+## 设计变体与 Rust 接口
+
+Figma 的 `Toggle Cards` 对应 `Choice::toggle(card, title, subtitle, checked, options)`。初始 `checked: bool` 由应用显式传入，`true` 为开启。Figma `Subtitle` 对应 `CardOptions::show_subtitle: bool`，默认 `true`。关闭副标题会把主标题垂直居中。`dimmed: bool` 默认 `false`，弱化样式保留点击和状态更新。旧 `Choice::switch` 已弃用。
+
+```rust title="Rust 组件示例"
+use aeris_ui::device::{cards::{CardOptions, Choice}, lv::{self, Obj}};
+
+pub unsafe fn mount(root: Obj) -> Choice {
+    let card = unsafe { lv::card(root, 4, 8) };
+    unsafe { Choice::toggle(card, "Vibration", "", true, CardOptions {
+        show_subtitle: false,
+        ..CardOptions::default()
+    }) }
+}
+```
+
+手环 11 将开关放在文字上方。用 `cards::choice_height(width, title, subtitle, options)` 取得包含换行的行高，再调用 `Choice::toggle_in` 安装控件。
+
+REDMI Watch 6 的开关仍在右侧，行高用 `cards::toggle_height(width, title, subtitle, options)` 测量。文字可以换行，卡片最小高度为 120 px，开关与文字之间的间距取 `CardSpacing` 的 12 px。
+
+## 组件结构（手环 10 Pro）
 
 | 组成 | 说明 |
 | --- | --- |
@@ -114,13 +134,13 @@ pub unsafe fn switch(card: Obj, title: &str, subtitle: &str, selected: bool) -> 
 
 ## 主题与样式
 
-开关的轨道和滑块是独立位图，颜色来自素材本身；文字使用主题的语义色：
+开关的轨道和滑块是独立位图，开启态的轨道按 `Color::Switch` 着色，默认 `#0AB348`；关闭态沿用素材本身的颜色。文字使用主题的语义色：
 
 - 标题：`Color::PrimaryText`
 - 副标题：`Color::SecondaryText`
 - 卡片底面：`lv::card` 的默认卡面
 
-需要整体换色时，通过[主题生成器](./theme.mdx)重新生成素材和语义色，不要在设备端逐像素修改位图。
+需要整体换色时，通过[主题生成器](./theme.mdx)调整语义色和按钮外观，不要在设备端逐像素修改位图。
 
 ## 交互与适配
 
@@ -132,8 +152,8 @@ pub unsafe fn switch(card: Obj, title: &str, subtitle: &str, selected: bool) -> 
 
 ## 相关组件
 
-- [单选](./radio.mdx)：同一张卡片上的圆形选中标记，适合互斥选项。
-- [复选框](./checkbox.mdx)：需要未选、部分选中、已选三种状态时使用。
-- [单选列表](./choice-list.mdx)：多个互斥选项的整组管理。
+- [Single-choice Card](./radio.mdx)：同一张卡片上的圆形选中标记，适合互斥选项。
+- [Multi-select Card](./checkbox.mdx)：需要未选、部分选中、已选三种状态时使用。
+- [Choice List](./choice-list.mdx)：多个互斥选项的整组管理。
 
 设备端入口：`device::cards::Choice::switch`

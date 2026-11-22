@@ -102,6 +102,18 @@ let slide = unsafe { lv::page(pager, index as i32 * page::WIDTH, page::WIDTH, 31
 let list = unsafe { page::scroll_in(slide, Rect::new(0, 0, page::WIDTH, 312)) };
 ```
 
+### 滚动时缩放卡片
+
+给 `page::scroll_with_options`、`scroll_in_with_options` 或 `scroll_with_bars_and_options` 传入 `ScrollOptions { reveal_cards_on_scroll: true }`，滚动容器里的卡片会按位置缩放并淡入：
+
+- 缩放锚点在卡片顶部中央。卡片上沿进入视口底部 16 apx 后恢复 100%：手环 10 Pro 为 100 px，手环 11 为 88 px，REDMI Watch 6 为 108 px。
+- 最小缩放为手环 11 的 40%，10 Pro 和 REDMI Watch 6 为 70%；不透明度同时从 0 渐变到卡片当前的不透明度。
+- 滚到列表顶部后继续下拉、松手回弹时，同样按卡片距视口底部的位置计算，滚回原位后恢复。
+- 组件库的卡片创建时会向最近的滚动容器登记，包括 Jump Card、状态卡、选择卡、复选框和 Stepped Slider。按压缩放和滚动缩放会叠加，不会互相覆盖。
+- 浏览器预览在系统开启「减少动态效果」时跳过这段动效。
+
+Gallery 首页和 DevBox 的「滚动容器参考」已启用。选项默认关闭；只需要普通的滚动和裁剪时保持默认。
+
 ## 接口参考
 
 ### `page::scroll_in`
@@ -117,6 +129,17 @@ pub unsafe fn scroll_in(parent: Obj, bounds: Rect) -> Obj
 
 返回滚动对象；父对象无效时返回空指针。创建时会添加可点击标记并关闭滚动链，避免和父级滚动互相带动。
 
+### 滚动选项与全高列表
+
+| 函数 | 说明 |
+| --- | --- |
+| `scroll_with_options(parent, options)` | 使用默认视口的安全区创建列表，可传入 `reveal_cards_on_scroll`。 |
+| `scroll_in_with_options(parent, bounds, options)` | 在指定矩形内创建列表，并应用滚动选项。 |
+| `scroll_with_bars_and_options(parent, viewport, header, footer, options)` | 用 `viewport.scroll_bounds()` 创建全高列表，再按标题栏和底栏设置留白。 |
+| `ScrollOptions` | 目前包含 `reveal_cards_on_scroll: bool`，默认 `false`。 |
+
+`scroll_with_bars_and_options` 在 REDMI Watch 6 上会为底部渐隐额外留 4 px，避免最后一项贴住分页点。
+
 ### 相关入口
 
 | 函数 | 说明 |
@@ -128,7 +151,7 @@ pub unsafe fn scroll_in(parent: Obj, bounds: Rect) -> Obj
 ## 主题与样式
 
 - 滚动区域背景透明，页面底色透过列表显示。
-- 渐隐使用组件库的底部遮罩位图，不随主题换色。
+- 渐隐使用组件库的底部遮罩位图，并按 `Color::Background` 染色；主题背景改变后，渐隐会同步到新的底色。
 - 卡片和标题栏分别使用各自的语义色与素材。
 
 ## 交互与适配
@@ -136,6 +159,7 @@ pub unsafe fn scroll_in(parent: Obj, bounds: Rect) -> Obj
 - 滚动区域会占据整块矩形，列表项的点击回调需要单独绑定。
 - 子对象坐标以滚动区域左上角为原点，不是页面原点。
 - 最后一项必须能滚到渐隐层上方；用底部内边距补足，通常设为 94 px。
+- REDMI Watch 6 的列表使用 `scroll_bounds()`，左右各留 6 px；卡片间距为 8 px，底部渐隐的留白会多 4 px。
 - 渐隐层要清除 `CLICKABLE` 和 `SCROLLABLE`，否则会挡住拖动。
 - 在 UI 线程创建；页面销毁时列表随根对象一起删除。
 

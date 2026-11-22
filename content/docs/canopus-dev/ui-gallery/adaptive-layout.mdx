@@ -3,19 +3,49 @@ title: 自适应布局与 apx
 description: 根据设备安全区排布 Aeris UI 组件，并用 apx 计算默认字号。
 ---
 
-用 `device::display_profile()` 读取当前设备的 `Viewport`。`bounds()` 是完整屏幕范围，`content()` 是相对于页面根对象的矩形安全区。铺底色和挂载全屏分页器时使用屏幕范围。排布需要完整显示的卡片、文字和按钮时使用安全区。[设备配置源码](https://github.com/ClaralightDesign/Aeris-UI/blob/2b5269a/crates/aeris-ui/display-profiles.json)
+用 `device::display_profile()` 读取当前设备的 `Viewport`。`bounds()` 是完整屏幕范围，`content()` 是相对于页面根对象的矩形安全区。铺底色和挂载全屏分页器时使用屏幕范围。排布需要完整显示的卡片、文字和按钮时使用安全区。需要一张铺满高度、避开屏幕横向边沿的列表时，用 `Viewport::scroll_bounds()`。[设备配置源码](https://github.com/ClaralightDesign/Aeris-UI/blob/c6e9917/crates/aeris-ui/display-profiles.json)
 
 | 预览设备 | 屏幕尺寸 | 安全区尺寸 | 4 apx |
 | --- | --- | --- | --- |
 | 小米手环 10 Pro | 336 × 480 | 336 × 480 | 25 px |
 | 小米手环 11 | 212 × 520 | 188 × 392 | 22 px |
-| Redmi Watch | 432 × 514 | 388 × 470 | 30 px |
+| REDMI Watch 6 | 432 × 514 | 388 × 470 | 27 px |
 
-Card Menu、Switcher、Action Card 和旧版键盘的接口仍使用固定布局。文档预览会将这些示例等比缩进所选设备的安全区。
+REDMI Watch 6 的原生目标是 `redmi-watch-6` feature，对应固件 `3.100.043`。屏幕圆角为 103 px，`scroll_bounds()` 在左右各留 6 px，让滚动列表的卡片伸到标题栏下方，又不贴住屏幕边沿。
+
+手环 11 的卡片会把控件放到文字上方，Switcher 和 Action Card 使用原生版式。REDMI Watch 6 保持右侧控件，按 27 px 正文和最小 120 px 的行高重新排布卡片，多行文字可以继续撑高。Card Menu 和旧版键盘的预览会把固定布局等比放入安全区。
+
+## REDMI Watch 6 的字号与卡片变量
+
+REDMI Watch 6 的 Figma apx 模式按每 apx 6.75 px 换算并四舍五入，0 至 16 apx 的整数和半档都有对应的像素值。布局仍用 `Apx` 和 `TextSize` 表达，让同一份页面源码在三款手表上保持比例。
+
+| 角色 | apx | REDMI Watch 6 |
+| --- | --- | --- |
+| 正文 | 4 | 27 px，行高 5 apx（34 px） |
+| 标题 | 4.5 | 30 px |
+| 显示文字 | 5 | 34 px |
+| 大标题 | 7 | 47 px，行高 8 apx（54 px） |
+| 数字 | 6.5 | 44 px |
+
+标题栏固定高 108 px，时钟固定 26 px，左右按钮为 76 px，距屏幕边 20 px。大标题和列表卡文字从距屏幕左侧 32 px 处起排，列表卡片间距为 8 px。
+
+`CardSpacing::for_viewport` 提供 Figma 的四个卡片变量，需要自定义卡片时按设备取值：
+
+| 设备 | 圆角 | 左右内边距 | 上下内边距 | 文字与控件间距 |
+| --- | --- | --- | --- | --- |
+| 小米手环 10 Pro | 32 px | 18 px | 16 px | 12 px |
+| 小米手环 11 | 26 px | 14 px | 12 px | 8 px |
+| REDMI Watch 6 | 36 px | 22 px | 20 px | 12 px |
+
+列表项高度不要写死。Jump Card、Toggle / Single-choice Card、Status Card 和 Action Card 分别用 `cards::jump_card_height`、`cards::choice_height`、`cards::toggle_height`、`cards::status_card_height` 与 `countdown_card::height` 取得当前设备的高度，再计算下一项的起点。Stepped Slider 的高度由 `SteppedSlider::height()` 给出。
 
 ## 在 Gallery 中对照设备
 
-切换设备后，可以横向滑动浏览卡片、按钮和反馈展页。在卡片展页点按 **Inputs** 或 **Input Controls**，可进入滚轮和确认滑块。对照不同设备时，可以留意标题随滚动的变化、分页点的位置和控件字号。[Gallery 源码](https://github.com/ClaralightDesign/Aeris-UI/tree/2b5269a/examples/gallery)
+文档会在当前浏览器记住「预览设备」的选择。切换组件页、打开主题生成器或刷新时，会沿用同一款设备。
+
+Gallery 可以横向滑动浏览卡片、按钮和反馈展页。在卡片展页点按 **Inputs** 或 **Input Controls**，可进入滚轮和确认滑块。手环 11 的输入页通过 **Open slider** 打开竖向滑块弹窗。对照不同设备时，可以留意标题随滚动的变化、分页点的位置和控件字号。[Gallery 源码](https://github.com/ClaralightDesign/Aeris-UI/tree/c6e9917/examples/gallery)
+
+Gallery 0.2.1 提供 `xiaomi-band-10-pro-3.101.043` 和 `redmi-watch-6-3.100.043` 两个原生安装目标，安装后可从 Canopus 管理器的模块详情点 **打开界面** 进入。构建 REDMI Watch 6 安装包时运行 `sh examples/gallery/build.sh redmi-watch-6-3.100.043`，设备端 Supervisor 需支持 Canopus SDK `b12b70d3`。
 
 <AerisPreview component="gallery" title="Aeris UI Gallery" />
 
@@ -46,7 +76,7 @@ let root = LayoutBox::children(&children).class(utilities!("w-full p-3 gap-y-3")
 2. 调用 `layout::compute(&root, content, &metrics, &mut scratch)`。`scratch` 用 `LayoutSlot::EMPTY` 初始化，需要容纳布局树中的全部节点。如果布局挂在一个已有安全区偏移的滚动容器中，传入以容器原点开始的矩形，避免加入两次偏移。
 3. 在 UI 线程调用 `device::layout::mount`，用回调创建各个叶子控件。安全区尺寸变化时重新计算布局并重建对应子树。
 
-`utilities!` 在编译期解析类名。间距以 4 个设备像素为一档，例如 `p-3` 是 12 px，`p-[18px]` 则直接指定 18 px。网格支持 1–8 列、跨列和自动行高。[完整设置页示例](https://github.com/ClaralightDesign/Aeris-UI/blob/2b5269a/devbox/component-previews/src/layout.rs)
+`utilities!` 在编译期解析类名。间距以 4 个设备像素为一档，例如 `p-3` 是 12 px，`p-[18px]` 则直接指定 18 px。网格支持 1–8 列、跨列和自动行高。[完整设置页示例](https://github.com/ClaralightDesign/Aeris-UI/blob/c6e9917/devbox/component-previews/src/layout.rs)
 
 ## 用 apx 表达逻辑字号
 

@@ -1,5 +1,5 @@
 ---
-title: "单选列表"
+title: "Choice List"
 description: "在一组卡片中选中一项，选中标记由列表统一同步。"
 ---
 
@@ -9,7 +9,7 @@ description: "在一组卡片中选中一项，选中标记由列表统一同步
 use aeris_ui::device::choice_list::ChoiceList;
 ```
 
-<AerisPreview component="choice-list" title="单选列表预览">
+<AerisPreview component="choice-list" title="Choice List 预览">
 
 ```rust title="基础用法"
 use aeris_ui::device::choice_list::ChoiceList;
@@ -41,12 +41,31 @@ extern "C" fn on_select(event: lv::Obj) {
 
 点击回调收到零基索引，应用更新自己的状态后再调用 `select`。
 
-## 组件结构
+## 设计变体与 Rust 接口
+
+`ChoiceList::new_with_options` 的每一项为 `(&str, &str, CardOptions)`，分别提供标题、副标题和 [Single-choice Card](./radio.mdx) 的显示配置。默认 `show_subtitle = true`、`dimmed = false`。旧 `ChoiceList::new` 已弃用，传入每项的 `CardOptions::default()` 可保持原外观。
+
+```rust title="Rust 组件示例"
+use aeris_ui::device::{cards::CardOptions, choice_list::ChoiceList, lv::Obj};
+
+pub unsafe fn mount(root: Obj, on_select: extern "C" fn(Obj)) -> ChoiceList<2> {
+    unsafe { ChoiceList::new_with_options(root, 8, 102, [
+        ("Standard", "Recommended settings", CardOptions::default()),
+        ("Custom", "", CardOptions { show_subtitle: false, ..CardOptions::default() }),
+    ], Some(0), on_select) }
+}
+```
+
+手环 11 上，`ChoiceList::new_with_options` 会测量每项换行后的高度。`step` 是相邻卡片起点的最小距离，内容较高的项会额外推开下一项。多项列表可放在纵向滚动容器中。
+
+REDMI Watch 6 的选项卡片同样按内容测量高度，最小 120 px。列表使用 `Viewport::scroll_bounds()` 时，卡片左右各留 6 px；`step` 仍表示相邻卡片起点的最小距离，推荐把卡片间距设为 8 px。
+
+## 组件结构（手环 10 Pro）
 
 | 组成 | 说明 |
 | --- | --- |
 | 选项卡片 | 每项一张 328 × 98 px 卡片，横向位置固定为 4 px。 |
-| 文字列 | 主标题与副标题，和单张[单选](./radio.mdx)一致。 |
+| 文字列 | 主标题与副标题，和单张[Single-choice Card](./radio.mdx)一致。 |
 | 圆形标记 | 右侧 40 px 圆面；选中时变成蓝色，中心出现白色圆点。 |
 | 点击热区 | 整张卡片可点，事件数据为该行的零基索引。 |
 | 行距 | 由 `step` 决定，标准卡片高度下常用 102–112 px。 |
@@ -112,7 +131,7 @@ let mut choices = unsafe {
 };
 ```
 
-卡片坐标相对滚动区域，滚动和渐隐仍由[滚动容器](./scroll.mdx)负责。
+卡片坐标相对滚动区域，滚动和渐隐仍由[Scroll Area](./scroll.mdx)负责。
 
 ## 状态与交互
 
@@ -127,7 +146,7 @@ let mut choices = unsafe {
 
 ## 接口参考
 
-### `ChoiceList::new`
+### `ChoiceList::new`（兼容入口）
 
 ```rust
 pub unsafe fn new<'a>(
@@ -168,25 +187,25 @@ pub unsafe fn new<'a>(
 
 ## 主题与样式
 
-- 卡片底面和文字沿用[卡片](./card.mdx)的默认样式，标题使用主文字色，副标题使用次文字色。
-- 选中圆点使用组件内置的蓝色 `0x3488FF`，不随 `Color::Accent` 改变。
+- 卡片底面和文字沿用[Jump Card](./card.mdx)的默认样式，标题使用主文字色，副标题使用次文字色。
+- 选中圆点使用 `Color::Accent`，默认 `0x0091FF`，三款设备一致。
 - 未选中圆环是白色低透明度描边，深色底上仍有足够对比。
 - 需要整体换色时，先确认素材和语义色的处理方式，见[主题生成器](./theme.mdx)。
 
 ## 交互与适配
 
 - 在 UI 线程创建；父对象销毁时卡片一并删除，列表实例随后失效。
-- 整张卡片是点击热区，行高 98 px，不需要额外扩大触控范围。
+- 整张卡片是点击热区。手环 10 Pro 的行高为 98 px，手环 11 和 REDMI Watch 6 的行高随文字换行而变。
 - `N` 决定最多生成多少行，运行中不能增加；超出部分直接丢弃。
 - `select` 不做边界检查，越界索引会让所有行变为未选。
-- 行距由调用方负责，过小会重叠，过大则一屏放不下。
+- 手环 10 Pro 上，`step` 应至少覆盖 98 px 行高。手环 11 和 REDMI Watch 6 的行距会随卡片高度调整。
 - 列表只处理 UI 状态，持久化和业务校验留给应用。
 
 ## 相关组件
 
-- [单选](./radio.mdx)：单张卡片上的圆形标记。
-- [复选框](./checkbox.mdx)：需要多选或部分选中时使用。
-- [步进器](./stepper.mdx)：用左右箭头在少量阶段间切换。
-- [滚动容器](./scroll.mdx)：选项数量超过一屏时承载列表。
+- [Single-choice Card](./radio.mdx)：单张卡片上的圆形标记。
+- [Multi-select Card](./checkbox.mdx)：需要多选或部分选中时使用。
+- [Switcher](./stepper.mdx)：用左右箭头在少量阶段间切换。
+- [Scroll Area](./scroll.mdx)：选项数量超过一屏时承载列表。
 
 设备端入口：`device::choice_list::ChoiceList`

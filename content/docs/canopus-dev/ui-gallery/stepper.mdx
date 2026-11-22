@@ -1,5 +1,5 @@
 ---
-title: "步进器"
+title: "Switcher"
 description: "用左右箭头在少量阶段或离散选项间切换。"
 ---
 
@@ -10,13 +10,13 @@ use aeris_ui::device::{cards, lv};
 use canopus_target_private::{lvx_event_get_user_data, lvx_label_set_text};
 ```
 
-<AerisPreview component="stepper" title="步进器预览">
+<AerisPreview component="stepper" title="Switcher 预览">
 
 ```rust title="基础用法"
 use aeris_ui::device::{cards, lv};
 use canopus_target_private::lvx_label_set_text;
 
-let (_row, label) = unsafe { cards::stepper(root, 126, on_step) };
+let (_row, label) = unsafe { cards::switcher(root, 126, on_step) };
 unsafe { lvx_label_set_text(label, b"Stage 1\0".as_ptr()) };
 
 extern "C" fn on_step(event: lv::Obj) {
@@ -35,6 +35,23 @@ extern "C" fn on_step(event: lv::Obj) {
 
 `on_step` 的事件数据是 `0`（向前）或 `1`（向后），不是新的阶段值。组件不会在两端自动停住，越界处理要写在回调里。
 
+## 设计变体与 Rust 接口
+
+Figma 的 `Switcher` 是显示当前项目的前后切换器。使用 `cards::switcher(parent, y, on_step)`，返回行根对象和中间标签，点击事件数据 0 表示上一项，1 表示下一项。标签内容由应用更新。旧 `cards::stepper` 已弃用。
+
+```rust title="Rust 组件示例"
+use aeris_ui::device::{cards, lv::Obj};
+use canopus_target_private::lvx_label_set_text;
+
+pub unsafe fn mount(root: Obj, on_step: extern "C" fn(Obj)) -> (Obj, Obj) {
+    let (row, label) = unsafe { cards::switcher(root, 126, on_step) };
+    if !label.is_null() {
+        unsafe { lvx_label_set_text(label, b"April\0".as_ptr()) };
+    }
+    (row, label)
+}
+```
+
 ## 组件结构
 
 | 组成 | 说明 |
@@ -44,7 +61,7 @@ extern "C" fn on_step(event: lv::Obj) {
 | 右箭头 | 65 × 65 px 点击区，图标居中。 |
 | 中央标签 | 198 px 宽，26 px 字号，位于两枚箭头之间。 |
 
-两侧箭头带按压缩放反馈，中央标签不带交互。组件宽度固定，放进更窄的容器会超出边界。
+两侧箭头带按压缩放反馈，中央标签用于显示当前项。`cards::switcher` 会为手环 11 使用 204 px 宽的布局，并按设备的正文 apx 绘制标签。上表为手环 10 Pro 的尺寸。
 
 ## 示例
 
@@ -88,10 +105,10 @@ unsafe { lvx_label_set_text(label, b"Step 2 of 3\0".as_ptr()) };
 
 ## 接口参考
 
-### `cards::stepper`
+### `cards::switcher`（兼容入口）
 
 ```rust
-pub unsafe fn stepper(
+pub unsafe fn switcher(
     parent: Obj,
     y: i32,
     on_step: LvxEventCallback,
@@ -117,7 +134,7 @@ pub unsafe fn stepper(
 
 ## 主题与样式
 
-- 标签使用固定灰色 `0xDDDDDD`，不读取主题的主文字色。
+- 手环 10 Pro 的标签使用灰色 `0xDDDDDD`。手环 11 优先读取主题主文字色。
 - 箭头是独立位图，按压时整体缩放。
 - 行容器背景透明，页面底色直接透出。
 - 需要与主题一致时，用[主题生成器](./theme.mdx)确认素材和文字色的搭配。
@@ -128,12 +145,12 @@ pub unsafe fn stepper(
 - 组件只发方向事件，不持有阶段列表，也不自动更新标签。
 - 边界和循环方式由应用决定，组件不做夹取。
 - 点击区是 65 × 65 px，满足腕上点按，但两枚按钮之间只有标签，误触风险低。
-- 行宽固定 328 px，不要放进更窄的卡片容器。
+- 手环 10 Pro 的行宽为 328 px，手环 11 为 204 px。父容器应留出对应宽度。
 
 ## 相关组件
 
-- [单选列表](./choice-list.mdx)：选项较多时改用列表。
-- [分级滑块](./stepped-slider.mdx)：用轨道表达连续档位。
-- [数字滚轮](./numeric-wheel.mdx)：数值范围更大时使用。
+- [Choice List](./choice-list.mdx)：选项较多时改用列表。
+- [Stepped Slider](./stepped-slider.mdx)：用轨道表达连续档位。
+- [Numeric Wheel](./numeric-wheel.mdx)：数值范围更大时使用。
 
 设备端入口：`device::cards::stepper`

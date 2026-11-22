@@ -1,15 +1,15 @@
 ---
-title: "单选"
+title: "Single-choice Card"
 description: "在卡片右侧显示圆形选中标记，适合互斥选项。"
 ---
 
-单选把选中状态放在卡片右侧的圆形标记里，文字区域和[开关](./switch.mdx)相同。它只表达“这一项被选中”，不负责维护一组选项的互斥关系；多选项管理交给[单选列表](./choice-list.mdx)。
+单选把选中状态放在卡片右侧的圆形标记里，文字区域和[Toggle Card](./switch.mdx)相同。它只表达“这一项被选中”，不负责维护一组选项的互斥关系；多选项管理交给[Choice List](./choice-list.mdx)。
 
 ```rust title="Rust"
 use aeris_ui::device::{cards::Choice, lv};
 ```
 
-<AerisPreview component="radio" title="单选预览">
+<AerisPreview component="radio" title="Single-choice Card 预览">
 
 ```rust title="基础用法"
 use aeris_ui::device::{cards::Choice, lv};
@@ -26,7 +26,28 @@ radio.set_selected(true);
 
 初始值只决定首帧画面。点击不会自动改变标记，应用要在回调里更新状态，再调用 `set_selected` 或 `animate_to`。
 
-## 组件结构
+## 设计变体与 Rust 接口
+
+Figma 的 `Single-choice List Cards` 对应 `Choice::single_choice(card, title, subtitle, selected, options)`。初始 `selected: bool` 由应用显式传入，选项互斥由应用或 [Choice List](./choice-list.mdx) 管理。Figma `Subtitle` 对应 `CardOptions::show_subtitle: bool`，默认 `true`。`dimmed: bool` 默认 `false`，对应弱化外观，保留点击。
+旧 `Choice::radio` 已弃用。
+
+```rust title="Rust 组件示例"
+use aeris_ui::device::{cards::{CardOptions, Choice}, lv::{self, Obj}};
+
+pub unsafe fn mount(root: Obj) -> Choice {
+    let card = unsafe { lv::card(root, 4, 8) };
+    unsafe { Choice::single_choice(card, "Standard", "Recommended settings", true, CardOptions {
+        dimmed: true,
+        ..CardOptions::default()
+    }) }
+}
+```
+
+手环 11 将圆形选中标记放在文字上方。创建单行时用 `cards::choice_height` 计算高度，再把同一宽度传给 `Choice::single_choice_in`。要创建整组选项，可以用 `ChoiceList::new_with_options` 自动排布。
+
+REDMI Watch 6 的圆形标记位于右侧，行高用 `cards::choice_height` 测量；文字换行时卡片会撑高，最小 120 px。
+
+## 组件结构（手环 10 Pro）
 
 | 组成 | 说明 |
 | --- | --- |
@@ -65,7 +86,7 @@ app.radio.set_selected(true);
 app.radio.animate_to(false);
 ```
 
-单选标记允许回到未选状态。需要“一组里必须有一项”时，由应用阻止取消，或者改用[单选列表](./choice-list.mdx)。
+单选标记允许回到未选状态。需要“一组里必须有一项”时，由应用阻止取消，或者改用[Choice List](./choice-list.mdx)。
 
 ### 一组互斥选项
 
@@ -127,7 +148,7 @@ pub unsafe fn radio(card: Obj, title: &str, subtitle: &str, selected: bool) -> S
 ## 主题与样式
 
 - 标题使用 `Color::PrimaryText`，副标题使用 `Color::SecondaryText`。
-- 选中圆点使用组件内置的蓝色 `0x3488FF`，不随 `Color::Accent` 改变。
+- 选中圆点使用 `Color::Accent`，默认 `0x0091FF`，三款设备一致。
 - 未选中标记是白色低透明度圆面，深色底上对比稳定。
 - 卡片底面和开关共用同一张卡面素材。
 
@@ -141,8 +162,8 @@ pub unsafe fn radio(card: Obj, title: &str, subtitle: &str, selected: bool) -> S
 
 ## 相关组件
 
-- [开关](./switch.mdx)：同一张卡片上的布尔切换。
-- [复选框](./checkbox.mdx)：三态或独立多选。
-- [单选列表](./choice-list.mdx)：一组互斥选项的统一管理。
+- [Toggle Card](./switch.mdx)：同一张卡片上的布尔切换。
+- [Multi-select Card](./checkbox.mdx)：三态或独立多选。
+- [Choice List](./choice-list.mdx)：一组互斥选项的统一管理。
 
 设备端入口：`device::cards::Choice::radio`
