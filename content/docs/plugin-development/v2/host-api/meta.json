@@ -10,6 +10,7 @@
     "os",
     "queue",
     "register",
+    "storage",
     "thirdpartyapp",
     "timer",
     "transport",

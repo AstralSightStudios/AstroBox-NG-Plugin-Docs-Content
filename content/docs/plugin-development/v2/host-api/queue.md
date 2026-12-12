@@ -43,7 +43,7 @@ interface queue {
 
 ## 注意事项
 
-暂无
+启用[存储目录](./storage)后，`file-path` 也支持 `/data` 或 `/cache` 下的文件，例如 `/cache/downloads/clock.rpk`。文件必须存在，路径不能包含 `..` 或通过符号链接指向挂载目录之外。
 
 ## 示例
 

@@ -2,7 +2,7 @@
 title: Level 4 有什么新东西
 ---
 
-## 1. 接口全部是 `async func`
+## 1. 异步接口使用 `async func`
 
 Level 2/3 的宿主接口长这样：
 
@@ -26,6 +26,8 @@ let arch = os::arch().await;
 ```
 
 `on-load` 也是 `async func`，**可以直接 await 宿主接口**，不必再 `block_on`。
+
+[持久化存储](./host-api/storage)是多个 API Level 共用的同步接口，在 `on-load` 中读取设置时无需 `await`。
 
 ### 为什么必须这么改
 
