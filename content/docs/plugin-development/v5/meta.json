@@ -1,0 +1,6 @@
+{
+  "title": "V5 插件开发",
+  "icon": "FileCode",
+  "description": "AstroBox API Level 5 插件开发指南",
+  "pages": ["storage"]
+}

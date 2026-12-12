@@ -23,17 +23,8 @@ AstroBox 的 API Level 设计遵循以下原则：
 ### 1. 向下兼容
 
 - **高版本 AstroBox 兼容低 API Level 的插件**
-- 插件只要声明的 `api_level` ≤ 当前 AstroBox 支持的最高 API Level，即可被加载
-
-例如：
-
-| AstroBox 版本 | 支持的最高 API Level |
-|-------------|--------------------|
-| 2.0.0       | 2 |
-| 2.1.0       | 3 |
-
-- 使用 `api_level = 2` 的插件可以运行在 AstroBox 2.0.x 上  
-- 使用 `api_level = 3` 的插件 **无法** 运行在 AstroBox 2.0.x 上  
+- 插件声明的 `api_level` 必须在宿主支持的范围内，组件导入的接口也必须由宿主提供。
+- 例如，API Level 2 和 3 的插件都可以接入[持久化存储](../host-api/storage)。导入了 `astrobox:psys-host/storage` 的组件在缺少该接口的旧版宿主中无法加载。
 
 ---
 
@@ -63,9 +54,8 @@ AstroBox 的 API Level 设计遵循以下原则：
 
 当 AstroBox 引入新的 API Level 时：
 
-- 新增能力 **只会在更高 API Level 中提供**
-- 旧 API Level 的行为保持不变
-- WIT 文件中将加入新的接口，但插件作者需要 **主动升级 api_level** 才能使用新能力
+- 使用更高等级专属的接口时，需要更新 WIT 文件并调整 `api_level`。
+- 使用跨等级的可选接口时，可以保留原来的 `api_level`，按接口文档选择相应的 WIT world。
 
 升级 API Level 可能意味着：
 

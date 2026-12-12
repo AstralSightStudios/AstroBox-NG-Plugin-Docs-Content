@@ -102,7 +102,7 @@ interface dialog {
 ### pick-config
 
 - `read`：是否让宿主读取文件内容并返回到 `pick-result.data`。
-- `copy-to`：可选复制目标路径。它是插件根目录下的相对路径，不允许绝对路径和 `..`。
+- `copy-to`：可选复制目标路径。支持安装目录内的相对路径。启用[存储目录](./storage)后，也可指定 `/data` 或 `/cache` 下的路径，例如 `/data/covers/current.png`。
 
 ### filter-config
 
@@ -177,7 +177,7 @@ interface dialog {
 - `pick-file` 虽然 `filter-config.multiple` 存在，但当前 WIT 返回值仍然只有一个 `pick-result`；如果多选，宿主目前只会返回第一项。
 - `pick-file` 在用户取消时不会返回 `Err`，而是返回空的 `pick-result`：`name = ""`，`data = []`。
 - 如果 `copy-to` 有值但 `read = false`，宿主仍会先读取文件内容完成复制，只是不会把字节返回给插件。
-- `copy-to` 最终会被拼接到插件根目录下；绝对路径和包含 `..` 的路径会被拒绝。
+- `copy-to` 指向目录时沿用原文件名，例如将 `cover.png` 复制到 `/data/covers` 会得到 `/data/covers/cover.png`。不允许使用 `..` 或指向挂载目录之外的绝对路径。
 - `save-file-*` 是分块保存链路：`save-file-start -> save-file-write-chunk -> save-file-finish`。如果中途取消，调用 `save-file-abort`。
 - `save-file-start` 在用户取消时返回 `Err(())`，这点和 `pick-file` 不同。
 - 保存会话按 `(plugin-name, session-id)` 隔离，不同插件之间不会共用会话。
