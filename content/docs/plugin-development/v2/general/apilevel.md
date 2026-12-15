@@ -44,9 +44,9 @@ AstroBox 的 API Level 设计遵循以下原则：
 | 2 | CBT 1 / 2 | v2 第一次/第二次内测 |
 | 3 | CBT 3 / 2.0.0 | v2 第三次内测/正式版 |
 | 4 | 2.2.0 | WASI p3、接口改 `async func`、新增 HTTP 服务器、应用内浏览器、设备通知与实时活动、宿主标识与账号资料 |
+| 5 | 2.3.0 | [单文件网页、Web SDK、内置 JavaScript 和 Python 解释器及 Wasm 组件后端](/docs/plugin-development/v5) |
 
-> Level 4 与 Level 2/3 跑在**两套 wasmtime** 上，互不影响；Level 4 的接口文档见
-> [V4 插件开发](/docs/plugin-development/v4)。
+> Level 4/5 与 Level 2/3 分别使用不同版本的 wasmtime。旧版组件可查阅 [V4 插件开发](/docs/plugin-development/v4)，升级到 Level 5 可参考[迁移指南](/docs/plugin-development/v5/migration)。
 
 > ⚠️ 注意：AstroBox 只保证在**最低版本及以上**的版本中支持对应 API Level。
 
