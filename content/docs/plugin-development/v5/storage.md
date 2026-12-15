@@ -5,7 +5,7 @@ description: 在 V5 网页界面中读写插件设置，使用 /data 保存文�
 
 插件更新会替换安装目录。需要跨版本保留的设置和文件，应由插件后端写入宿主管理的存储。网页每次打开时向后端读取当前值，保存成功后再更新界面。
 
-> 本文适用于同时支持 API Level 5 和 `astrobox:psys-host/storage` 的宿主，示例使用 Rust 组件后端。仅声明 `api_level: 5` 不会启用存储接口。使用键值存储前，所用 WIT 还需包含 `psys-storage`。
+> 自AstroBox2.3.0起开始支持。Rust 组件可导入 `astrobox:psys-host/storage` 使用键值存储。内置 JavaScript 和 Python 后端可以显式开启文件目录，见下方的脚本示例。
 
 ## 数据放在哪里
 
@@ -14,7 +14,7 @@ description: 在 V5 网页界面中读写插件设置，使用 /data 保存文�
 | 提醒开关、主题、上次选中的设备 | `storage` 键值存储 | 保留 |
 | 用户导入的文件、离线记录 | `/data` | 保留 |
 | 缩略图、可重新下载的资源 | `/cache` | 可能被清理，读取时需处理文件缺失 |
-| 网页、图标、随包发布的默认配置 | 安装目录 `.` | 由新版本替换 |
+| 网页、图标、随包发布的默认配置 | 组件的安装目录 `.` 或脚本的 `/plugin` | 由新版本替换 |
 
 每个插件有独立的存储空间。网页运行在沙箱中，无法直接访问后端的 WASI 目录。需要跨版本保留的数据应通过插件后端保存，不能依赖网页的 `localStorage`。
 
@@ -35,7 +35,7 @@ world reminders-plugin {
 }
 ```
 
-将模板 `build.rs` 中生成绑定时选用的 world 改为 `reminders-plugin`，保留原有的 `on_load` 和 `on_event` 实现。存储接口使用 `astrobox::psys_host::storage`，调用时无需 `.await`。
+使用[组件入门示例](/docs/plugin-development/v5/component)时，将 `wit_bindgen::generate!` 的 `world` 改为 `"reminders-plugin"`。若模板在 `build.rs` 中生成绑定，在那里改用 `reminders-plugin` 即可。保留原有的 `on_load` 和 `on_event` 实现。存储接口使用 `astrobox::psys_host::storage`，调用时无需 `.await`。
 
 ### 后端读写设置
 
@@ -67,7 +67,7 @@ async fn on_web_request(method: String, payload: String) -> Result<String, Strin
 
 ### 网页读取和保存
 
-[Web SDK](https://github.com/AstralSightStudios/AstroBox-NG-Module-PluginSystem/tree/main/sdk/v5) 的 `web.request` 会把请求参数编码为 JSON 文本，并将后端返回的 JSON 文本解析为 JavaScript 值。保存开关时直接传入布尔值 `false`，传入字符串 `"false"` 会被后端拒绝。
+[Web SDK](/docs/plugin-development/v5/web) 的 `web.request` 会把请求参数编码为 JSON 文本，并将后端返回的 JSON 文本解析为 JavaScript 值。保存开关时直接传入布尔值 `false`，传入字符串 `"false"` 会被后端拒绝。
 
 ```html
 <label>
@@ -106,9 +106,12 @@ async fn on_web_request(method: String, payload: String) -> Result<String, Strin
     }
   });
 
+  window.addEventListener("pagehide", () => web.close(), { once: true });
   load();
 </script>
 ```
+
+如果项目已有共享的 `web` 客户端，复用现有实例，并由网页入口统一管理连接的关闭。
 
 ## 键值接口
 
@@ -127,7 +130,7 @@ async fn on_web_request(method: String, payload: String) -> Result<String, Strin
 
 ## 保存文件与缓存
 
-文件由组件后端通过 WASI 读写。只需文件存储时，在 `manifest.json` 中合并以下字段即可，无需引入键值接口。
+组件和内置脚本都可以使用宿主挂载的目录。只需文件存储时，在 `manifest.json` 中合并以下字段即可，无需引入键值接口。
 
 ```json
 {
@@ -138,7 +141,7 @@ async fn on_web_request(method: String, payload: String) -> Result<String, Strin
 
 | `storage_dirs` | `/data` 和 `/cache` 的挂载条件 |
 | --- | --- |
-| 省略 | 最终编译出的组件实际导入 `astrobox:psys-host/storage` 时挂载 |
+| 省略 | 最终编译出的组件实际导入 `astrobox:psys-host/storage` 时挂载。内置脚本默认不挂载 |
 | `true` | 始终挂载 |
 | `false` | 关闭目录挂载，仍可使用已导入的键值接口 |
 
@@ -155,6 +158,43 @@ fn save_ringtone(audio: &[u8], waveform: &[u8]) -> std::io::Result<()> {
 ```
 
 > 启用挂载后，部分 WASI 标准库也会将 `./data/` 和 `./cache/` 解析到对应的挂载目录。随包资源可使用 `./assets/`。已有插件如果依赖安装目录中的同名文件夹，可设置 `"storage_dirs": false`。
+
+### 脚本后端保存设置
+
+内置脚本的 `host` 由 `psys-world-v5` 生成，默认不含 `host.storage` 键值接口。清单中设置 `"storage_dirs": true` 后，可以直接用文件保存数据。下面的 Python 入口与上面的提醒开关网页使用相同的请求名。
+
+```python
+import json
+import os
+
+PATH = "/data/reminders.json"
+
+
+def on_web_request(method, payload, host):
+    if method == "reminders.get":
+        try:
+            with open(PATH, "r", encoding="utf-8") as stream:
+                value = json.load(stream)
+        except FileNotFoundError:
+            if not os.path.isdir("/data"):
+                raise RuntimeError("请检查 storage_dirs 和宿主版本")
+            return True
+        if type(value) is not bool:
+            raise ValueError("已保存的提醒设置格式无效")
+        return value
+
+    if method == "reminders.set":
+        if type(payload) is not bool:
+            raise ValueError("提醒开关必须是布尔值")
+        with open(PATH + ".tmp", "w", encoding="utf-8") as stream:
+            json.dump(payload, stream)
+        os.replace(PATH + ".tmp", PATH)
+        return payload
+
+    raise ValueError("未知请求")
+```
+
+JavaScript 后端可以使用 QuickJS 的 `qjs:std` 模块读取文件，例如 `std.loadFile("/plugin/assets/defaults.json")`。先用 `import * as std from "qjs:std"` 引入模块，并在 `additional_files` 中列出默认配置。脚本写入时使用 `/data` 或 `/cache`。只在文件确实不存在时回退到默认值，解析失败应报告错误。
 
 ## 更新、清理与卸载
 

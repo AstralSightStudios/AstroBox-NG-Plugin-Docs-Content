@@ -1,0 +1,62 @@
+---
+title: 接口与权限速查
+description: 按任务查找 V5 宿主接口、清单权限名称以及 Rust 组件的可选回调导出。
+---
+
+在后端调用宿主接口。JavaScript 和 Python 使用传入回调的 `host`，Rust 使用 WIT 生成的绑定。网页通过[自定义请求](/docs/plugin-development/v5/web)调用后端。表格中使用 WIT 原名，脚本的转换规则见[脚本后端](/docs/plugin-development/v5/scripts)。
+
+例如，查询已连接设备在三种后端中的写法为 `host.device.getConnectedDeviceList()`、`host.device.get_connected_device_list()` 和 `astrobox::psys_host_v4::device::get_connected_device_list().await`。三者都需要在 `manifest.json` 里声明 `"permissions": ["device"]`。
+
+## 按任务查权限
+
+先在清单中声明本插件实际使用的权限。宿主还会按具体操作请求或检查用户授权。请在用户能理解用途时发起调用，处理拒绝、取消和设备不可用等情况。权限名中的下划线、点和短横线要原样保留。
+
+| 任务 | WIT 接口或方法 | 清单权限 |
+| --- | --- | --- |
+| [查看设备、断开连接](/docs/plugin-development/v5/host-api/device) | `device` | `device` |
+| 注册快应用消息 / 发送消息 | `register.register-interconnect-recv` / `interconnect.send-qaic-message` | `register_interconnect_recv` / `interconnect` |
+| 查看或启动快应用、管理表盘 | `thirdpartyapp` / `watchface` | `thirdpartyapp` / `watchface` |
+| 注册传输监听 / 发送或请求数据 | `register.register-transport-recv` / `transport.send`、`transport.request` | `register_transport_recv` / `request` |
+| CanopusConnect 发送 / 监听 | `canopusconnect.send` / `canopusconnect.listen` | `canopusconnect.send` / `canopusconnect.listen` |
+| [注册深链、资源提供方](/docs/plugin-development/v5/host-api/events) | `register.register-deeplink-action` / `register.register-provider` | `register_deeplink_action` / `register_provider` |
+| 定时器、插件广播、提供方回调 | `timer`、`event`、`provider-callback` | 当前实现无单独权限项，提供方需先注册 |
+| [启动 HTTP 服务](/docs/plugin-development/v5/host-api/network) | `http-server.start` | `http-server`，监听全部网卡还需 `http-server.lan` |
+| WebSocket 客户端 / 应用内浏览器 | `websocket` / `browser` | 当前 WebSocket 客户端无单独权限项，打开浏览器需要 `browser` |
+| 组件的 TCP、UDP、DNS | `wasi:sockets@0.3.0` | 按操作声明 `socket.tcp`、`socket.tcp.listen`、`socket.udp` 和 `socket.lan` |
+| [读写剪贴板](/docs/plugin-development/v5/host-api/system) | `clipboard.read-text` / `clipboard.write-text` | `clipboard.read` / `clipboard.write` |
+| 宿主安装标识 / 当前账号 | `os.device-id` / `account.get-current` | `os.device-id` / `account.profile` |
+| 系统信息、对话框、语言资源 | `os` 的其他方法、`dialog`、`i18n` | 当前实现无单独权限项，文件选择等操作还需用户交互 |
+| 向设备发送或移除通知 | `notification` | `notification` |
+| [安装队列、批量传输](/docs/plugin-development/v5/host-api/resources) | `queue` / `mass.send` | `queue` / 普通类型用 `mass`，固件单独用 `mass.firmware` |
+| [发送网页事件](/docs/plugin-development/v5/web) | `host.emit` | 无需额外权限，只投递给本插件的已就绪网页 |
+
+[存储接口](/docs/plugin-development/v5/storage)通过附加 WIT 导入接入，文件目录由清单的 `storage_dirs` 控制。权限数组无法替代接口导入或目录挂载。
+
+## 如何阅读 WIT
+
+[psys-world-v5](https://github.com/AstralSightStudios/AstroBox-Plugin-WIT/blob/main/main.wit) 列出默认可导入和必须导出的接口。阅读共享文件时，先检查需要的接口是否出现在这个 world 里。
+
+- [共享非 UI 接口](https://github.com/AstralSightStudios/AstroBox-Plugin-WIT/blob/main/deps/astrobox-psys-host-v4.wit)位于 `astrobox:psys-host-v4`。文件内也有旧版 UI 和 Socket 定义，V5 没有导入这两套接口。
+- [V5 注册和网页接口](https://github.com/AstralSightStudios/AstroBox-Plugin-WIT/blob/main/deps/astrobox-psys-web-v5.wit)位于 `astrobox:psys-web-v5`。`register` 用于登记监听或提供方，`host` 提供 `emit`，`backend` 由组件实现。
+- [额外回调](https://github.com/AstralSightStudios/AstroBox-Plugin-WIT/blob/main/deps/astrobox-psys-plugin-v4.wit)位于 `astrobox:psys-plugin-v4`。脚本按函数名提供可选回调，组件需显式导出相应接口。
+
+## 为组件增加回调
+
+例如，在 `wit/` 中添加 `http-plugin.wit`，并将[组件示例](/docs/plugin-development/v5/component)的 `world` 改为 `http-plugin`。
+
+```wit
+package astrobox:main;
+
+world http-plugin {
+    include psys-world-v5;
+    export astrobox:psys-plugin-v4/http;
+}
+```
+
+保留 `backend` 的实现，再实现 `exports::astrobox::psys_plugin_v4::http::Guest` 中的 `handle`。需要其他回调时，在同一个 world 内加入相应的 `export`。
+
+| 组件导出 | 需要实现的 WIT 方法 | 脚本回调 |
+| --- | --- | --- |
+| `astrobox:psys-plugin-v4/http` | `handle(server-id, request)` | `onHttpRequest` / `on_http_request` |
+| `astrobox:psys-plugin-v4/canopusconnect` | `on-message(device-addr, module, payload)` | `onCanopusMessage` / `on_canopus_message` |
+| `astrobox:psys-plugin-v4/resource-install` | `on-install(request)` | `onResourceInstall` / `on_resource_install` |

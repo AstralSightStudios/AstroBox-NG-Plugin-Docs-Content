@@ -1,0 +1,12 @@
+{
+  "title": "宿主接口",
+  "icon": "Braces",
+  "pages": [
+    "index",
+    "device",
+    "events",
+    "network",
+    "system",
+    "resources"
+  ]
+}

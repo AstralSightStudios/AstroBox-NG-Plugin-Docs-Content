@@ -1,6 +1,19 @@
 {
   "title": "V5 插件开发",
   "icon": "FileCode",
-  "description": "AstroBox API Level 5 插件开发指南",
-  "pages": ["storage"]
+  "description": "从打包第一个插件到接入 AstroBox API Level 5",
+  "pages": [
+    "index",
+    "quickstart",
+    "manifest",
+    "scripts",
+    "component",
+    "web",
+    "navigation",
+    "appearance",
+    "host-api",
+    "storage",
+    "migration",
+    "troubleshooting"
+  ]
 }

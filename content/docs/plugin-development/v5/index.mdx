@@ -1,0 +1,42 @@
+---
+title: 概览
+description: 选择 V5 插件后端，了解网页、插件和 AstroBox 宿主怎样通信。
+---
+
+API Level 5 的插件由一个**后端**和一个**可选的网页界面**组成。后端随插件加载，负责调用宿主接口、处理设备消息和保存数据。用户打开插件窗口时，AstroBox 在沙箱中加载打包好的 HTML。窗口关闭后，后端仍可接收已注册的事件，直到插件卸载或停止运行。
+
+<Cards>
+  <Card title="打包第一个插件" description="用 JavaScript 完成一次请求、响应和事件推送。" href="/docs/plugin-development/v5/quickstart" />
+  <Card title="从旧版迁移" description="把元素树、卡片和交互回调迁移到网页与后端。" href="/docs/plugin-development/v5/migration" />
+  <Card title="查宿主接口和权限" description="按设备、网络、系统和资源安装查找调用方式。" href="/docs/plugin-development/v5/host-api" />
+  <Card title="排查运行问题" description="定位导入失败、白屏、握手超时和消息丢失。" href="/docs/plugin-development/v5/troubleshooting" />
+</Cards>
+
+## 选择后端
+
+| 适合的场景 | 清单中的 `runtime` | 入口 | 起点 |
+| --- | --- | --- | --- |
+| 熟悉 JavaScript，想快速接入设备或系统接口 | `javascript` | `.mjs` 或 `.js` | [内置 QuickJS-ng](/docs/plugin-development/v5/scripts) |
+| 复用纯 Python 模块 | `python` | `.py` | [内置 CPython](/docs/plugin-development/v5/scripts) |
+| 使用 Rust、已有组件或自带解释器 | `component`（默认） | `.wasm` 组件 | [Wasm 组件](/docs/plugin-development/v5/component) |
+
+三种后端使用同一套 [Web SDK](/docs/plugin-development/v5/web)。脚本插件打包只需 Node.js，用户设备上的解释器由 AstroBox 提供。组件开发还需要相应的编译工具链。
+
+## 一次交互经过哪里
+
+以读取设备列表为例，`devices.list` 是插件作者约定的名字。
+
+1. 网页调用 `web.request("devices.list")`。SDK 等待连接就绪，把请求送到当前插件。
+2. 后端的 `onWebRequest`、`on_web_request` 或 WIT `on-web-request` 检查方法与参数，调用需要 `device` 权限的宿主接口。
+3. 后端只返回页面需要的字段。网页拿到 JSON 值后渲染列表，失败时显示可操作的提示。
+4. 后端收到后续设备事件，可用 `emit` 通知已打开的网页。新窗口首次加载时主动查询当前状态，避免错过更早的事件。
+
+网页里的 `web`、脚本回调里的 `host` 和组件导入的 WIT 接口分别有不同的职责。权限检查发生在宿主调用处。请在后端列出允许网页调用的方法，按需声明[清单权限](/docs/plugin-development/v5/manifest)。
+
+## 按任务继续
+
+- **做一个有多个页面的插件**　接入[导航与返回键](/docs/plugin-development/v5/navigation)，处理[安全区和颜色偏好](/docs/plugin-development/v5/appearance)。
+- **与手环通信**　[查询设备并注册互联消息](/docs/plugin-development/v5/host-api/device)，再了解[事件和定时器](/docs/plugin-development/v5/host-api/events)。
+- **保存配置或离线资源**　查看[持久化存储](/docs/plugin-development/v5/storage)中的键值接口、目录和更新规则。
+
+开发时应使用与目标宿主匹配的 [V5 SDK](https://github.com/AstralSightStudios/AstroBox-NG-Module-PluginSystem/tree/main/sdk/v5) 和 [WIT 定义](https://github.com/AstralSightStudios/AstroBox-Plugin-WIT/blob/main/main.wit)。同样声明 API Level 5 的不同构建，可用的扩展能力可能不同。
