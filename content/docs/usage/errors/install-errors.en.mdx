@@ -1,0 +1,236 @@
+---
+title: Resource Installation Errors
+icon: Download
+description: Error messages, solutions, and details during resource installation and queue pushing
+---
+
+This document summarizes the error messages AstroBox may display to users during resource installation, queue pushing, plugin installation, and related flows. **Common errors and solutions are pinned at the top**, with the full reference list at the end.
+
+---
+
+## Common Errors & Solutions
+
+### install result message missing
+
+<a id="install-result-message-missing" />
+
+**Original Error**
+
+```text
+install result message missing
+```
+
+**Trigger Scenario**: The wearable device restarted or disconnected during installation, causing the installation result message to be lost.
+
+**Solution**: Try restarting the installation. If it still happens, check whether the resource file itself is corrupted or incomplete.
+
+**Source Location**: `modules/core/src/device/xiaomi/components/install.rs:226`
+
+### third-party/watchface app install failed: InstallFailed
+
+<a id="third-party-install-failed" />
+
+**Original Error**
+
+```text
+third-party app install failed: InstallFailed
+watchface app install failed: InstallFailed
+```
+
+**Trigger Scenario**: The wearable device rejected the installation for an unspecified reason (the device returned `InstallFailed` or `VerifyFailed`). This can happen if the device is not in an installable state or if the resource uses new features unsupported by the current device.
+
+**Solution**: Try restarting both the wearable device and AstroBox, or deleting a few resources on the device before trying again. If it still fails, contact the creator.
+
+**Source Location**: `modules/core/src/device/xiaomi/components/install.rs:397`
+
+### install prepare failed with status: Downgrade
+
+<a id="install-prepare-downgrade" />
+
+**Original Error**
+
+```text
+install prepare failed with status: Downgrade
+```
+
+**Trigger Scenario**: Watchface ID conflict (the device already has a watchface with the same ID or a higher version and rejects a downgrade installation).
+
+**Solution**: Change the watchface ID, or enable "Force Install Watchface" in settings and try again.
+
+**Source Location**: `modules/core/src/device/xiaomi/components/install.rs:207`
+
+### install prepare failed with status: LowStorage
+
+<a id="install-prepare-lowstorage" />
+
+**Original Error**
+
+```text
+install prepare failed with status: LowStorage
+```
+
+**Trigger Scenario**: The wearable device does not have enough storage space, or the number of installed resources has reached the device limit.
+
+**Solution**: Free up unused resources on the device and try installing again.
+
+**Source Location**: `modules/core/src/device/xiaomi/components/install.rs:207`
+
+### failed to send MASS payload: Mass data prepare was not READY
+
+<a id="mass-data-not-ready" />
+
+**Original Error**
+
+```text
+failed to send MASS payload
+Caused by: Mass data prepare was not READY
+```
+
+**Trigger Scenario**: The device determined that conditions are not ready for installation (e.g., `Busy`, `Duplicated`, `LowStorage`, `LowBattery`, `Downgrade`, etc.), exact cause unspecified.
+
+**Solution**: Try restarting both the wearable device and AstroBox, then try again.
+
+**Source Location**: `modules/core/src/device/xiaomi/components/mass.rs:421`, outer context in `components/install.rs:214`
+
+### install request is already in progress
+
+<a id="install-request-already-in-progress" />
+
+**Original Error**
+
+```text
+install request is already in progress
+```
+
+**Trigger Scenario**: When installing multiple resources simultaneously, an installation request conflict may occasionally occur.
+
+**Solution**: Restart AstroBox and try installing again.
+
+**Source Location**: `modules/core/src/device/xiaomi/components/install.rs:116`
+
+---
+
+## Complete Error Reference
+
+### I. Toast Notification Errors
+
+#### General Installation Queue
+
+| Trigger Location | Message Key | Description |
+|------------------|-------------|-------------|
+| `pages/queue.tsx:146` | `plugin.install.unsupported` | Attempted to install a plugin in a non-Tauri runtime |
+| `pages/plugin/storeDetail.tsx:83` | `plugin.install.unsupported` | Installing a plugin in a non-Tauri environment |
+
+#### Installation Helper (`installhelper`)
+
+| Trigger Location | Message | Description |
+|------------------|---------|-------------|
+| `logic/queue/installhelper.ts:169` | `queue.watchfaceIdConflict` (may include an "Overwrite" button) | Downgrade conflict detected when installing a watchface |
+| `logic/queue/installhelper.ts:262` | `device.connect.noDevice` | No connected device |
+| `logic/queue/installhelper.ts:448` | `resource.firmware.invalid` + file name (may include a "Continue Install" button) | Firmware file validation failed |
+| `logic/queue/installhelper.ts:532` | `resource.unknown.type` + file name | File extension check failed |
+| `logic/queue/installhelper.ts:555` | `plugin.install.unsupported` | Installing ABP in a non-Tauri environment |
+| `logic/queue/installhelper.ts:559` | `resource.unknown.type` + file name | Disallowed ABP file type |
+| `logic/queue/installhelper.ts:572` | `err.message` or `plugin.install.failed` | Exception thrown when calling `plugsys_install_abp` |
+| `logic/queue/installhelper.ts:619` | `resource.unknown.type` + file name | `detectSelectedFileType` returned `undefined` |
+| `logic/queue/installhelper.ts:623` | `resource.unknown.type` + file name | File extension check failed |
+| `logic/queue/installhelper.ts:630` | `plugin.install.unsupported` | ABP provided as a Web `File` object (not a file path) |
+
+#### Plugin Actions
+
+| Trigger Location | Message | Description |
+|------------------|---------|-------------|
+| `pages/plugin/detail.tsx:344` | `plugin.action.enableFailed` | Failed to enable plugin |
+| `pages/plugin/detail.tsx:350` | `plugin.action.disableFailed` | Failed to disable plugin |
+| `pages/plugin/detail.tsx:356` | `err.message` / `plugin.action.updateFailed` | Failed to toggle plugin state |
+| `pages/plugin/detail.tsx:375` | `plugin.action.uninstallFailed` | Failed to uninstall plugin |
+| `pages/plugin/detail.tsx:388` | `err.message` / `plugin.action.uninstallFailed` | Failed to uninstall plugin |
+
+### II. Inline Queue Errors (`progressDesc`)
+
+`taskList.ts` catches exceptions thrown by actions and writes the error in red to the task card's `progressDesc`:
+
+| Source | Typical Error Message | Trigger Scenario |
+|--------|-----------------------|------------------|
+| `installhelper.ts` | `device.connect.noDevice` | No device when installation starts |
+| `installhelper.ts` | `resource.firmware.invalid` | Firmware validation failed |
+| `installhelper.ts` | `resource.unknown.type` + file name | Unknown file type |
+| `installhelper.ts` | `plugin.install.unsupported` | Plugin installation unsupported |
+| `installhelper.ts` | `plugin.install.failed` | ABP installation call failed |
+| `pluginhelper.ts` | `plugin.install.unsupported` | Plugin installation unsupported |
+| `pluginhelper.ts` | `plugin.install.failed: store base empty` | Plugin store base directory is empty |
+
+### III. Rust Backend Errors
+
+#### Device Installation Validation
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `frontapi/device.rs:647` | `device_install: either \`data\` or \`file_path\` is required` | Missing installation parameter |
+| `frontapi/device.rs:748` | `device_install: file type mismatch...` | File type mismatch |
+| `frontapi/device.rs:764` | `device_install: either \`data\` or \`file_path\` is required` | Missing installation parameter |
+
+#### Plugin System
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `frontapi/plugsys.rs:224` | `` invalid path component in `{relative_path}` `` | Plugin path validation |
+| `frontapi/plugsys.rs:284` | `store base is empty` | Plugin store validation |
+| `frontapi/plugsys.rs:325` | `manifest entry is empty` | Plugin manifest validation |
+| `frontapi/plugsys.rs:474` | `Failed to remove plugin directory: {err}` | Removing plugin directory failed |
+| `frontapi/plugsys.rs:492` | `Invalid folder name: path traversal detected` | Path traversal check |
+| `frontapi/plugsys.rs:517` | `Failed to remove plugin directory: {err}` | Removing plugin directory failed |
+| `frontapi/plugsys.rs:566` | `Plugin '{name}' is disabled` | Plugin start validation |
+| `frontapi/plugsys.rs:570` | `err.to_string()` | Plugin failed to start |
+| `frontapi/plugsys.rs:577` | `Plugin '{name}' is not loaded` | Plugin not loaded |
+| `frontapi/plugsys.rs:602` | `Plugin '{name}' is disabled` | Plugin UI open validation |
+| `frontapi/plugsys.rs:606` | `err.to_string()` | Failed to open plugin UI |
+| `frontapi/plugsys.rs:613` | `Plugin '{name}' is not loaded` | Plugin UI open validation |
+| `frontapi/plugsys.rs:644` | `Plugin '{name}' is not ready` | Plugin RPC validation |
+| `frontapi/plugsys.rs:673` | `Plugin '{name}' is not ready` | Plugin status validation |
+
+#### Plugin Platform Stubs
+
+| Plugin | Error Message | Trigger Condition |
+|--------|---------------|-------------------|
+| `iap/src/error.rs` | `IAP is not supported on this platform` | IAP platform check |
+| `inappbrowser/src/error.rs` | `in-app browser is not supported on this platform` | Browser platform check |
+| `cloud-push/src/stub.rs` | `cloud push is not supported on this platform` | Cloud push unsupported |
+
+### IV. WASM / Logic Layer Errors
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `ipc/wasmBridge.ts:106` | `device_install is not implemented for wasm runtime` | `device_install` unsupported in WASM |
+| `ipc/wasmBridge.ts:114` | `device_install in wasm runtime requires binary data` | Missing binary data for WASM install |
+| `ipc/wasmBridge.ts:130` | `device_install in wasm runtime expects Uint8Array-compatible data` | Invalid data type for WASM install |
+| `logic/queue/installhelper.ts:281` | `device.connect.noDevice` | No device during installation |
+| `logic/queue/pluginhelper.ts:67` | `plugin.install.unsupported` | Plugin installation unsupported |
+| `logic/queue/pluginhelper.ts:70` | `plugin.install.failed: store base empty` | Plugin store base directory is empty |
+| `backendHandlers.ts:220` | `Invalid deeplink payload` | Invalid deep link payload |
+| `backendHandlers.ts:227` | `Missing resource id or provider` | Deep link missing resource ID or provider |
+| `backendHandlers.ts:238` | `Missing plugin name` | Deep link missing plugin name |
+| `backendHandlers.ts:243` | `Unknown deeplink target` | Unknown deep link target |
+
+### V. Local API / ServerLink Errors
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `local_api/handlers.rs:98` | `missing path` | Missing resource install path |
+| `local_api/handlers.rs:109` | `path must be absolute` | Path is not absolute |
+| `local_api/handlers.rs:119` | `path is not a file` | Path is not a file |
+| `local_api/handlers.rs:154` | `frontend rejected request` | Frontend rejected installation request |
+| `local_api/handlers.rs:164` | `err.to_string()` | ServerLink enqueue error |
+
+### VI. Additional Troubleshooting Tips
+
+| Error | Recommended Action |
+|-------|--------------------|
+| `resource.unknown.type` | Confirm the file extension is correct and the resource file is not corrupted |
+| `resource.firmware.invalid` | Confirm the firmware file is intact, or try clicking "Continue Install" |
+| `plugin.install.unsupported` | Plugin installation is only supported in the Tauri desktop app, not in Web/WASM |
+| `store base is empty` | Check permissions for the plugin storage directory, or restart AstroBox |
+| `device.connect.noDevice` | Connect your device before running installation actions |
+| `queue.watchfaceIdConflict` | Confirm whether you want to overwrite, or change to a watchface with a different ID |
+| `Plugin '{name}' is disabled` | Enable the plugin before performing actions |
+| `Plugin '{name}' is not loaded` | Check whether the plugin is installed properly and try reinstalling it |

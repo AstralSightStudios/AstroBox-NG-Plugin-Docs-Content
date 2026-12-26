@@ -1,0 +1,12 @@
+{
+  "title": "V4 Plugin Development",
+  "icon": "FileCode",
+  "description": "AstroBox API Level 4: WASI p3, async APIs, HTTP server, and in-app browser",
+  "pages": [
+    "index",
+    "whats-new",
+    "getstarted",
+    "host-api",
+    "resource-install"
+  ]
+}

@@ -1,0 +1,323 @@
+---
+title: Settings and Tools Errors
+icon: Wrench
+description: Error messages, solutions, and details in settings pages, advanced tools, file picker, and more
+---
+
+This document summarizes the error messages AstroBox may display to users in settings pages, advanced tools, the file picker, cache clearing, transport diagnostics, and related flows. **Common errors and solutions are pinned at the top**, with the full reference list at the end.
+
+---
+
+## Common Errors & Solutions
+
+### settings.general.runtimeCache.failed (Runtime Cache Clearing Failed)
+
+<a id="cache-clear-failed" />
+
+**Original Error**
+
+```text
+settings.general.runtimeCache.failed + <error message>
+```
+
+**Trigger Scenario**: Failed to clear runtime cache (`failed to clear cache: {failures}`, commonly caused by files being in use or insufficient permissions).
+
+**Solution**: Check storage permissions, close any windows that may be holding cache files open, or manually clear the cache directory.
+
+**Source Location**: `pages/settings/general.tsx:288` (frontend); `frontapi/app.rs:334` (backend)
+
+### settings.network.doh.invalidCustomUrl (Invalid Custom DoH URL)
+
+<a id="doh-invalid-url" />
+
+**Original Error**
+
+```text
+settings.network.doh.invalidCustomUrl
+```
+
+**Trigger Scenario**: The custom DoH URL is empty or malformed, or writing the DoH configuration failed.
+
+**Solution**: Make sure the DoH URL is formatted properly and starts with `https://`.
+
+**Source Location**: `pages/settings/networkShared.tsx:522/549/577/590`; logic layer `logic/networkSettings.ts:186` (`invalid-custom-doh-url`)
+
+### settings.network.speedTest.failed (Speed Test Failed)
+
+<a id="speed-test-failed" />
+
+**Original Error**
+
+```text
+settings.network.speedTest.failed
+```
+
+**Trigger Scenario**: All speed test probes timed out or failed.
+
+**Solution**: Check your network connection or switch to another network and try again.
+
+**Source Location**: `pages/settings/networkShared.tsx:638`
+
+### settings.extratools.fetchLogs Failed (Failed to Fetch Device Logs)
+
+<a id="fetch-logs-failed" />
+
+**Original Error**
+
+```text
+error.message / String(error)
+```
+
+**Trigger Scenario**: Failed to fetch device logs (common error chain: `failed to decode reverse MASS packet` / `failed to assemble reverse MASS payload: block N was not found!`, caused by packet loss on the device side).
+
+**Solution**: Check the device connection status; if caused by MASS packet loss, restart the device and free up watch memory before pulling logs.
+
+**Source Location**: `pages/settings/extratools.tsx:1099`; device side `modules/core/src/device/xiaomi/components/mass.rs:251`, `packet/mass.rs:215`
+
+### settings.extratools.transportDiag Failures (Transport Diagnostics Failed)
+
+<a id="transport-diag-failed" />
+
+**Original Error**
+
+```text
+message (normalized error)
+```
+
+**Trigger Scenario**: Starting/stopping transport packet capture or running the smoke test failed (commonly caused by device disconnection or Bluetooth issues).
+
+**Solution**: Confirm the device is connected, check Bluetooth status, and try again.
+
+**Source Location**: `pages/settings/extratools.tsx:948/975/1010`; backend `frontapi/device/transport_diag.rs`
+
+### filePicker.openFailed (Failed to Open File Picker)
+
+<a id="file-picker-failed" />
+
+**Original Error**
+
+```text
+filePicker.openFailed / filePicker.openFailed: <detail>
+```
+
+**Trigger Scenario**: Tauri or Web file picker invocation failed, or an unsupported action was triggered on mobile (such as folder selection on mobile).
+
+**Solution**: Confirm system file access permissions; folder picking is not supported on mobile—use file picking instead.
+
+**Source Location**: `logic/filePicker.ts:144`; backend `frontapi/file_picker.rs:152/453`
+
+### Sharing Failures (`sharing is not supported`, etc.)
+
+<a id="share-failed" />
+
+**Original Error**
+
+```text
+sharing is not supported on this platform / 当前系统不支持原生文件分享 / 拉起系统分享超时
+```
+
+**Trigger Scenario**: The current platform does not support system sharing, or sharing timed out / failed.
+
+**Solution**: System sharing is not supported on the current platform; if it timed out, try again later.
+
+**Source Location**: `frontapi/app.rs:543/727/740/769/779`
+
+### No recordings selected
+
+<a id="no-recordings-selected" />
+
+**Original Error**
+
+```text
+No recordings selected
+```
+
+**Trigger Scenario**: No recordings were selected when exporting recordings.
+
+**Solution**: Select the recordings you want to export first.
+
+**Source Location**: `frontapi/device/record.rs:161`
+
+### Recording `{name}` cannot be exported
+
+<a id="record-export-unsupported" />
+
+**Original Error**
+
+```text
+Recording {name} cannot be exported
+```
+
+**Trigger Scenario**: The recording format does not support export.
+
+**Solution**: This recording format cannot be exported; try another method.
+
+**Source Location**: `frontapi/device/record.rs:511`
+
+### Failed to open debugwindow
+
+<a id="debug-window-failed" />
+
+**Original Error**
+
+```text
+Failed to open debugwindow：<message>
+```
+
+**Trigger Scenario**: Failed to open the debug window (note: this is the only place in the project that uses a native `alert()` dialog instead of a toast).
+
+**Solution**: Check window manager permissions or restart the app.
+
+**Source Location**: `pages/settings/extratools.tsx:644`
+
+---
+
+## Complete Error Reference
+
+### I. Toast Notification Errors
+
+#### General Settings
+
+| Trigger Location | Message Key | Description |
+|------------------|-------------|-------------|
+| `pages/settings/general.tsx:281` | `settings.general.runtimeCache.success` + cleared size | Runtime cache cleared successfully |
+| `pages/settings/general.tsx:288` | `settings.general.runtimeCache.failed` + error message | Failed to clear runtime cache |
+
+#### Network Settings
+
+| Trigger Location | Message Key | Description |
+|------------------|-------------|-------------|
+| `pages/settings/networkShared.tsx:495` | `settings.network.proMirrorLocked` | Non-Pro user selected a Pro CDN |
+| `pages/settings/networkShared.tsx:522` | `settings.network.doh.invalidCustomUrl` | Failed to write DoH configuration |
+| `pages/settings/networkShared.tsx:549` | `settings.network.doh.invalidCustomUrl` | Invalid custom DoH URL |
+| `pages/settings/networkShared.tsx:577` | `settings.network.doh.invalidCustomUrl` | Invalid URL when selecting custom DoH |
+| `pages/settings/networkShared.tsx:590` | `settings.network.doh.invalidCustomUrl` | Submitted custom DoH URL is empty/invalid |
+| `pages/settings/networkShared.tsx:636` | `settings.network.speedTest.completed` | At least one speed test probe succeeded |
+| `pages/settings/networkShared.tsx:638` | `settings.network.speedTest.failed` | All probes timed out/failed |
+| `pages/settings/networkShared.tsx:726` | `settings.network.speedTest.noAvailableResult` | No successful speed test results |
+| `pages/settings/networkShared.tsx:734` | `settings.network.speedTest.applied` | Best CDN/source applied |
+
+#### Notification Settings
+
+| Trigger Location | Message Key | Description |
+|------------------|-------------|-------------|
+| `pages/settings/notifications.tsx:108` | `settings.notifications.remotePush.updateFailed` + error | Failed to update push channel |
+| `pages/settings/notifications.tsx:123` | `settings.notifications.remotePush.enableSuccess` | Push registration succeeded |
+| `pages/settings/notifications.tsx:126` | `settings.notifications.remotePush.permissionDenied` | Push notification permission denied |
+| `pages/settings/notifications.tsx:129` | `settings.notifications.remotePush.enableFailed` + result | Other push registration failure |
+| `pages/settings/notifications.tsx:136` | `settings.notifications.remotePush.disableSuccess` | Push unregistration succeeded |
+| `pages/settings/notifications.tsx:139` | `settings.notifications.remotePush.enableFailed` + error | Push unregistration failed |
+
+#### Advanced Tools
+
+| Trigger Location | Message Key | Description |
+|------------------|-------------|-------------|
+| `pages/settings/extratools.tsx:684` | `settings.extratools.logsShareFailed` + message | Failed to share log archive |
+| `pages/settings/extratools.tsx:695` | `device.noDevice` | No device address when opening device info |
+| `pages/settings/extratools.tsx:899` | `common.copied` | Device info copied successfully |
+| `pages/settings/extratools.tsx:902` | `common.copyFailed` | Failed to copy device info |
+| `pages/settings/extratools.tsx:934` | `device.noDevice` | No connected device when starting transport packet capture |
+| `pages/settings/extratools.tsx:944` | `settings.extratools.transportDiag.captureStarted` | Transport packet capture started |
+| `pages/settings/extratools.tsx:948` | `message` (normalized error) | Failed to start transport packet capture |
+| `pages/settings/extratools.tsx:956` | `device.noDevice` | No device address when stopping transport packet capture |
+| `pages/settings/extratools.tsx:971` | `settings.extratools.transportDiag.captureStopped` | Transport packet capture stopped |
+| `pages/settings/extratools.tsx:975` | `message` (normalized error) | Failed to stop transport packet capture |
+| `pages/settings/extratools.tsx:983` | `device.noDevice` | No connected device when running transport smoke test |
+| `pages/settings/extratools.tsx:1006` | `settings.extratools.transportDiag.smokeFinished` | Transport smoke test finished |
+| `pages/settings/extratools.tsx:1010` | `message` (normalized error) | Transport smoke test failed |
+| `pages/settings/extratools.tsx:1022` | `common.copied` | Transport report copied successfully |
+| `pages/settings/extratools.tsx:1025` | `common.copyFailed` | Failed to copy transport report |
+| `pages/settings/extratools.tsx:1031` | `settings.extratools.watchfacePreview.nativeOnly` | Opened watchface preview in non-Tauri runtime |
+| `pages/settings/extratools.tsx:1058` | `device.noDevice` | No connected device when fetching device logs |
+| `pages/settings/extratools.tsx:1093` | `settings.extratools.fetchLogs` + save path | Logs fetched successfully on desktop |
+| `pages/settings/extratools.tsx:1099` | `error.message` / `String(error)` | Failed to fetch logs |
+| `pages/settings/extratools.tsx:1267` | `device.noDevice` | No connected device when refreshing transport diagnostics dialog |
+
+#### Native `alert` (Single Occurrence)
+
+| Trigger Location | Message | Description |
+|------------------|---------|-------------|
+| `pages/settings/extratools.tsx:644` | `Failed to open debugwindow：${message}` | Debug window failed to open (blocking dialog) |
+
+#### Recording Export
+
+| Trigger Location | Message Key | Description |
+|------------------|-------------|-------------|
+| `pages/device/record.tsx:230` | `device.record.exportSuccessTo` + file count + directory | Export succeeded on non-mobile platforms |
+| `pages/device/record.tsx:242` | `error.message` / `String(error)` | Export failed (excluding share cancellation) |
+
+### II. Rust Backend Errors
+
+#### File Picker
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `frontapi/file_picker.rs:152` | `folder picker is not implemented on mobile` | Folder picker on mobile |
+| `frontapi/file_picker.rs:211` | `message.to_string()` | Desktop file picker error |
+| `frontapi/file_picker.rs:222` | `message.to_string()` | Desktop folder picker error |
+| `frontapi/file_picker.rs:338` | `error` string | macOS file picker error |
+| `frontapi/file_picker.rs:360` | `message` | Android file picker error |
+| `frontapi/file_picker.rs:377` | `message` | iOS file picker error |
+| `frontapi/file_picker.rs:453` | `folder picker is not implemented on iOS` | Folder picker on iOS |
+| `frontapi/file_picker.rs:496` | `failed to launch iOS native file picker` | Failed to launch iOS native file picker |
+| `frontapi/file_picker.rs:532` | `error` | iOS file picker result error |
+
+#### Network / HTTP Proxy
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `frontapi/network.rs:226` | `invalid http method: method is empty` | HTTP method is empty |
+| `frontapi/network.rs:281` | `invalid http method: {method}` | Unsupported HTTP method |
+| `frontapi/network.rs:392` | `body_text and body_json are mutually exclusive` | Request body validation |
+
+#### Sharing & Cache
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `frontapi/app.rs:543` | `sharing is not supported on this platform` | Native file sharing unsupported |
+| `frontapi/app.rs:624` | `failed to allocate a unique share cache file path` | Share cache path allocation failed |
+| `frontapi/app.rs:727` | `Android 原生分享启动失败` | Failed to launch Android native share |
+| `frontapi/app.rs:740` | `拉起系统分享超时` | Timed out launching system share sheet |
+| `frontapi/app.rs:769` | `无法拉起系统分享` | Unable to launch system share sheet |
+| `frontapi/app.rs:779` | `当前系统不支持原生文件分享` | Native file sharing unsupported on current system |
+| `frontapi/app.rs:334` | `failed to clear cache: {failures}` | Runtime cache clearing failed |
+
+#### Recording Export
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `frontapi/device/record.rs:114` | `{err:#}` | Recording export error |
+| `frontapi/device/record.rs:118` | `Record export response not received: {err:?}` | Recording export response not received |
+| `frontapi/device/record.rs:122` | `Record export request timed out` | Recording export request timed out |
+| `frontapi/device/record.rs:161` | `No recordings selected` | No recordings selected |
+| `frontapi/device/record.rs:281` | `No recording export task completed successfully` | All export tasks failed |
+| `frontapi/device/record.rs:296` | `{err:#}` | Primary export error |
+| `frontapi/device/record.rs:331` | `{err:#}` | Recording fetch error |
+| `frontapi/device/record.rs:334` | `{label} response not received: {err:?}` | Recording fetch response not received |
+| `frontapi/device/record.rs:338` | `{label} request timed out` | Recording fetch timed out |
+| `frontapi/device/record.rs:477` | `{err:#}` | Share export error |
+| `frontapi/device/record.rs:483` | `{label} response not received: {err:?}` | Share response not received |
+| `frontapi/device/record.rs:489` | `Timed out while exporting recordings for sharing` | Share export timed out |
+| `frontapi/device/record.rs:511` | `` Recording {name} cannot be exported `` | Unsupported recording format |
+
+### III. WASM / Logic Layer Errors
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `logic/filePicker.ts:144` | `filePicker.openFailed: ${detail}` / `filePicker.openFailed` | Failed to open file picker |
+| `logic/share.ts:59` | `settings.extratools.logsShareUnsupported` | Log sharing unsupported |
+| `logic/share.ts:76` | `settings.extratools.logsShareUnsupported` | Log sharing unsupported |
+| `logic/networkSettings.ts:186` | `invalid-custom-doh-url` | Invalid custom DoH URL |
+| `logic/networkHttp.ts:395` | `persistTempDownload is only available in Tauri runtime` | Called outside Tauri |
+| `logic/networkHttp.ts:407` | `deleteTempDownload is only available in Tauri runtime` | Called outside Tauri |
+| `pages/settings/extratools.tsx:351` | `clipboard unavailable` | Clipboard is unavailable |
+
+### IV. Additional Troubleshooting Tips
+
+| Error | Recommended Action |
+|-------|--------------------|
+| `device.noDevice` | Connect your device before running the action |
+| `settings.network.speedTest.noAvailableResult` | Check your network connection or switch networks and try again |
+| `settings.notifications.remotePush.permissionDenied` | Enable push notification permissions in system settings |
+| `settings.extratools.watchfacePreview.nativeOnly` | Watchface preview is only supported in the Tauri desktop app |
+| `clipboard unavailable` | Check browser or system clipboard permissions |

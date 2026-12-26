@@ -1,0 +1,10 @@
+{
+  "title": "Facetory User Docs",
+  "icon": "Palette",
+  "description": "Operation and usage guide for Facetory users",
+  "root": true,
+  "pages": [
+    "---Welcome---",
+    "index"
+  ]
+}

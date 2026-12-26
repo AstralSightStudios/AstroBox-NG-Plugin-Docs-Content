@@ -1,0 +1,180 @@
+---
+title: "Round Button"
+description: "Pair a circular background bitmap with an independent icon for actions like back, settings, and add."
+---
+
+An icon button is composed of two bitmaps: a circular backdrop providing surface material and press feedback, and an icon providing semantic meaning. Changing the icon only requires swapping the glyph without rebuilding the whole button. Header buttons are fixed-size instances of this component.
+
+```rust title="Rust"
+use aeris_ui::device::{assets, lv};
+```
+
+<AerisPreview component="icon-button" title="Round Button Preview">
+
+```rust title="Basic usage"
+use aeris_ui::device::{assets, lv};
+
+let settings = unsafe {
+    lv::header_button(root, assets::BUTTON_BLACK, assets::ICON_SETTINGS, 28, 12)
+};
+let back = unsafe {
+    lv::header_button(root, assets::BUTTON_BLACK, assets::ICON_BACK, 240, 12)
+};
+
+lv::bind(settings.root, on_settings, 0);
+lv::bind(back.root, on_back, 0);
+```
+
+</AerisPreview>
+
+Click events are bound to `button.root`, not the icon. The icon's clickable flag is cleared so touches pass through to the root object.
+
+## Design Variants & Rust API
+
+Figma's `Round button(page-edge)` maps `Default` to `RoundButtonStyle::Neutral` and `Variant2` to `Accent`. `round_button_with_style` accepts a style and an icon asset, using the design-specified 68 × 68 px circle and 40 px icon. The default style is `Neutral`, while `Accent` uses the accent-colored asset. Use `lv::round_button` below when you need custom sizes or backdrops.
+
+```rust title="Rust component example"
+use aeris_ui::device::{assets, lv::{self, HeaderButton, Obj, RoundButtonStyle}};
+
+pub unsafe fn mount(root: Obj, on_add: extern "C" fn(Obj)) -> HeaderButton {
+    let button = unsafe { lv::round_button_with_style(root, 262, 6, assets::ICON_ADD, RoundButtonStyle::Accent) };
+    lv::bind(button.root, on_add, 0);
+    button
+}
+```
+
+## Component Structure
+
+| Part | Description |
+| --- | --- |
+| Backdrop | 68 px circular bitmap, black or primary-colored. |
+| Icon | 40 px bitmap, centered with a 14 px inset. |
+| Hit layer | Root object receives clicks and provides press scale feedback. |
+
+`header_button` fixes the size at 68 px and the inset at 14 px; use `round_button` for other sizes.
+
+## Examples
+
+### Three Common Header Actions
+
+```rust title="Settings, Add, and Back"
+use aeris_ui::device::{assets, lv};
+
+let settings = unsafe {
+    lv::header_button(root, assets::BUTTON_BLACK, assets::ICON_SETTINGS, 28, 12)
+};
+let add = unsafe {
+    lv::header_button(root, assets::BUTTON_PRIMARY, assets::ICON_ADD_ORANGE, 134, 12)
+};
+let back = unsafe {
+    lv::header_button(root, assets::BUTTON_BLACK, assets::ICON_BACK, 240, 12)
+};
+
+lv::bind(settings.root, on_settings, 0);
+lv::bind(add.root, on_add, 0);
+lv::bind(back.root, on_back, 0);
+```
+
+`BUTTON_PRIMARY` paired with `ICON_ADD_ORANGE` represents a primary action; `BUTTON_BLACK` paired with a white or gray icon represents a standard action.
+
+### Custom Size
+
+```rust title="Large icon button"
+use aeris_ui::device::{assets, lv};
+
+let button = unsafe {
+    lv::round_button(root, assets::BUTTON_BLACK, assets::ICON_PLAY, 16, 16, 88, 20)
+};
+lv::bind(button.root, on_play, 0);
+```
+
+`size` is the backdrop side length, and `inset` is the padding on all four sides of the icon. The original icon size plus twice `inset` must not exceed `size`, or it will be clipped.
+
+### Swap Icon at Runtime
+
+```rust title="Toggle play and pause"
+use aeris_ui::device::{assets, lv};
+
+unsafe { lv::set_image_source(button.icon, assets::ICON_PAUSE) };
+```
+
+`button.icon` is the icon object; swapping its image does not alter the hit area. To change the backdrop color, update the image source on `button.root` rather than modifying the icon.
+
+## States & Interaction
+
+| State | Behavior |
+| --- | --- |
+| Default | Both backdrop and icon are shown at full scale. |
+| Pressed | Scales down to ~96% around the button center. |
+| Released | Springs back within 240 ms. |
+| Primary button | Icon is recolored using the theme's foreground color. |
+
+Press feedback is handled uniformly by the `anim` module, keeping both the icon and backdrop crisp.
+
+## API Reference
+
+### `lv::header_button`
+
+```rust
+pub unsafe fn header_button(
+    parent: Obj,
+    background: &[u8],
+    glyph: &[u8],
+    x: i32,
+    y: i32,
+) -> HeaderButton
+```
+
+Fixed 68 px size and 14 px inset.
+
+### `lv::round_button`
+
+```rust
+pub unsafe fn round_button(
+    parent: Obj,
+    background: &[u8],
+    glyph: &[u8],
+    x: i32,
+    y: i32,
+    size: i32,
+    inset: i32,
+) -> HeaderButton
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `background` | `&[u8]` | Circular backdrop bitmap path. |
+| `glyph` | `&[u8]` | Icon bitmap path. |
+| `x, y` | `i32` | Position relative to parent. |
+| `size` | `i32` | Backdrop side length. |
+| `inset` | `i32` | Icon padding on all four sides. |
+
+### Return Value
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `root` | `Obj` | Hit layer and backdrop object. |
+| `icon` | `Obj` | Icon object; image can be swapped independently. |
+
+## Theme & Styling
+
+- Black backdrops pair with `Color::PrimaryText` or native icon asset colors.
+- Primary backdrops recolor the icon using the foreground color from `theme::primary_icon_button()`.
+- Icons and backdrops are independent assets and can be mixed; ensure sufficient contrast when combining them.
+- Update button assets and foreground colors via the [Theme Generator](./theme.mdx) when switching themes.
+
+## Interaction & Adaptation
+
+- Create on the UI thread; the parent object owns destruction.
+- Bind click events to `root`, never to `icon`.
+- Both the backdrop and icon are bitmaps, so scaling degrades sharpness; export dedicated assets if you need other sizes.
+- 68 px is the minimum touch-friendly standard size; buttons smaller than 44 px are not recommended for primary actions.
+- Header layouts already include button placement—prefer [Header & Footer](./header.mdx) over manual positioning.
+
+## Related Components
+
+- [Header & Footer](./header.mdx): Fixed layout positions for buttons.
+- [Button](./capsule-button.mdx): Standard text actions.
+- [Card Menu](./menu.mdx): Collection of multiple contextual actions.
+
+Device entry point: `device::lv::{header_button, round_button}`

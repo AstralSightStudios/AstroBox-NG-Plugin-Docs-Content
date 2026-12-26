@@ -1,0 +1,167 @@
+---
+title: "Progress Bar"
+description: "Display 0–256 linear progress using a track and a fill layer."
+---
+
+A horizontal progress bar is the lightest way to show progress: a track plus a fill layer whose width scales across 256 steps. It has no built-in animation and does not read a clock; whenever timing, loading, or task progress changes, calling `set` redraws it immediately.
+
+```rust title="Rust"
+use aeris_ui::{
+    device::progress_bar::ProgressBar,
+    geometry::Rect,
+    progress_ring::STEPS,
+    theme::Color,
+};
+```
+
+<AerisPreview component="progress-bar" title="Progress Bar Preview">
+
+```rust title="Basic Usage"
+use aeris_ui::{
+    device::progress_bar::ProgressBar,
+    geometry::Rect,
+    progress_ring::STEPS,
+    theme::Color,
+};
+
+let area = Rect::new(8, 20, 320, 12);
+let fill = Color::Accent.resolve();
+if let Some(mut bar) = unsafe { ProgressBar::new(root, area, 0x2F2F2F, fill) } {
+    bar.set(STEPS / 2);
+}
+```
+
+</AerisPreview>
+
+`area` controls position, length, and thickness at the same time. The corner radius is automatically set to half the height, so a 12 px tall bar has fully semicircular ends.
+
+## Design Variants & Rust API
+
+Figma's `Progress Bar` example is 320 × 8 px, with nine `Progress` levels mapping to 0–256 steps—each 12.5% increment in the design equals 32 steps. `ProgressBarOptions::show_background: bool` corresponds to Figma's `Show background` (default `true`), and `set_show_background` toggles the track independently. The track defaults to `background_opacity: u8 = 31` (about 12%). When the track is hidden, the fill continues to reflect progress.
+The legacy `ProgressBar::new` is deprecated and preserves the old opaque track behavior. When migrating while keeping the same look, set `background_opacity: 255`.
+
+```rust title="Rust Component Example"
+use aeris_ui::{
+    device::{lv::Obj, progress_bar::{ProgressBar, ProgressBarOptions}},
+    geometry::Rect, theme::Color,
+};
+
+pub unsafe fn mount(root: Obj) -> Option<ProgressBar> {
+    let color = Color::Accent.resolve();
+    let mut bar = unsafe { ProgressBar::new_with_options(
+        root, Rect::new(8, 20, 320, 8), color, color, ProgressBarOptions::default(),
+    ) }?;
+    bar.set(160);
+    bar.set_show_background(false);
+    Some(bar)
+}
+```
+
+## Anatomy
+
+| Part | Description |
+| --- | --- |
+| Track | Rounded rectangle matching `area`, colored by the caller. |
+| Fill layer | Anchored at the left, with width proportional to progress. |
+| Clipping | The fill layer is clipped to the track bounds; anything beyond is hidden. |
+
+The component consists of only two objects: the track and the fill. There are no ticks, dots, or labels—overlay extra elements externally for richer styles.
+
+## Examples
+
+### Following the Theme Accent Color
+
+```rust title="Default Primary Color"
+use aeris_ui::{device::progress_bar::ProgressBar, geometry::Rect, theme::Color};
+
+let fill = Color::Accent.resolve();
+let bar = unsafe {
+    ProgressBar::new(root, Rect::new(8, 20, 320, 12), 0x2F2F2F, fill)
+};
+```
+
+`Color::Accent` reads the current theme override, falling back to the library's default accent color when none is set.
+
+### Updating Colors
+
+```rust title="Changing Colors at Runtime"
+bar.set_colors(0x2F2F2F, 0x5EE7FE);
+```
+
+Both track and fill colors update in place without recreating objects.
+
+### Mapping Domain Progress
+
+```rust title="Calculating from Remaining Time"
+let elapsed = total - remaining;
+let steps = (elapsed as u32 * STEPS) / total.max(1);
+bar.set(steps);
+```
+
+Convert your domain values to the 0–256 range before passing them to `set`. The component only clamps the upper bound and performs no unit conversion.
+
+### Thin Progress Bar
+
+```rust title="4 px Height"
+let area = Rect::new(16, 40, 304, 4);
+```
+
+Smaller heights produce smaller corner radii; at 4 px, the corner radius is 2 px, making it suitable as a subtle divider indicator at the top of a card.
+
+## API Reference
+
+### `ProgressBar::new` (Legacy Entry Point)
+
+```rust
+pub unsafe fn new(
+    parent: Obj,
+    area: Rect,
+    track_color: u32,
+    fill_color: u32,
+) -> Option<Self>
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `parent` | `Obj` | Parent object to mount the progress bar onto. |
+| `area` | `Rect` | Position and size; width and height must be greater than 0. |
+| `track_color` | `u32` | Track color as `0xRRGGBB`. |
+| `fill_color` | `u32` | Fill color as `0xRRGGBB`. |
+
+Returns `None` if width or height is 0.
+
+### Methods
+
+| Method | Return | Description |
+| --- | --- | --- |
+| `set(steps)` | — | Sets progress in the 0–256 range; `0` hides the fill, and values above the maximum clamp to full. |
+| `set_colors(track, fill)` | — | Updates both track and fill colors simultaneously. |
+
+### Constants
+
+| Constant | Value | Description |
+| --- | --- | --- |
+| `STEPS` | 256 | Total number of progress steps. |
+
+## Theme & Styling
+
+- The fill color is typically `Color::Accent.resolve()`, though any `0xRRGGBB` value can be passed.
+- The track color is chosen by the caller; examples use `0x2F2F2F` for a dark track.
+- The component does not subscribe to theme updates automatically; call `set_colors` again after switching themes.
+- The corner radius is fixed to half the height and cannot be customized separately.
+
+## Interaction & Adaptation
+
+- Create and update on the UI thread; the parent object owns destruction.
+- Progress updates redraw immediately with zero animation or per-frame overhead.
+- `area` must have positive width and height, otherwise creation fails.
+- Progress values exceeding 256 clamp to full without raising an error.
+- When you need stronger visual emphasis for progress, use [Circular Progress Indicator](./progress-ring.mdx) or [Action Card](./countdown-card.mdx).
+
+## Related Components
+
+- [Circular Progress Indicator](./progress-ring.mdx): Circular progress display.
+- [Action Card](./countdown-card.mdx): Countdown summary inside a list.
+- [Large Scritto Text](./rolling-time.mdx): Use when the numeric value itself matters more than the progress ratio.
+
+Device entry point: `device::progress_bar::ProgressBar`

@@ -1,0 +1,87 @@
+---
+title: Multi-Device Sharing and Inheritance Configuration
+description: Reuse the same layer definitions across devices using shared presets and multi-level extends.
+---
+
+The following configuration lets `xmb10p` and `xmrw6` share watchface metadata, transform ranges, and layers, overriding only the output dimensions and device matching information.
+
+```json
+{
+  "version": 1,
+  "shared": {
+    "base-scene": {
+      "watchface": {
+        "name": "共享示例表盘",
+        "previewKey": "shared-example"
+      },
+      "canvas": {
+        "width": 336,
+        "height": 480,
+        "background": "#000000"
+      },
+      "wallpaperTransform": {
+        "scale": {
+          "min": 1,
+          "max": 4,
+          "default": 1,
+          "step": 0.01
+        },
+        "rotation": {
+          "min": -20,
+          "max": 20,
+          "default": 0,
+          "step": 1
+        }
+      },
+      "layers": [
+        {
+          "id": "wallpaper",
+          "name": "壁纸",
+          "type": "wallpaper",
+          "blur": 0
+        },
+        {
+          "id": "tone",
+          "name": "明暗",
+          "type": "tint",
+          "amount": {
+            "default": 0,
+            "adjustable": true,
+            "min": -0.3,
+            "max": 0.3,
+            "step": 0.01
+          }
+        }
+      ]
+    },
+    "large-output": {
+      "extends": "base-scene",
+      "canvas": {
+        "width": 432,
+        "height": 514
+      }
+    }
+  },
+  "templates": [
+    {
+      "id": "shared-xmb10p",
+      "extends": "base-scene",
+      "deviceKey": "xmb10p"
+    },
+    {
+      "id": "shared-xmrw6",
+      "extends": "large-output",
+      "deviceKey": "xmrw6"
+    }
+  ]
+}
+```
+
+After merging:
+
+- `shared-xmb10p` outputs `336 × 480`;
+- `shared-xmrw6` outputs `432 × 514`;
+- Both retain the same `background`, `wallpaperTransform`, and `layers`;
+- `frame` is omitted, so each template automatically uses the full canvas based on its merged `canvas` dimensions.
+
+If two devices require different assets or masks, arrays are not deep-merged per layer. Create another `shared` preset containing the complete `layers` array, or replace `layers` entirely in the child template.

@@ -1,0 +1,172 @@
+---
+title: "Option Grid"
+description: "Present numeric or text options in a two-column grid of preset cards."
+---
+
+An option grid lays out frequently used presets so users can select one with a single tap. Each option card has a title and a subtitle, and both numbers and text share the same layout. If there is an odd number of items, the last one stays on the left and the right slot remains empty.
+
+```rust title="Rust"
+use aeris_ui::device::option_grid::{grid, OptionItem, OptionTitle};
+```
+
+<AerisPreview component="option-grid" title="Option Grid Preview">
+
+```rust title="Basic Usage"
+use aeris_ui::device::option_grid::{grid, OptionItem, OptionTitle};
+
+unsafe {
+    grid(
+        root,
+        8,
+        [
+            OptionItem {
+                title: OptionTitle::Number(5),
+                subtitle: c"minutes",
+                data: 5,
+            },
+            OptionItem {
+                title: OptionTitle::Text(c"Tea"),
+                subtitle: c"3 min",
+                data: 3,
+            },
+        ],
+        on_select,
+    );
+}
+```
+
+</AerisPreview>
+
+The title uses `OptionTitle` to distinguish between numbers and text, while the subtitle is always a NUL-terminated `CStr`. `data` is the event payload passed to the callback—it is recommended to encode the option's meaning explicitly rather than relying on item order.
+
+## Design Variants & Rust API
+
+Figma's `Capsule button(In-page)` is a 152 × 112 px value-and-unit button. When used standalone, call `option_grid::in_page_capsule_button`. Its `OptionItem` contains the title `OptionTitle::Number(u32)` or `Text(&CStr)`, the unit or description `subtitle: &CStr`, and `data: usize` passed verbatim to the callback. The existing `grid` function uses the same rendering entry point.
+
+```rust title="Rust Component Example"
+use aeris_ui::device::{lv::Obj, option_grid::{self, OptionItem, OptionTitle}};
+
+pub unsafe fn mount(root: Obj, on_select: extern "C" fn(Obj)) -> Obj {
+    unsafe { option_grid::in_page_capsule_button(
+        root, 8, 96, OptionItem { title: OptionTitle::Number(1), subtitle: c"MIN", data: 60 },
+        on_select,
+    ) }
+}
+```
+
+## Anatomy
+
+| Part | Description |
+| --- | --- |
+| Option card | 152 × 112 px capsule-shaped card surface, arranged in two columns. |
+| Title | 40 px for numbers, 32 px for text, centered. |
+| Subtitle | 24 px in accent color, positioned below the title. |
+| Spacing | 14 px column gap, 14 px row gap. |
+| Hit area | The entire option card is clickable, with press-scale feedback. |
+
+The grid has a total width of 318 px, leaving 9 px margins on both sides of a 336 px page. The first two items sit on the same row, and the third wraps back to the left column.
+
+## Examples
+
+### Four Presets
+
+```rust title="Two Rows, Two Columns"
+use aeris_ui::device::option_grid::{grid, OptionItem, OptionTitle};
+
+unsafe {
+    grid(
+        root,
+        8,
+        [
+            OptionItem { title: OptionTitle::Number(5), subtitle: c"minutes", data: 5 },
+            OptionItem { title: OptionTitle::Text(c"Tea"), subtitle: c"3 min", data: 3 },
+            OptionItem { title: OptionTitle::Number(30), subtitle: c"seconds", data: 30 },
+            OptionItem { title: OptionTitle::Text(c"Custom"), subtitle: c"Set a time", data: 42 },
+        ],
+        on_select,
+    );
+}
+```
+
+### Mixing Numbers and Text
+
+Numeric items prefer the component library's numeric glyph atlas and fall back to a 40 px label if glyphs are unavailable; text items use a 32 px label. While the two title types have different baselines, card dimensions and subtitle positions remain aligned.
+
+### Identifying Options via `data`
+
+```rust title="Callback"
+extern "C" fn on_select(event: lv::Obj) {
+    let data = unsafe { lvx_event_get_user_data(event) };
+    match data {
+        5 => app.set_minutes(5),
+        30 => app.set_seconds(30),
+        _ => app.open_custom(),
+    }
+}
+```
+
+A single callback can serve all options. Because `data` is a `usize`, it can store an index, a minute count, or a custom identifier.
+
+### Long Copy
+
+Both text titles and subtitles are single-line and truncate with an ellipsis if they overflow. When longer descriptions are needed, move the details to the next page instead of shrinking the font size to squeeze them in.
+
+## API Reference
+
+### `option_grid::grid`
+
+```rust
+pub unsafe fn grid<'a>(
+    panel: Obj,
+    top: i32,
+    items: impl IntoIterator<Item = OptionItem<'a>>,
+    on_select: LvxEventCallback,
+)
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `panel` | `Obj` | Parent object to mount the grid onto. |
+| `top` | `i32` | Vertical position of the first row. |
+| `items` | Iterator of `OptionItem` | Any number of items, automatically wrapped into two columns. |
+| `on_select` | `LvxEventCallback` | Click callback; the event user data is the item's `data`. |
+
+### `OptionItem`
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `title` | `OptionTitle` | `Number(u32)` or `Text(&CStr)`. |
+| `subtitle` | `&CStr` | NUL-terminated subtitle. |
+| `data` | `usize` | Event payload passed to the callback. |
+
+### Dimensions
+
+| Item | Value | Description |
+| --- | --- | --- |
+| Option card | 152 × 112 px | Rounded capsule card surface. |
+| Column gap | 14 px | Fixed. |
+| Row gap | 14 px | Fixed. |
+| Left margin | 9 px | Centered within a 336 px page. |
+
+## Theme & Styling
+
+- The title uses `Color::PrimaryText`, and the subtitle uses `Color::Accent`.
+- Option cards use the short capsule asset, whose appearance follows the asset and theme.
+- Numeric glyphs come from the OPTION atlas, and text uses the label font.
+- The subtitle accent color can be customized in the [Theme Generator](./theme.mdx).
+
+## Interaction & Adaptation
+
+- Create on the UI thread; the parent object owns destruction.
+- Fixed two-column layout; single-column and three-column layouts are not supported.
+- When there are too many options to fit on screen, place the grid inside a [Scroll Area](./scroll.mdx).
+- Each item binds its own click handler; `data` should not depend on title text.
+- Numeric titles accept `u32`, though overly large numbers will fill the card width and truncate.
+
+## Related Components
+
+- [Choice List](./choice-list.mdx): Use when options need to show a selected state.
+- [Numeric Wheel](./numeric-wheel.mdx): Use when continuous numeric input is required.
+- [Stepped Slider](./stepped-slider.mdx): Adjust among a finite set of steps.
+
+Device entry point: `device::option_grid::grid`

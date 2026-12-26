@@ -1,0 +1,153 @@
+---
+title: "Circular Progress Indicator"
+description: "Display circular progress in either a determinate or static indeterminate style."
+---
+
+Switch between `Determinate` and `Indeterminate` above the preview; each tab demonstrates both showing and hiding the background track.
+
+<AerisPreview component="progress-ring" title="Circular Progress Indicator Preview">
+
+```rust title="Basic Usage"
+use aeris_ui::device::progress_ring::{CircularProgressIndicator, ProgressRingOptions};
+
+if let Some(mut ring) = unsafe { CircularProgressIndicator::new(root, 8, 20, ProgressRingOptions::default()) } {
+    ring.set(128);
+}
+```
+
+</AerisPreview>
+
+## Design Variants & Rust API
+
+Figma's `Circular Progress Indicator` maps to the 62 × 62 px `CircularProgressIndicator` with a 6 px stroke width.
+
+| Figma Property | Rust Field or Method | Defaults & Behavior |
+| --- | --- | --- |
+| `Style` | `style: ProgressRingStyle` | `Determinate` displays progress clockwise from the top. `Indeterminate` shows a solid static arc along the upper-left without keyframe animation. Both styles default to `Color::Ring` (`#FF8400`), customizable via the theme's `ring` key or `set_color`. |
+| `Steps` | `set(steps: u32)` | Range 0–256, where every 32 steps corresponds to one notch from `01`–`09` (12.5%) in the design. `Indeterminate` ignores progress values. |
+| `Show background` | `show_background: bool` | Defaults to `true`. The track uses the theme's primary text color at 12% opacity and can be toggled independently via `set_show_background`. When progress is 0 and the background is hidden, the ring is completely transparent. |
+
+`Ring::card` and `Ring::detail` below are large- and card-sized rings dedicated to timer scenarios.
+
+```rust title="Rust Component Example"
+use aeris_ui::device::{
+    lv::Obj, progress_ring::{CircularProgressIndicator, ProgressRingOptions, ProgressRingStyle},
+};
+
+pub unsafe fn mount(root: Obj) -> Option<CircularProgressIndicator> {
+    let mut ring = unsafe { CircularProgressIndicator::new(root, 8, 20, ProgressRingOptions {
+        style: ProgressRingStyle::Determinate,
+        show_background: false,
+    }) }?;
+    ring.set(96);
+    Some(ring)
+}
+```
+
+## Timer Ring Anatomy
+
+| Part | Description |
+| --- | --- |
+| Four arc segments | Arc bitmaps clipped by quadrant. |
+| Start cap | Rounded cap displayed when progress starts from 0. |
+| End cap | Rounded cap tracking current progress, selected from a sprite atlas. |
+| Track | Separate asset that must be placed manually; the component does not draw it automatically. |
+
+`Ring::detail` has a 324 × 324 px bounding box, while `Ring::card` is 70 × 70 px. The two use different asset sets and frame tables and cannot be swapped.
+
+## Examples
+
+### Large Detail Ring
+
+```rust title="With Background Track"
+use aeris_ui::{
+    device::{assets, lv, progress_ring::Ring},
+    progress_ring::STEPS,
+};
+
+unsafe { lv::image_child(root, assets::TIMER_DETAIL_TRACK, 6, 8) };
+if let Some(mut ring) = unsafe { Ring::detail(root, 6, 8) } {
+    ring.set(STEPS / 2);
+}
+```
+
+Align the track and ring at the same coordinates, typically `(6, 8)`. The track is a standalone image and does not change with progress.
+
+### Small Ring on a Button
+
+```rust title="70 px Ring"
+use aeris_ui::{device::{assets, progress_ring::Ring}, progress_ring::STEPS};
+
+let button = unsafe { lv::image(root, assets::CARD_TIMER_START, 244, 14) };
+if !button.is_null() {
+    if let Some(mut ring) = unsafe { Ring::card(button) } {
+        ring.set(STEPS * 3 / 4);
+    }
+}
+```
+
+`Ring::card` creates a 70 × 70 px ring anchored at the parent object's top-left origin, ideal for the circular button on timer cards.
+
+### Updating Color
+
+```rust title="Recoloring by Theme or State"
+ring.set_color(0x5EE7FE);
+```
+
+`set_color` tints the arc segments as well as both start and end caps while preserving asset alpha.
+
+### Zero and Full Ring
+
+```rust title="Reset"
+ring.set(0);
+ring.set(STEPS);
+```
+
+At progress `0`, only the track is visible; at full progress, all four quadrants are shown.
+
+## API Reference
+
+### Constructors
+
+| Method | Return | Description |
+| --- | --- | --- |
+| `Ring::card(parent)` | `Option<Ring>` | Creates a 70 × 70 px small ring at the parent's origin. |
+| `Ring::detail(parent, x, y)` | `Option<Ring>` | Creates a 324 × 324 px large ring at the given position. |
+
+### Methods
+
+| Method | Return | Description |
+| --- | --- | --- |
+| `set(steps)` | — | Sets progress in the 0–256 range; values above the maximum clamp to full. |
+| `set_color(color)` | — | Tints the arc segments and caps with `0xRRGGBB`. |
+
+### Constants
+
+| Constant | Value | Description |
+| --- | --- | --- |
+| `STEPS` | 256 | Total number of progress steps. |
+| Small ring size | 70 × 70 px | `Ring::card`. |
+| Large ring size | 324 × 324 px | `Ring::detail`. |
+
+## Theme & Styling
+
+- Progress rings default to `Color::Ring` (`#FF8400`); `set_color` can override this to any `0xRRGGBB`.
+- When `ring` changes in the theme, newly created rings and `Ring` instances pick up the new color; existing rings can be refreshed with `set_color(Color::Ring.resolve())`.
+- `CircularProgressIndicator` uses `Color::PrimaryText` at 12% opacity for its track, whereas `Ring::card` and `Ring::detail` use standalone track assets.
+- For an accent-colored ring, pass `Color::Accent.resolve()` per state without modifying the theme.
+
+## Interaction & Adaptation
+
+- Create and update on the UI thread; the parent object owns destruction.
+- There are no callbacks or animations; progress changes redraw immediately.
+- The large and small rings use different asset groups—choosing the wrong one will appear noticeably oversized or undersized.
+- `set` does not invoke `draw`, so there is no per-frame cost.
+- Place the background track separately; the component will not add one for you.
+
+## Related Components
+
+- [Progress Bar](./progress-bar.mdx): Linear progress display.
+- [Action Card](./countdown-card.mdx): Small ring on a card button.
+- [Large Scritto Text](./rolling-time.mdx): Display remaining time alongside the ring.
+
+Device entry point: `device::progress_ring::Ring`

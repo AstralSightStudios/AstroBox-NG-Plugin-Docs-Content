@@ -1,0 +1,26 @@
+---
+title: Module Resource Type Announcement - 20260819
+description: AstroBox Official Community Source Category Adjustment
+---
+
+Starting from AstroBox v2.1, the existing "Watchface / Quick App" categories will be expanded to "Watchface / Quick App / Module".
+
+Watchfaces and quick apps remain unchanged from their traditional definitions.
+Module: A special resource type powered by Canopus. Modules support two types of capabilities: native app registration capabilities and system extension capabilities. A module can include just one of these capabilities or both at the same time. This means you can build a feature-rich module with pure native app capabilities on Canopus, or create a module with system extension capabilities on Canopus to modify certain system behaviors—we look forward to seeing what you imagine.
+
+At the same time, starting with this release, we are also opening submissions for the "Module" resource type. Because modules have extremely high privileges, out of consideration for user device security, developers must not only categorize their submissions properly, but also provide reviewers with the complete module source code and build instructions. The final published module file must be compiled by the reviewers themselves after completing a security audit; pre-built module artifacts submitted by developers will not be accepted. During the review process, developers are obligated to answer questions and assist reviewers in resolving any issues encountered during compilation.
+
+Alongside this update, we also added support for "bundled resource installation". Creators can configure this by defining `bundledResources` under the `ext` field in `manifest_v2.json`, as shown below:
+
+```json
+"ext": {
+  "bundledResources": {
+    "required": [
+      "type": "resource",
+      "id": "com. canopus lyraimport"
+    }
+  }
+}
+```
+
+Both `required` and `recommend` are supported. For `required`, users are required to install the bundled items at the same time when installing the resource; for `recommend`, users can choose whether to check and install them during installation. `type` supports not only `resource` but also `plugin`, so you can bundle your own plugins as well.

@@ -1,0 +1,204 @@
+---
+title: "Jump Card"
+description: "Present content on a unified card surface or serve as an entry point to a detail view."
+---
+
+Cards are the foundational containers for lists and settings pages. The default card face is a 328 × 98 px rounded backplate that sits slightly dimmed at rest and brightens while scaling down when pressed. Its contents can include two lines of text, an icon, or a trailing chevron arrow.
+
+```rust title="Rust"
+use aeris_ui::device::{cards, lv};
+```
+
+<AerisPreview component="card" title="Jump Card Preview">
+
+```rust title="Basic usage"
+use aeris_ui::device::{cards, lv};
+use canopus_target_private::lvx_label_set_text;
+
+let (card, detail) = unsafe {
+    cards::jump_card_with_detail(root, 8, "Card", "Open details")
+};
+lv::bind(card, open_details, 7);
+
+// You can update only the subtitle later without rebuilding the card.
+if !detail.is_null() {
+    unsafe { lvx_label_set_text(detail, b"Updated\0".as_ptr()) };
+}
+```
+
+</AerisPreview>
+
+`jump_card_with_detail` returns handles for both the card and the subtitle label. The title and subtitle use 25 px medium and regular weights respectively, with the subtitle positioned 1 px below the title.
+
+## Design Variants and Rust API
+
+Figma's `Jump Cards` feature three trailing indicator styles—Chevron, Up/down, and None—each with normal and dimmed appearances. For unique Figma variant labels, `Variant3` has no icon, while `Variant12`, `Variant11`, and `Variant10` represent the dimmed examples of those three styles.
+
+| Rust Field | Type | Default | Behavior |
+| --- | --- | --- | --- |
+| `card.show_subtitle` | `bool` | `true` | Corresponds to Figma `Subtitle`; centers the title vertically when disabled. |
+| `card.dimmed` | `bool` | `false` | Renders semi-transparently while preserving click callbacks bound by the app. |
+| `indicator` | `JumpIndicator` | `Chevron` | Also accepts `UpDown` or `None`; frees up text width when no icon is shown. |
+
+The legacy `jump_card` and `jump_card_with_detail` are deprecated; replace them with `jump_card_with_options`. It returns `(card, detail)`, where the second handle is null when the subtitle is hidden.
+
+```rust title="Rust component example"
+use aeris_ui::device::{
+    cards::{self, CardOptions, JumpCardOptions, JumpIndicator},
+    lv::Obj,
+};
+
+pub unsafe fn mount(root: Obj) -> (Obj, Obj) {
+    unsafe {
+        cards::jump_card_with_options(root, 8, "Favorites", "", JumpCardOptions {
+            card: CardOptions { show_subtitle: false, dimmed: false },
+            indicator: JumpIndicator::UpDown,
+        })
+    }
+}
+```
+
+On Smart Band 11, Jump Card places the indicator icon at the top and allows both the title and subtitle to wrap. When laying out a list, measure each item first with `cards::jump_card_height(width, title, subtitle, options)`, pass that height to `jump_card_in`, and compute the next item's starting offset from the measured height.
+
+REDMI Watch 6 uses `CardSpacing` with a 36 px corner radius, 22 px horizontal padding, 20 px vertical padding, and a 12 px gap. Row height is returned by `cards::jump_card_height` with a minimum of 120 px; when a trailing indicator icon is present, its width is included in the measurement. When placing the list inside `Viewport::scroll_bounds()`, cards leave 6 px on each side and text starts 32 px from the left edge of the screen.
+
+## Component Anatomy (Smart Band 10 Pro)
+
+| Part | Description |
+| --- | --- |
+| Card face | `CARD_FACE` bitmap, 328 × 98 px, 32 px corner radius. |
+| Title | 25 px medium weight, primary text color, at `(22, 16)`. |
+| Subtitle | 25 px regular weight, secondary text color, at `(22, 49)`. |
+| Arrow | Trailing chevron bitmap on jump cards, 58 px from the right edge. |
+| Hit layer | Entire card is clickable, scaling and brightening on press. |
+
+`lv::card` creates only an empty card face; add child objects manually when placing custom text or icons.
+
+## Examples
+
+### Empty Card
+
+```rust title="Empty card surface"
+use aeris_ui::device::lv;
+
+let card = unsafe { lv::card(root, 4, 108) };
+```
+
+### Jump Card
+
+```rust title="With chevron"
+use aeris_ui::device::cards;
+
+let card = unsafe { cards::jump_card(root, 8, "Tea timer", "3 minutes") };
+lv::bind(card, open_timer, 0);
+```
+
+`jump_card` is shorthand for `jump_card_with_detail` and returns only the card object.
+
+### Updating the Subtitle Later
+
+```rust title="Update status"
+use canopus_target_private::lvx_label_set_text;
+
+if !detail.is_null() {
+    unsafe { lvx_label_set_text(detail, b"Running\0".as_ptr()) };
+}
+```
+
+Both title and subtitle are standard labels, so you can update their text directly without recreating the card.
+
+### Custom Content
+
+```rust title="Icon and text"
+use aeris_ui::device::{assets, cards, lv};
+
+let card = unsafe { lv::card(root, 4, 108) };
+unsafe {
+    cards::pair(card, "Vibration", "Tap to toggle", 181, 0xAAAAAA);
+    lv::image_child(card, assets::ICON_SETTINGS, 270, 29);
+}
+lv::bind(card, on_toggle, 0);
+```
+
+`cards::pair` lays out two lines of text using the card's standard padding; the third argument is the text column width.
+
+## States and Interaction
+
+| State | Behavior |
+| --- | --- |
+| At rest | Card face opacity is roughly 67%, acting as a list surface. |
+| Pressed | Card face brightens to 100% and scales down to about 96%. |
+| Released | Springs back and restores rest brightness within 240 ms. |
+| Press canceled | Springs back similarly if the pointer slides off the card. |
+
+Having multiple cards brighten simultaneously in a list looks cluttered, so press feedback only affects the active card.
+
+## API Reference
+
+### `lv::card`
+
+```rust
+pub unsafe fn card(parent: Obj, x: i32, y: i32) -> Obj
+```
+
+Creates a 328 × 98 px card face at the specified position with press feedback attached and scroll flags cleared.
+
+### `cards::jump_card_with_detail`
+
+```rust
+pub unsafe fn jump_card_with_detail(
+    parent: Obj,
+    y: i32,
+    title: &str,
+    subtitle: &str,
+) -> (Obj, Obj)
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `parent` | `Obj` | Parent object to mount the card onto. |
+| `y` | `i32` | Vertical position of the card; horizontal position is fixed at 4 px. |
+| `title` | `&str` | Primary title text. |
+| `subtitle` | `&str` | Subtitle text. |
+
+Returns `(card, detail)`; both handles are null if card creation fails.
+
+### Related Entry Points
+
+| Function | Description |
+| --- | --- |
+| `jump_card(parent, y, title, subtitle)` | Jump card that returns only the card object. |
+| `cards::pair(parent, title, subtitle, width, secondary)` | Lays out two lines of text at standard coordinates. |
+| `cards::container(parent, x, y, w, h)` | Creates a transparent layout container. |
+
+### Dimensions
+
+| Constant | Value | Description |
+| --- | --- | --- |
+| `cards::WIDTH` | 328 | Card width. |
+| `cards::LINE_HEIGHT` | 32 | Single-line text height. |
+| `cards::SECOND_LINE_Y` | 49 | Vertical offset for the subtitle. |
+
+## Theme and Styling
+
+- Titles use `Color::PrimaryText`, and subtitles use `Color::SecondaryText`.
+- Card faces are bitmap assets that update automatically when switching themes.
+- Arrows and icons are standalone assets and do not change with text colors.
+- Status cards have dedicated background colors and right-side assets; see [Status Card](./status-card.mdx).
+
+## Interaction and Adaptation
+
+- Create on the UI thread; the parent object owns destruction.
+- On Smart Band 10 Pro, default cards leave 4 px margins on both sides within a 336 px page. Use `jump_card_in` for custom widths.
+- Click callbacks are bound to the card object; event user data can carry the list index.
+- Standard card height on Smart Band 10 Pro is 98 px. On Smart Band 11, allocate the height returned by `jump_card_height` to `jump_card_in` so wrapped text has room.
+- For more complex layouts, combine `lv::card` with custom child objects rather than modifying the card asset.
+
+## Related Components
+
+- [Status Card](./status-card.mdx): Success, warning, and error states.
+- [Single-choice Card](./radio.mdx): Circular selection indicator inside a card.
+- [Toggle Card](./switch.mdx): Boolean setting inside a card.
+- [Action Card](./countdown-card.mdx): Card with a countdown timer and progress ring.
+
+Device entry point: `device::{lv::card, cards::jump_card_with_detail}`

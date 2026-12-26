@@ -1,0 +1,177 @@
+---
+title: "Large Scritto Text"
+description: "Roll digits individually as time updates while keeping unchanged digits still."
+---
+
+Rolling numbers compare a time string against its previous value, scrolling only the digits that changed while keeping the rest stationary. This suits timer detail pages and timer cards: as seconds tick while minutes stay constant, the layout never reflows as a whole.
+
+```rust title="Rust"
+use aeris_ui::{
+    device::{anim, rolling_number::RollingNumber},
+    geometry::Rect,
+};
+```
+
+<AerisPreview component="rolling-time" title="Large Scritto Text Preview">
+
+```rust title="Basic Usage"
+use aeris_ui::{
+    device::{anim, rolling_number::RollingNumber},
+    geometry::Rect,
+};
+
+let area = Rect::new(8, 8, 320, 98);
+if let Some(mut number) = unsafe { RollingNumber::new(root, area, b"2:30", 48) } {
+    number.set(b"2:29", anim::now_ms(), true);
+}
+```
+
+</AerisPreview>
+
+The preview uses `2:30` at the same font size when a full timestamp does not fit. Only ASCII digits and colons are accepted, up to 8 characters. `new` checks the font size and available width during initial layout and returns `None` if it does not fit, avoiding clipped digits.
+
+## Design Variants & Rust API
+
+Figma's `Large Scritto Text` is a large numeric style emphasizing the current reading. Specify `font_px: i32` in `RollingNumber::new` and pass digits and colons. "Scritto" is the design-spec style name; on device it is rendered using Aeris's numeric glyph font.
+
+```rust title="Rust Component Example"
+use aeris_ui::{device::{lv::Obj, rolling_number::RollingNumber}, geometry::Rect};
+
+pub unsafe fn mount(root: Obj) -> Option<RollingNumber> {
+    unsafe { RollingNumber::new(root, Rect::new(20, 50, 296, 84), b"5:14", 72) }
+}
+```
+
+## Anatomy
+
+| Part | Description |
+| --- | --- |
+| Clipping viewport | Rectangle specified by `area`; overflow is clipped. |
+| Digit slots | Up to 8 glyph slots, right-aligned. |
+| Dual image layers | Each slot has front and back layers for rolling in and rolling out. |
+| Monospace layout | Digits use fixed-width advance metrics; colons occupy their own slot. |
+
+Digits are rendered from a font atlas and cannot be recolored individually; color comes from the glyph assets.
+
+## Examples
+
+### Updating Without Animation
+
+```rust title="Immediate Value Update"
+number.set(b"2:28", 0, false);
+```
+
+When `animate` is `false`, it draws immediately and returns `Some(false)`, so there is no need to call `draw`.
+
+### Adjusting Font Size
+
+```rust title="Font Size 16–72 px"
+if !number.set_font_px(56) {
+    // Viewport cannot fit the new font size; keep unchanged.
+}
+```
+
+`set_font_px` re-lays out the current text; if the size is out of range or the width is insufficient, it returns `false` and leaves the display unchanged.
+
+### Circular Detail-Page Layout
+
+```rust title="Automatic Font Size"
+use aeris_ui::device::rolling_number::RollingNumber;
+
+if let Some(mut number) = unsafe { RollingNumber::detail(root, b"12:00") } {
+    number.set(b"11:59", anim::now_ms(), true);
+}
+```
+
+`detail` selects a font size between 58 and 72 px that fits inside the circular viewport and centers the position on the detail page.
+
+### High-Frequency Updates
+
+Timers may update every second. Calling `set` while an animation is still running queues the update so it rolls directly toward the latest value once the current transition finishes:
+
+```rust title="Per-second Tick"
+number.set(b"2:27", anim::now_ms(), true);
+```
+
+Only the latest pending value is retained at any time, so intermediate updates never pile up.
+
+### Finishing Immediately
+
+```rust title="Settling on Pause"
+number.finish();
+```
+
+`finish` cancels any running animation and pending value to display the latest target immediately—useful when pausing or before closing a page.
+
+## States & Motion
+
+| State | Behavior |
+| --- | --- |
+| Idle | All digits displayed cleanly. |
+| Rolling | Changed digits scroll vertically with a cross-fade while unchanged digits stay still. |
+| Animation duration | 240 ms, cubic ease-out. |
+| Queued | Continues processing the latest value after the current animation finishes. |
+
+The component does not read a clock; all timestamps come from the millisecond values passed to `set` and `draw`.
+
+## API Reference
+
+### `RollingNumber::new`
+
+```rust
+pub unsafe fn new(
+    parent: Obj,
+    area: Rect,
+    text: &[u8],
+    font_px: i32,
+) -> Option<Self>
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `area` | `Rect` | Position and size of the numeric viewport; height must be at least the font size. |
+| `text` | `&[u8]` | ASCII digits and colons, up to 8 characters. |
+| `font_px` | `i32` | 16–72 px. |
+
+Returns `None` if the text format is invalid, font size is out of bounds, width is insufficient, or font resources are not ready.
+
+### `RollingNumber::detail`
+
+```rust
+pub unsafe fn detail(parent: Obj, text: &[u8]) -> Option<Self>
+```
+
+Automatically picks a font size for the circular detail-page space and centers the position on the page.
+
+### Methods
+
+| Method | Return | Description |
+| --- | --- | --- |
+| `set(text, now, animate)` | `Option<bool>` | Updates text; `None` indicates an invalid format or size. |
+| `set_font_px(px)` | `bool` | Changes font size; returns `true` on success. |
+| `draw(now)` | `bool` | Advances the animation and returns whether another frame is needed. |
+| `finish()` | — | Completes the animation immediately and shows the latest value. |
+| `delete()` | — | Deletes the component object. |
+
+## Theme & Styling
+
+- Digit color is determined by the font atlas; the component has no `set_color` method.
+- The viewport background is transparent so the page background shows through.
+- The detail-page layout uses circular clipping, while the card layout uses rectangular clipping.
+- To change digit colors, replace the font assets rather than tinting at runtime.
+
+## Interaction & Adaptation
+
+- Create and update on the UI thread; the parent object owns destruction.
+- Text is limited to 8 characters and supports only digits and colons.
+- Viewport height must be at least the font size, and width must accommodate the entire string.
+- Animations advance only during `draw`; stop calling it when the page is not visible.
+- During high-frequency updates, only the latest pending value is kept—manual throttling is unnecessary.
+
+## Related Components
+
+- [Action Card](./countdown-card.mdx): Rolling time inside a card.
+- [Circular Progress Indicator](./progress-ring.mdx): Show remaining proportion alongside the time.
+- [Numeric Wheel](./numeric-wheel.mdx): Input numeric values by scrolling.
+
+Device entry point: `device::rolling_number::RollingNumber`

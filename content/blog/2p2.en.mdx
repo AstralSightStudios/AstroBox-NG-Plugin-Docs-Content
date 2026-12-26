@@ -1,0 +1,160 @@
+---
+title: "AstroBox 2.2 Officially Released"
+description: "Comprehensive performance optimizations, multi-device connections, and all-new themes"
+date: "2026-10-03"
+author: "AstroBox"
+tags: ["Release Notes"]
+cover: "/assets/images/blog/2p2blog.webp"
+---
+
+Welcome to AstroBox 2.2! If 2.0 was a brand-new starting point and 2.1 rounded out the interaction logic, then 2.2 delivers massive performance optimizations alongside several major new features. Let us walk you through dozens of notable improvements in this release:
+
+## Performance
+
+In-app smoothness in AstroBox has been heavily criticized ever since version 2.0. Part of this stems from building on a web stack via the Tauri framework, but an even bigger factor was our oversight regarding everyday device performance during development. Testing primarily on machines with M5 Pro, A19 Pro, and Snapdragon 8 Elite chips clearly did not reflect the broader range of mid-range and entry-level devices, leaving many users with severe lag and overheating.
+
+For this release, we adopted a Google Pixel 7a powered by the Tensor G2 processor as our performance baseline and carried out thorough optimizations from app launch speed to page transition fluidity. See the results below:
+
+App cold start speed:
+
+<DocVideo src="/assets/images/blog/2p2/launch-speed.mp4" alt="App launch speed" width={720} height={707} />
+
+Predictive back animation:
+
+<DocVideo src="/assets/images/blog/2p2/back-anim.mp4" alt="Predictive back animation" width={720} height={707} />
+
+Drawer gestures and animation:
+
+<DocVideo src="/assets/images/blog/2p2/vaul-anim.mp4" alt="Drawer animation" width={720} height={707} />
+
+Card expand and collapse animation:
+
+<DocVideo src="/assets/images/blog/2p2/card-anim.mp4" alt="Card expand and collapse animation" width={720} height={707} />
+
+(Test environment: Google Pixel 7a, Android 17, Android System WebView 155.0.8059.16)
+
+## Connectivity
+
+We noticed that many Xiaomi wearable users own multiple devices and often use them simultaneously, wanting to install resources and sync data across all of them at once. In this release, we added multi-device connection support:
+
+<DocVideo src="/assets/images/blog/2p2/multi-device-connect.mp4" alt="Multi-device connection demo" width={960} height={540} />
+
+As you can see, you can now connect a theoretically unlimited number of devices (subject to your system's Bluetooth limits) and switch between them by swiping the device area in the navigation bar. Once switched, resources downloaded from community sources will install to the selected device, and whenever you add an item to the queue, you will be asked which device to install it to.
+
+We also heard feedback from users that automatically unpairing devices before connecting on Android breaks their proximity unlock feature. To address this, we added a toggle in this release:
+
+![Unpair before connecting toggle](/assets/images/blog/2p2/pair-switch.webp)
+
+## Resource Packs
+In version 2.2, we expanded Canopus to introduce a new "Module" resource type. Even though quite a few copycats used generative AI to mass-produce lookalikes following our approach, it still demonstrated how much the community appreciates this kind of resource—including the AI kiddies who spend all day typing prompts.
+
+Of course, our exploration didn't stop there. Building on Canopus, we developed a brand-new project called **Corona**, bringing a new resource type: **Resource Packs**. At its core, Corona combines a Canopus module with a quick app manager. It lets you import resource packs into your device by installing `.crpack` files through AstroBox, intercepting the system's asset loading pipeline according to the pack's bundled assets and mapping rules to redirect built-in system assets to those provided by the pack—covering all image and font assets. Search for "Corona" in the resource list to install the required components, and filter by "Resource Pack" to find available Corona resource packs.
+
+We also made sure to empower resource pack creators. Through an AstroBox plugin, we built a Resource Pack Editor that allows creators to build resource packs **completely free of charge** and distribute them **completely free of charge** to every user—and the entire toolchain is **completely open source**.
+
+![Resource Pack Editor plugin](/assets/images/blog/2p2/corona-plugin.webp)
+
+To learn more (including detailed video tutorials), search on major video platforms such as Bilibili!
+
+- [Resource Pack Editor Plugin Open-Source Repository](https://github.com/leset0ng/Corona-editor)
+- [Resource Pack Loader Module Open-Source Repository](https://github.com/AstralSightStudios/Canopus-Module-Corona)
+- [Canopus Open-Source Repository](https://github.com/AstralSightStudios/Canopus)
+
+⚠️ To install Corona resource packs, you must use AstroBox v2.2 or later.
+
+## Community
+
+AstroBox's official resource community now hosts over 300 resources. Previously, however, we only offered a single complete list sorted by update time, which left many great resources buried and made it hard for users to discover what they liked.
+
+To solve this, starting in mid-September we introduced server-side user profile signals and resource recommendation tagging, refining them over two weeks of testing with very promising results. Starting in AstroBox 2.2, you will see a "Recommended for You" section on the home page, and you can switch the resource list sorting to "Recommended":
+
+![Switching sort order](/assets/images/blog/2p2/sort-change.webp)
+
+"Recommended" sorting personalizes resource suggestions based on your browsing and download history as well as the devices you own. We also added "Sort by Downloads" and "Sort by Views" options.
+
+In addition, we completely removed the previous requirement that users link a GitHub account before posting comments. Anyone can now leave comments—though our content moderation system powered by a strict profanity filter list (in the spirit of NetEase Minecraft's infamous word filter) is still active, so please think twice before posting.
+
+Speaking of comments, to help creators gather user feedback, provide effective solutions, and filter out noise, we made the following updates:
+
+1. Users must download a resource before rating it.
+2. Leaving a rating of 3 stars or lower requires writing a comment.
+3. Creators can pin comments under their own resources.
+4. Creators can post an official "Developer Reply" to user comments under their own resources, displayed with top priority.
+
+![Developer Reply](/assets/images/blog/2p2/developer-reply.webp)
+
+We also refined several details on the resource detail page:
+
+1. For paid resources, the download button is no longer shown directly when neither a device is connected nor an account is signed in, avoiding misleading prompts.
+2. Users can jump straight to purchasing paid resources even without a device connected.
+3. Viewing the "More Device Downloads" list no longer requires connecting a device first.
+
+You can now also redeem "Activation Codes (CDK)" generated by creators in CreatorConsole to unlock resources directly:
+
+![CDK Redemption](/assets/images/blog/2p2/cdk-redeem.webp)
+
+Furthermore, automated purchase unlocking for paid resources is no longer limited to Afdian. We built a protocol that lets creators connect their own servers to perform private purchase verification using a user's AstroBox UID. See the documentation for details: [Custom Website & Third-Party Order System Authorization](https://abox.run/en/docs/creator-tools/resource-management/external-authorization)
+
+We haven't forgotten notifications either. Since the first 2.0 release, AstroBox has supported push notifications via APNs and FCM, though they were limited to comment replies and likes. Recently, a server-side update added CreatorConsole alerts (such as resource review results), and in this release we are introducing creator "Follow":
+
+![Following a creator](/assets/images/blog/2p2/sub-creator.webp)
+
+Once you follow a creator, you will receive push notifications whenever they publish a new resource or release an update to an existing one.
+
+We also added device resource update notifications—whenever a resource installed on your device has an update available, we will notify you:
+
+![Device resource update notification](/assets/images/blog/2p2/resource-update-notify.webp)
+
+![In-app device resource update notification](/assets/images/blog/2p2/in-app-resource-update-notify.webp)
+
+Creators can also write release notes for the latest version, which users can read right when installing the update.
+
+Finally, we continue to elevate the "Profile" experience. The account overview area at the top of the Settings page has been completely redesigned, introducing convenient shortcuts such as "History" and "Purchased Resources":
+
+![Redesigned profile card on the Settings page](/assets/images/blog/2p2/settings-update.webp)
+
+You can now also search for creators directly from the home page search bar and tap to open their profile page:
+
+![Searching for creators on the Explore page](/assets/images/blog/2p2/creator-search.webp)
+
+## UI Customization & Themes
+
+Openness and deep customizability have always been cornerstones of the AstroBox experience. Starting in this release, you can customize the AstroBox interface far more deeply—from the Explore page background and navigation bar icons to page backgrounds, individual card backgrounds on the Device page, and even progress bar fill images. Everything can be exported as an `.abtheme` theme pack to share freely with friends.
+
+Here is an example of what it looks like:
+
+![UI theme customization example](/assets/images/blog/2p2/theme-demo-device-detail.webp)
+
+We also added a "Theme Store" featuring themes we created, and you can submit your own themes by opening a PR to the repository: [AstralSightStudios/AstroBox-NG-Theme-Repo](https://github.com/AstralSightStudios/AstroBox-NG-Theme-Repo)
+
+![Theme Store](/assets/images/blog/2p2/theme-store.webp)
+
+## Plugin System
+
+In this release, we introduced Plugin API Level 4. While Level 4 is not yet frozen and its capabilities are still expanding, the interfaces already implemented will remain stable without breaking changes. Level 4 updates `wasmtime` to the latest version and upgrades the WASI specification to v0.3, bringing substantial improvements across performance, stability, and security. Starting with this level, AstroBox v2 plugins also officially support development in Python and JavaScript (though bundling the interpreter makes plugin packages quite large).
+
+The following interfaces are now available:
+
+- **Browser**: Launches an in-app browser with support for script injection, cookie reading, and URL interception. We built this because many developers want to reimplement clients for third-party services—including their account flows—inside AstroBox, where login often relies heavily on OAuth. Previously, users had to paste callback URLs manually; now you can open the in-app browser and automatically intercept OAuth callbacks by keyword, making it easy to bridge other apps through AstroBox plugins.
+- **HttpServer**: True to its name, AstroBox plugins can now spin up an HTTP server. Some developers reported that `fetch` can be faster than `interconnect` on certain devices—so rather than wrestling with the interconnect transport protocol, you can run a local server and talk to it with `fetch`. It also opens the door for plugins to handle external automation requests; how you use it is up to your imagination.
+- **Notification**: Equally self-explanatory—this interface sends notifications to your device, including HyperOS "Focus Notifications".
+- **os.deviceId**: Added a new `deviceId` function under the `os` interface to retrieve a unique fingerprint for the AstroBox client, which may help with anti-piracy if you are building paid plugins.
+- **Account**: Provides access to the currently signed-in AstroBox account details, including AstroBox account ID and name, as well as linked BandBBS / GitHub / Afdian account IDs and names. Naturally, user authorization is prompted when called.
+
+## Experience Improvements
+
+We also shipped numerous quality-of-life improvements, including but not limited to:
+
+1. The Add button in the queue now supports installing plugins.
+2. Improved automatic light/dark mode detection to eliminate bright flashes on startup.
+3. Improved hot-update fetching logic so it no longer blocks users on launch.
+4. Redesigned network node speed testing to make choosing the right node easier.
+5. Comprehensive macOS improvements covering pairing, connection speed, and overall stability.
+
+---
+
+If you have any suggestions or feedback, please let us know via the survey below. We will keep updating and improving the app.
+
+[Take the AstroBox 2.2 Experience & Feedback Survey](https://xykong-technology.feishu.cn/share/base/form/shrcnZScNiXcdtK7xhoDo4Fwysd)
+
+We look forward to growing AstroBox together with you and continuing to build an outstanding third-party toolbox for wearable devices.

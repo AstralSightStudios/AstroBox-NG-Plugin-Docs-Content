@@ -1,0 +1,64 @@
+---
+title: Minimal Wallpaper Configuration
+description: A minimal Version 1 configuration with a single device and a single wallpaper layer.
+---
+
+This example only requires the user to import one image and does not rely on any remote assets.
+
+```json
+{
+  "version": 1,
+  "templates": [
+    {
+      "id": "example-xmb10p",
+      "watchface": {
+        "name": "示例表盘",
+        "previewKey": "example"
+      },
+      "deviceKey": "xmb10p",
+      "canvas": {
+        "width": 336,
+        "height": 480,
+        "background": "#000000"
+      },
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 336,
+        "height": 480,
+        "radius": 0
+      },
+      "preview": {
+        "radius": 0
+      },
+      "wallpaperTransform": {
+        "scale": {
+          "min": 1,
+          "max": 4,
+          "default": 1,
+          "step": 0.01
+        },
+        "rotation": {
+          "min": -30,
+          "max": 30,
+          "default": 0,
+          "step": 1
+        }
+      },
+      "layers": [
+        {
+          "id": "wallpaper",
+          "name": "壁纸",
+          "type": "wallpaper",
+          "clip": "frame",
+          "opacity": 1,
+          "blur": 0,
+          "blendMode": "normal"
+        }
+      ]
+    }
+  ]
+}
+```
+
+If the target device is not `xmb10p`, you must update `deviceKey` to match the official resource device ID in `devices_v2.json`, and adjust `canvas` and `frame` accordingly. The `canvas` dimensions must also match the wallpaper image slot size of the target watchface.

@@ -1,0 +1,260 @@
+---
+title: Device Connection
+icon: LinkSimpleHorizontal
+description: Learn how to import and connect wearable devices via Xiaomi/vivo accounts or other methods
+---
+
+AstroBox supports importing and connecting wearable devices from different brands (such as Xiaomi and vivo) through multiple methods.
+
+Before getting started, please check whether your wearable device is supported by AstroBox:
+
+<DeviceSupportList showHeader={false} />
+
+If your wearable device is on the supported list, congratulations—you can click any card below to jump directly to the corresponding guide.
+
+<Cards className="mb-3">
+  <Card title="Start with a Xiaomi Account" href="#mi">
+    AstroBox supports syncing all wearable devices under your account by logging in directly with your Xiaomi Account.
+  </Card>
+  <Card title="Start with a vivo Account" href="#vivo">
+    AstroBox supports syncing all wearable devices under your account by logging in directly with your vivo account.
+  </Card>
+  <Card title="Connect via Manual Authkey" href="#other_Authkey">
+    Supports connecting Xiaomi wearable devices only
+  </Card>
+  <Card title="Connect via Manual OpenID" href="#other_openid">
+    Supports vivo/iQOO wearable devices only
+  </Card>
+</Cards>
+
+## Start with a Xiaomi Account [#mi]
+
+### Bind and Sync from the Device List
+
+#### 1. Open the Device List
+
+After opening the app, locate and open the device list. On desktop, click the "Device Card" in the top-left corner to bring it up. On mobile, tap the capsule-shaped "Device Card" at the bottom, then tap the switch-device button near the upper middle of the screen. If you have trouble finding it, refer to the image below.
+
+![](/assets/images/docs/usage/connection/5.webp)
+
+#### 2. Sign In to Your Xiaomi Account to Sync Devices
+
+Once the device list is open, you will see the button to import devices. Click it to open the Xiaomi Account sign-in screen.
+
+![](/assets/images/docs/usage/connection/6.webp)
+![](/assets/images/docs/usage/connection/7.webp)
+
+Enter your Xiaomi Account credentials (your Xiaomi Account ID, phone number, or email) and password, then click "Sign In". If two-factor authentication (2FA) pops up, complete it normally and return to the page to finish syncing.
+
+If AstroBox V2 Android (without bundled WebView) crashes when signing in to your Xiaomi Account, please try the following first:
+
+- Update to the latest WebView installation package from the community group files
+- Use the Android (with WebView) build (selectable on the download page)
+
+#### 3. Connect Your Device
+
+You should now see your device in the list. If not, verify that the account you signed in with is the same account bound to your current device. Once you find your device, do not connect just yet—you still need to perform a few steps on your wearable device.
+
+![](/assets/images/docs/usage/connection/8.webp)
+
+First, open Settings on your wearable device and go to "About" or "My Device" (usually where restart and power-off options are located). Then find and tap "Connect to new phone".
+
+![](/assets/images/docs/usage/connection/9.webp)
+
+Tap the blue checkmark in the bottom-right corner.
+
+![](/assets/images/docs/usage/connection/10.webp)
+
+Once you reach this screen, you can return to AstroBox.
+
+![](/assets/images/docs/usage/connection/11.webp)
+
+In AstroBox, click the device you want to connect in the device list.
+
+![](/assets/images/docs/usage/connection/12.webp)
+
+Your wearable device will then vibrate with a prompt—tap the blue checkmark in the bottom-right corner.
+
+![](/assets/images/docs/usage/connection/13.webp)
+
+If a pairing prompt like this appears on your phone or computer, click Pair / Bind. On Android phones, this prompt may appear as a notification at the top—tap Pair & Connect in the notification.
+
+![](/assets/images/docs/usage/connection/14.webp)
+
+If you encounter a `TargetRejected` error on iOS, go to iOS Settings -> Bluetooth and forget the corresponding device.
+
+Binding is now complete! You can start exploring third-party features on your wearable device.
+
+![](/assets/images/docs/usage/connection/15.webp)
+
+### Bind and Sync from the Account Page
+
+#### 1. Open AstroBox Account Settings
+
+Click the bottom-left corner on desktop or tap the bottom-right corner on mobile to open Settings, then click "More Settings" in the account section at the top.
+
+![](/assets/images/docs/usage/connection/1.webp)
+
+Scroll down to the Xiaomi Account section and click the "Sign In" button.
+
+![](/assets/images/docs/usage/connection/2.webp)
+
+Enter your Xiaomi Account credentials (your Xiaomi Account ID, phone number, or email) and password, then click "Sign In". If two-factor authentication (2FA) pops up, complete it normally and return to the page to finish syncing.
+
+![](/assets/images/docs/usage/connection/3.webp)
+
+If syncing does not complete automatically, you can click the "Start" button on the right side of the Import Devices option below to fetch the device list again. Later, if you bind a new device to your Xiaomi Account, you can also click "Start" to sync the new device without signing in again for a period of time.
+
+![](/assets/images/docs/usage/connection/4.webp)
+
+#### 2. Connect Your Device
+
+Now open the device list to connect your device. On desktop, click the "Device Card" in the top-left corner to bring it up. On mobile, tap the capsule-shaped "Device Card" at the bottom, then tap the switch-device button near the upper middle of the screen. If you have trouble finding it, refer to the image below.
+
+![](/assets/images/docs/usage/connection/5.webp)
+
+You should now see your device in the list. If not, verify that the account you signed in with is the same account bound to your current device. Once you find your device, do not connect just yet—you still need to perform a few steps on your wearable device.
+
+![](/assets/images/docs/usage/connection/8.webp)
+
+First, open Settings on your wearable device and go to "About" or "My Device" (usually where restart and power-off options are located). Then find and tap "Connect to new phone".
+
+![](/assets/images/docs/usage/connection/9.webp)
+
+Tap the blue checkmark in the bottom-right corner.
+
+![](/assets/images/docs/usage/connection/10.webp)
+
+Once you reach this screen, you can return to AstroBox.
+
+![](/assets/images/docs/usage/connection/11.webp)
+
+In AstroBox, click the device you want to connect in the device list.
+
+![](/assets/images/docs/usage/connection/12.webp)
+
+Your wearable device will then vibrate with a prompt—tap the blue checkmark in the bottom-right corner.
+
+![](/assets/images/docs/usage/connection/13.webp)
+
+If a pairing prompt like this appears on your phone or computer, click Pair / Bind. On Android phones, this prompt may appear as a notification at the top—tap Pair & Connect in the notification.
+
+![](/assets/images/docs/usage/connection/14.webp)
+
+If you encounter a `TargetRejected` error on iOS, go to iOS Settings -> Bluetooth and forget the corresponding device.
+
+Binding is now complete! You can start exploring third-party features on your wearable device.
+
+![](/assets/images/docs/usage/connection/15.webp)
+
+## Start with a vivo Account [#vivo]
+
+#### 1. Open AstroBox Account Settings
+
+Click the bottom-left corner on desktop or tap the bottom-right corner on mobile to open Settings, then click "More Settings" in the account section at the top.
+
+![](/assets/images/docs/usage/connection/1.webp)
+
+Scroll down to the vivo Account section and click the "Sign In" button.
+
+![](/assets/images/docs/usage/connection/16.webp)
+
+Click it to open the vivo account sign-in page. Once signed in, your devices will automatically sync to the device list.
+
+If AstroBox V2 Android (without bundled WebView) crashes when signing in to your vivo account, please try the following first:
+
+- Update to the latest WebView installation package from the community group files
+- Use the Android (with WebView) build (selectable on the download page)
+
+#### 2. Connect Your Device
+
+Now open the device list to connect your device. On desktop, click the "Device Card" in the top-left corner to bring it up. On mobile, tap the capsule-shaped "Device Card" at the bottom, then tap the switch-device button near the upper middle of the screen. If you have trouble finding it, refer to the image below.
+
+![](/assets/images/docs/usage/connection/5.webp)
+
+You should now see and select your device in the list. If not, verify that the account you signed in with is the same account bound to your current device.
+
+![](/assets/images/docs/usage/connection/8.webp)
+
+If a pairing prompt like this appears on your phone or computer, click Pair / Bind. On Android phones, this prompt may appear as a notification at the top—tap Pair & Connect in the notification.
+
+![](/assets/images/docs/usage/connection/17.webp)
+![](/assets/images/docs/usage/connection/14.webp)
+
+If you encounter a `TargetRejected` error on iOS, go to iOS Settings -> Bluetooth and forget the corresponding device.
+
+Binding is now complete! You can start exploring third-party features on your wearable device.
+
+![](/assets/images/docs/usage/connection/15.webp)
+
+At the same time, we would like to note:
+
+As a smart device manufacturer, vivo should understand that after users purchase a device, making reasonable use of their own hardware and data is part of their user rights. Moderate third-party developer extensions built around the device experience should not be inherently treated as opposing the manufacturer's ecosystem, nor equated with infringement or abuse.
+
+AstroBox's related features do not transmit any vivo account data back to our servers, nor do they use vivo account credentials to access any services outside of the wearable device. What we provide is solely an auxiliary access capability for the user's own device, aimed at improving the experience and complementing the ecosystem rather than harming vivo's commercial interests or platform security.
+
+We respect vivo's concerns regarding account security and service policies, and we are willing to promptly adjust or remove related features via in-app hot updates upon receiving formal notice. At the same time, we hope vivo recognizes a clear reality: openness, compatibility, and respect for user choice are what drive the long-term growth of a smart hardware ecosystem. Products such as the Xiaomi Smart Band have built a massive user base and lead in sales volume in large part because of their openness toward third-party resources and the developer ecosystem.
+
+If vivo believes there is an issue with this feature, please contact us directly at dmca@astralsight.space.
+
+## Connect via Manual Authkey [#other_Authkey]
+
+> Supports Xiaomi wearable devices only
+
+First, open Settings on your wearable device and go to "About" or "My Device" (usually where restart and power-off options are located). Then find and tap "Connect to new phone".
+
+![](/assets/images/docs/usage/connection/9.webp)
+
+Tap the blue checkmark in the bottom-right corner.
+
+![](/assets/images/docs/usage/connection/10.webp)
+
+Once you reach this screen, you can return to AstroBox.
+
+![](/assets/images/docs/usage/connection/11.webp)
+
+Next, open the device list to connect your device. On desktop, click the "Device Card" in the top-left corner to bring it up. On mobile, tap the capsule-shaped "Device Card" at the bottom, then tap the switch-device button near the upper middle of the screen. If you have trouble finding it, refer to the image below.
+
+![](/assets/images/docs/usage/connection/5.webp)
+
+In AstroBox, click the device you want to connect in the device list.
+
+![](/assets/images/docs/usage/connection/12.webp)
+
+Here you will need to enter the Authkey manually. If you already know it, fill it in and click Connect; if you cannot find it, please try the first method and sync using your Xiaomi Account.
+
+(Image)
+
+Your wearable device will then vibrate with a prompt—tap the blue checkmark in the bottom-right corner.
+
+![](/assets/images/docs/usage/connection/13.webp)
+
+If a pairing prompt like this appears on your phone or computer, click Pair / Bind. On Android phones, this prompt may appear as a notification at the top—tap Pair & Connect in the notification.
+
+![](/assets/images/docs/usage/connection/14.webp)
+
+If you encounter a `TargetRejected` error on iOS, go to iOS Settings -> Bluetooth and forget the corresponding device.
+
+Binding is now complete! You can start exploring third-party features on your wearable device.
+
+![](/assets/images/docs/usage/connection/15.webp)
+
+## Connect via Manual OpenID [#other_openid]
+
+> Supports vivo/iQOO wearable devices only
+
+First, open the device list. On desktop, click the "Device Card" in the top-left corner to bring it up. On mobile, tap the capsule-shaped "Device Card" at the bottom, then tap the switch-device button near the upper middle of the screen. If you have trouble finding it, refer to the image below.
+
+![](/assets/images/docs/usage/connection/5.webp)
+
+In AstroBox, click the device you want to connect in the device list and enter the OpenID manually. If you already know it, fill it in and click Connect (OpenID can usually be copied from your vivo account management page); if you cannot find it, please try the first method and sync using your vivo account.
+
+![](/assets/images/docs/usage/connection/18.webp)
+
+If a pairing prompt like this appears on your phone or computer, click Pair / Bind. On Android phones, this prompt may appear as a notification at the top—tap Pair & Connect in the notification.
+
+![](/assets/images/docs/usage/connection/14.webp)
+
+If you encounter a `TargetRejected` error on iOS, go to iOS Settings -> Bluetooth and forget the corresponding device.
+
+Binding is now complete! You can start exploring third-party features on your wearable device.

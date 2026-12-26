@@ -1,0 +1,74 @@
+---
+title: "Status Card"
+description: "Present success, warning, and error states with two card surface styles."
+---
+
+Select `Default` or `Simple` above the preview. Each tab showcases success, warning, and error states in sequence. Uncheck "Show disclosure indicator" to preview the layout without the trailing arrow.
+
+<AerisPreview component="status-card" title="Status Card Preview">
+
+```rust title="Basic Usage"
+use aeris_ui::device::cards::{self, StatusCardOptions, StatusCardStyle, StatusKind};
+
+unsafe {
+    cards::status_card_with_style(
+        root, 8, "Attention", "Check settings", StatusCardStyle::Simple,
+        StatusCardOptions {
+            kind: StatusKind::Warning,
+            show_disclosure_indicator: false,
+            ..StatusCardOptions::default()
+        },
+    );
+}
+```
+
+</AerisPreview>
+
+## Design Variants & Rust API
+
+Figma's [Status Cards](https://www.figma.com/design/vp8sB7MZEroV97x2k5v3gp/AerisUI?node-id=1-499&m=dev) convey status through a combination of card surface color, icon, and text.
+
+| Figma Property | Rust Type & Default | Behavior |
+| --- | --- | --- |
+| `Style` | `StatusCardStyle::Default` | `Default` uses a gradient surface with 3D-styled icons; `Simple` uses a semi-transparent solid surface with flat icons. |
+| `Status` | `kind: StatusKind = Success` | `Success`, `Warning`, and `Error` control the color scheme and icon. Figma names the yellow warning variant `Status=Default` under `Style=Default`, while Rust unifies it as `Warning`. |
+| `Subtitle` | `show_subtitle: bool = true` | Displays up to two lines when enabled. When hidden or passed an empty string, the title is vertically centered. |
+| `Disclosure Indicator` | `show_disclosure_indicator: bool = true` | Removes the trailing arrow when hidden, freeing up width for the text column. |
+
+`status_card_with_style(parent, y, title, subtitle, style, options)` returns the card object, or a null pointer if creation fails. On Xiaomi Smart Band 10 Pro, the standard card is 328 × 128 px with 4 px margins on each side. Adjacent cards can be stacked using `STATUS_CARD_HEIGHT` plus spacing.
+
+Applications can use `status_card_with_options` to inherit the theme appearance. In the config file, `[theme].button_style = "glass"` maps to the gradient backing, and `"flat"` maps to solid color. Use `status_card_with_style` or `status_card_in` to specify the appearance explicitly.
+
+Xiaomi Smart Band 11 places the status icon above the text and computes height from the copy and trailing arrow. When laying out by rectangle, call `status_card_height(width, title, subtitle, style, options)` first and pass the measured height to `status_card_in`. You can scroll the preview to inspect all three states.
+
+REDMI Watch 6 places the status icon on the right and allows both the title and subtitle to wrap. `status_card_height` returns the required height for the given width with a 120 px minimum; the trailing arrow is shown only when the width is sufficient. Spacing between icon and text follows `CardSpacing`, with 8 px spacing between list cards.
+
+Status card icons and surfaces follow `Color::Success`, `Color::Warning`, and `Color::Error`. When customizing status colors, flat icons recolor directly, while gradient surfaces regenerate their nine-stop gradient from the new hue without needing to re-export assets. See the [Theme Generator](./theme.mdx) for details.
+
+## Opening Details on Tap
+
+Status cards are informational by default. When navigation is needed, bind an event handler in your application; the trailing arrow only serves as a visual indicator.
+
+```rust title="Binding a Click Callback"
+use aeris_ui::device::{cards, lv::{self, Obj}};
+use canopus_target_private::lvx_object_add_flag;
+
+pub unsafe fn mount(root: Obj, open_details: extern "C" fn(Obj)) -> Obj {
+    let card = unsafe {
+        cards::status_card_with_options(root, 8, "All Set", "Everything is ready", Default::default())
+    };
+    if !card.is_null() {
+        unsafe { lvx_object_add_flag(card, lv::CLICKABLE) };
+        lv::bind(card, open_details, 0);
+    }
+    card
+}
+```
+
+## Legacy Entry Points
+
+`status_card` and `status_card_with` are deprecated, though existing bitmaps, layouts, and subtitle colors remain compatible for existing callers. For built-in statuses, migrate to `status_card_with_options`, or use `status_card_with_style` when selecting the flat style explicitly.
+
+The custom full-card bitmap parameter in the legacy `status_card_with` has no counterpart in the new built-in styles. Existing custom surfaces can continue using the legacy entry point or be composed manually with `lv::image` and `cards::pair`.
+
+Device entry point: `device::cards`

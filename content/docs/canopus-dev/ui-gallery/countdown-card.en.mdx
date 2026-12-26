@@ -1,0 +1,204 @@
+---
+title: "Action Card"
+description: "View a countdown in a list and start or pause it with the circular button on the right."
+---
+
+An Action Card displays the time, subtitle, progress, and a start/pause button inside a single card. The application computes the remaining time, running state, and progress, then updates the UI via `render`.
+
+```rust title="Rust"
+use aeris_ui::device::countdown_card::{CardActions, CardState, CountdownCard};
+```
+
+<AerisPreview component="countdown-card" title="Action Card Preview">
+
+```rust title="Basic usage"
+use aeris_ui::device::countdown_card::{CardActions, CardState, CountdownCard};
+
+let actions = CardActions { open, menu, toggle, data: 7 };
+let mut card = unsafe {
+    CountdownCard::new(root, 8, *b"00:02:30", "Tea timer", actions)
+};
+
+if let Some(card) = card.as_mut() {
+    card.set_ring_color(0x5EE7FE);
+    card.render(*b"00:02:30", CardState::Ready, 0, false);
+}
+```
+
+</AerisPreview>
+
+The time buffer is 8 bytes, such as `b"00:02:30"`. `data` is passed verbatim to all three callbacks, making it easy to identify specific tasks in a list.
+
+## Design Variants and Rust API
+
+In Figma's `Action Cards`, the play icon corresponds to `CardState::Ready` or `Paused`, and the pause icon corresponds to `Running`. `new_with_options` initializes the card in `Ready`, and the application updates state and progress via `render`. `CardOptions::show_subtitle: bool` maps to Figma `Subtitle` (default `true`). `dimmed: bool` (default `false`) renders a dimmed look while preserving tap and long-press interactions. The older `CountdownCard::new` is deprecated.
+
+```rust title="Rust component example"
+use aeris_ui::device::{
+    cards::CardOptions, countdown_card::{CardActions, CardState, CountdownCard}, lv::Obj,
+};
+
+pub unsafe fn mount(root: Obj, actions: CardActions) -> Option<CountdownCard> {
+    let mut card = unsafe { CountdownCard::new_with_options(
+        root, 8, *b"00:02:30", "", actions,
+        CardOptions { show_subtitle: false, ..CardOptions::default() },
+    ) }?;
+    card.render(*b"00:02:30", CardState::Running, 128, false);
+    Some(card)
+}
+```
+
+Smart Band 11 places the play/pause icon on the right and displays progress as a bottom horizontal bar. Use `countdown_card::height(show_subtitle)` when laying out a list of cards. Time input uses an 8-byte buffer; for shorter readings, pad with NUL bytes (for example, `b"2:30\0\0\0\0"`). By default, the time font size scales using `TextSize::Heading`.
+
+On REDMI Watch 6, the time uses 4.5 apx (30 px) and the right circular button is 70 px. Card height is returned by `countdown_card::height(show_subtitle)` with a minimum of 120 px. When the list uses `Viewport::scroll_bounds()`, cards leave 6 px on each side with an 8 px gap between cards.
+
+## Component Anatomy (Smart Band 10 Pro)
+
+| Part | Description |
+| --- | --- |
+| Card surface | 328 × 98 px rounded card, fixed at `x = 4 px`. |
+| Time | 4.5 apx at `(22, 16)`, occupying only digits and colons. |
+| Subtitle | 25 px secondary text color, at `(22, 49)`. |
+| Right circular button | 70 × 70 px, 14 px from the right edge; displays start, play, or pause icon. |
+| Progress ring | 70 × 70 px, drawn over the circular button; `0` when in `Ready`. |
+
+The circular button's hit area is composed of 13 horizontal strips fitting the circular contour, so taps outside the circle will not trigger a toggle.
+
+## Examples
+
+### Start and Pause
+
+```rust title="Toggle state"
+extern "C" fn toggle(event: lv::Obj) {
+    let data = unsafe { lvx_event_get_user_data(event) };
+    let timer = app.timer_mut(data);
+    timer.running = !timer.running;
+    app.cards[data].render(
+        timer.remaining,
+        if timer.running { CardState::Running } else { CardState::Paused },
+        timer.ring_steps,
+        true,
+    );
+}
+```
+
+`Ready` shows the start icon and hides the progress ring; `Paused` shows the play icon; `Running` shows the pause icon. Both non-`Ready` states add a semi-transparent black disc behind the circular button.
+
+### Per-Second Updates
+
+```rust title="Countdown"
+let moving = card.render(*b"00:02:29", CardState::Running, STEPS * 3 / 4, true);
+if moving {
+    // Digits are still rolling; keep calling draw on the next frame.
+}
+```
+
+`render` returns whether the digits are still animating. Wire this return value into your page's frame loop or call `draw` each frame.
+
+### Changing Only the Color
+
+```rust title="Progress ring color"
+card.set_ring_color(0x5EE7FE);
+```
+
+This sets the progress ring color on Smart Band 10 Pro or the horizontal progress bar color on Smart Band 11. Time and subtitle continue to use theme text colors.
+
+### Long-Press Menu
+
+```rust title="Tap and long press"
+let actions = CardActions { open, menu, toggle, data: index };
+```
+
+Tapping the card calls `open`, long-pressing calls `menu`, and tapping the right circular button calls `toggle`. All three callbacks receive the same `data`.
+
+### Stopping Animations
+
+```rust title="Page pause"
+card.finish();
+```
+
+Call `finish` when navigating away or pausing the page so the digits settle immediately and stop requesting frames in the background.
+
+## States and Interaction
+
+| State | Circular Button | Progress Ring |
+| --- | --- | --- |
+| `Ready` | Start icon, no black backing | `0`, hidden |
+| `Paused` | Play icon, semi-transparent black backing | Shows supplied progress |
+| `Running` | Pause icon, semi-transparent black backing | Shows supplied progress |
+
+Tap the card to open details, long-press to open the menu, and tap the circular button to toggle the timer. The component does not track whether timing is actually active—it strictly renders the passed state.
+
+## API Reference
+
+### `CountdownCard::new` (Compatibility Entry Point)
+
+```rust
+pub unsafe fn new(
+    parent: Obj,
+    y: i32,
+    initial: [u8; 8],
+    subtitle: &str,
+    actions: CardActions,
+) -> Option<Self>
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `parent` | `Obj` | Parent object to mount the card onto. |
+| `y` | `i32` | Vertical position; horizontal position is fixed at 4 px. |
+| `initial` | `[u8; 8]` | 8-byte time buffer, e.g. `b"00:02:30"`. |
+| `subtitle` | `&str` | Timer label/note. |
+| `actions` | `CardActions` | Callbacks for open, menu, toggle, and shared user data. |
+
+### `CardActions`
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `open` | `LvxEventCallback` | Short press on the card. |
+| `menu` | `LvxEventCallback` | Long press on the card or circular button. |
+| `toggle` | `LvxEventCallback` | Tap on the right circular button. |
+| `data` | `usize` | Shared user data passed to all three callbacks. |
+
+### Methods
+
+| Method | Return Value | Description |
+| --- | --- | --- |
+| `render(bytes, state, ring_steps, animate_digits)` | `bool` | Updates time, state, and ring progress; returns whether digits are still animating. |
+| `set_ring_color(color)` | — | Sets the `0xRRGGBB` fill color for the progress ring or bar. |
+| `draw(now)` | `bool` | Advances the digit animation. |
+| `finish()` | — | Completes the digit animation immediately. |
+| `root` | `Obj` | Card root object for layout or destruction. |
+
+### Dimensions
+
+| Item | Value | Description |
+| --- | --- | --- |
+| Card | 328 × 98 px | Matches standard cards. |
+| Circular button | 70 × 70 px | 14 px from the right edge. |
+| Time font size | 4.5 apx | Scaled by device profile using tabular digits. |
+| Progress range | 0–256 | `STEPS`. |
+
+## Theme and Styling
+
+- Time uses the primary text color, and subtitles use the secondary text color.
+- Circular button icons come from three separate assets, swapping image sources on state changes.
+- Progress rings and bars default to `Color::Ring` (`#FF8400`); `set_ring_color` overrides this per instance.
+- Updating `ring` in the theme applies directly to newly created Action Cards; existing cards must call `set_ring_color` again.
+
+## Interaction and Adaptation
+
+- Create and update on the UI thread; the parent object owns destruction.
+- The time buffer is 8 bytes; rolling digits read up to the first NUL byte or the end of the buffer.
+- Tap, long-press, and button-toggle are separate entry points—avoid binding duplicate handlers.
+- Actual timing, persistence, and notifications are handled by the app; the component only draws state.
+- Digit animations advance per frame; stop calling `draw` when the page is hidden.
+
+## Related Components
+
+- [Large Scritto Text](./rolling-time.mdx): Standalone large time display.
+- [Circular Progress Indicator](./progress-ring.mdx): Standalone ring progress indicator.
+- [Card Menu](./menu.mdx): Action menu triggered after a long press.
+- [Jump Card](./card.mdx): Standard list item without timer controls.
+
+Device entry point: `device::countdown_card::CountdownCard`

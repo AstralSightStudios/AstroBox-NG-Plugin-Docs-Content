@@ -1,0 +1,203 @@
+---
+title: Resource Download Errors
+icon: HardDrive
+description: Error messages, solutions, and details during resource downloading
+---
+
+This document summarizes the error messages AstroBox may display to users when downloading resources from official sources, third-party sources, encrypted resources, and related flows. **Common errors and solutions are pinned at the top**, with the full reference list at the end.
+
+---
+
+## Common Errors & Solutions
+
+### resource.purchase.invalidSignature (Invalid Encrypted Resource Signature)
+
+<a id="invalid-signature" />
+
+**Original Error**
+
+```text
+resource.purchase.invalidSignature
+```
+
+**Trigger Scenario**: Requesting encrypted resource metadata failed (for a reason other than `file_not_found`), or signature verification failed after decryption.
+
+**Solution**: Confirm that you have purchased the resource, or log in to your account again to refresh your authorization. If it still fails, contact the resource creator.
+
+**Source Location**: `logic/queue/downloadhelper.ts:543` (`maybeResolveEncryptedResourceFile`)
+
+### resource_crypto_hash_mismatch (Encrypted Resource Hash Mismatch)
+
+<a id="hash-mismatch" />
+
+**Original Error**
+
+```text
+resource_crypto_hash_mismatch
+```
+
+**Trigger Scenario**: Hash verification failed after decrypting the encrypted resource; the resource file may have been corrupted during transfer.
+
+**Solution**: Try downloading the resource again. If it fails repeatedly, contact the resource creator to verify file integrity.
+
+**Source Location**: `logic/resourceCrypto.ts:43`
+
+### resource.purchase.decryptFailed (Resource Decryption Failed)
+
+<a id="decrypt-failed" />
+
+**Original Error**
+
+```text
+resource.purchase.decryptFailed
+```
+
+**Trigger Scenario**: The `commprov_resource_file_decrypt` call failed and the resource could not be decrypted.
+
+**Solution**: Make sure your network connection is stable, or contact the resource provider to confirm the resource status.
+
+**Source Location**: `logic/queue/downloadhelper.ts:558`
+
+### No downloadable artifact found
+
+<a id="no-downloadable-artifact" />
+
+**Original Error**
+
+```text
+No downloadable artifact found
+```
+
+**Trigger Scenario**: No downloadable artifact was found when running the download action (the resource has been removed or the link has expired).
+
+**Solution**: Check whether the resource has been taken down or the link is invalid, and contact the resource creator to confirm.
+
+**Source Location**: `logic/queue/downloadhelper.ts:114`
+
+### resource.unknown.type (Unknown Resource Type)
+
+<a id="unknown-type" />
+
+**Original Error**
+
+```text
+resource.unknown.type + <resource name>
+```
+
+**Trigger Scenario**: After download completes, the type returned by `device_get_file_type` cannot be mapped, or `manifest.item.restype` cannot be parsed.
+
+**Solution**: Verify that the resource file type is valid, or contact the resource creator to confirm the type declaration.
+
+**Source Location**: `logic/queue/downloadhelper.ts:156` / `logic/queue/downloadhelper.ts:459`
+
+---
+
+## Complete Error Reference
+
+### I. Toast Notification Errors
+
+#### Download Helper (`downloadhelper`)
+
+| Trigger Location | Message | Description |
+|------------------|---------|-------------|
+| `logic/queue/downloadhelper.ts:156` | `resource.unknown.type` + resource name | `device_get_file_type` could not map file type after download |
+| `logic/queue/downloadhelper.ts:459` | `resource.unknown.type` + resource name | `manifest.item.restype` could not be parsed |
+| `logic/queue/downloadhelper.ts:543` | `localizedMessage` (`resource.purchase.invalidSignature` / `hashMismatch` / `invalidPayload` or raw message) | Failed to request encrypted resource info (not `file_not_found`) |
+| `logic/queue/downloadhelper.ts:558` | `resource.purchase.decryptFailed` | `commprov_resource_file_decrypt` failed |
+| `logic/queue/downloadhelper.ts:344` | `device.firmware.shared` | System file share succeeded on Tauri mobile |
+| `logic/queue/downloadhelper.ts:368` | `device.firmware.savedTo` + save path | File saved successfully on desktop |
+| `logic/queue/downloadhelper.ts:388` | `device.firmware.savedTo` + file name | Blob download succeeded on Web |
+
+#### Resource Detail Page (`Hero`)
+
+| Trigger Location | Message | Description |
+|------------------|---------|-------------|
+| `components/resource/detail/Hero.tsx:381` | `resource.purchase.trialDownloadUnavailable` | Trial entry has no URL and cannot be resolved |
+| `components/resource/detail/Hero.tsx:395` | `err?.message ?? err` | Failed to resolve trial entry |
+| `components/resource/detail/Hero.tsx:508` | `resource.unavailable` | No external download URL available |
+| `components/resource/detail/Hero.tsx:569` | `resource.purchase.emptyCdk` | CDK code is empty |
+| `components/resource/detail/Hero.tsx:575` | `resource.purchase.activateSuccess` | CDK redeemed successfully |
+| `components/resource/detail/Hero.tsx:579` | `err?.message ?? err` | CDK redemption failed |
+| `components/resource/detail/Hero.tsx:608` | `resource.purchase.linkUnavailable` | Purchase option has no purchase link |
+| `components/resource/detail/Hero.tsx:852` | `common.copied` | Share link copied successfully |
+| `components/resource/detail/Hero.tsx:855` | `common.copyFailed` | Failed to copy share link |
+
+#### Firmware Page
+
+| Trigger Location | Message | Description |
+|------------------|---------|-------------|
+| `pages/device/firmware.tsx:540` | `device.firmware.enqueued` | Firmware download and install task enqueued |
+| `pages/device/firmware.tsx:574` | `device.firmware.downloadQueued` | Full package download enqueued |
+| `pages/device/firmware.tsx:607` | `device.firmware.downloadQueued` | Differential package download enqueued |
+
+### II. Inline Queue Errors (`progressDesc`)
+
+`taskList.ts` catches exceptions from download actions and writes them to the task card:
+
+| Source | Typical Error Message | Trigger Scenario |
+|--------|-----------------------|------------------|
+| `downloadhelper.ts` | `No downloadable artifact found` | No downloadable artifact available |
+| `downloadhelper.ts` | `resource.purchase.invalidSignature` | Encrypted resource signature is invalid |
+| `downloadhelper.ts` | `resource_crypto_hash_mismatch` | Encrypted resource hash mismatch |
+| `downloadhelper.ts` | `resource_crypto_invalid_payload` | Invalid encrypted resource payload |
+| `downloadhelper.ts` | `resource.purchase.decryptFailed` | Resource decryption failed |
+| `downloadhelper.ts` | `resource.unknown.type` + resource name | Resource type unrecognized after download |
+
+### III. Rust Backend Errors
+
+#### Community Providers
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `frontapi/provider.rs:185` | `err.to_string()` | Provider dispatch failed |
+| `frontapi/provider.rs:191` | `Plugin provider download timed out after {secs}s` | Provider download timed out |
+| `frontapi/provider.rs:198` | `Plugin provider download failed: {err}` | Provider download failed |
+| `frontapi/provider.rs:294` | `Plugin provider download returned an empty result` | Empty provider result |
+| `frontapi/provider.rs:418/430/501/530/586/656` | `Provider not found` | Provider lookup failed |
+| `frontapi/provider.rs:691` | `Invalid AES-256 key format` | Key format validation |
+
+#### Local API / ServerLink Downloads
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `local_api/handlers.rs:515` | `missing id` | Missing ID in download validation |
+| `local_api/handlers.rs:528` | `err` | Download error |
+| `local_api/handlers.rs:540` | `download entry not found` | Download entry missing |
+| `local_api/handlers.rs:552` | `device is required when OfficialV2 download url is unresolved` | Missing device parameter for OfficialV2 download |
+| `local_api/handlers.rs:570` | `err` | Download resolution error |
+| `local_api/handlers.rs:583` | `download url is unavailable for this provider/item` | Download URL is unavailable |
+
+#### Image / Data Utilities
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `frontapi/utils.rs:14` | `fetch error: {e}` | Failed to fetch remote data |
+| `frontapi/utils.rs:18/33` | `resource too large` | Resource exceeds size limit |
+| `frontapi/utils.rs:31` | `read error: {e}` | Failed to read remote data |
+
+### IV. WASM / Logic Layer Errors
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `logic/queue/downloadhelper.ts:114` | `No downloadable artifact found` | No downloadable artifact available |
+| `logic/queue/downloadhelper.ts:323` | `Expected temporary file download result in Tauri runtime` | Missing temporary file result in Tauri runtime |
+| `logic/queue/downloadhelper.ts:372` | `Expected in-memory download result in web runtime` | Missing in-memory result in web runtime |
+| `logic/queue/downloadhelper.ts:440` | `resource.purchase.trialDownloadUnavailable` | Trial download unavailable |
+| `logic/queue/downloadhelper.ts:544` | `localizedMessage` (signature/hash/decryption error) | Encrypted resource processing failed |
+| `logic/queue/downloadhelper.ts:559` | `message` | Decryption failed |
+| `logic/resourceCrypto.ts:40` | `resource_crypto_invalid_payload` | Invalid encrypted resource payload |
+| `logic/resourceCrypto.ts:43` | `resource_crypto_hash_mismatch` | Encrypted resource hash mismatch |
+| `logic/resourceCrypto.ts:54` | `resource_crypto_invalid_signature` | Invalid encrypted resource signature |
+| `logic/networkHttp.ts:157` | Describes non-JSON response body | HTTP non-JSON response |
+| `logic/networkHttp.ts:199/218/236/250/337` | HTTP error details | HTTP request failed |
+| `components/resource/detail/Hero.tsx:203` | `OfficialV2 device map is not ready` | OfficialV2 device map not ready |
+
+### V. Additional Troubleshooting Tips
+
+| Error | Recommended Action |
+|-------|--------------------|
+| `No downloadable artifact found` | Check whether the resource was removed or its link expired |
+| `Provider not found` | Check your community source configuration or try refreshing the source list |
+| `download url is unavailable` | No download link is currently available for this resource |
+| `resource too large` | Resource exceeds the size limit; contact the creator or use another channel |
+| `OfficialV2 device map is not ready` | Wait for the device map to finish loading, or refresh the page |

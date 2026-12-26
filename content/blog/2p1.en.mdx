@@ -1,0 +1,52 @@
+---
+title: "AstroBox 2.1 Officially Released"
+description: "Smooth sailing, everything in order on your wrist."
+date: "2026-08-18"
+author: "AstralSight Studios"
+tags: ["Release Notes"]
+cover: "/assets/images/blog/2p1blog.webp"
+---
+
+V2.1.0 is the biggest update since 2.0—a brand-new release carefully reconsidered in every aspect. With this version, we aim to bring you a more complete, polished, and refined third-party experience for wearable devices that delights both visually and functionally.
+
+The iOS version is now available on the App Store. If you are on iOS or iPadOS, search for **AstroBox** in the App Store to download and update.
+
+## New Features
+
+- **Account System Overhaul**: Added in-app login, linking/unlinking of third-party accounts (GitHub / Afdian / BandBBS / Apple), display name editing, native Sign in with Apple, and login prompts when signed out to unlock paid resource downloads.
+- **Light Mode & Theme System**: Added full Light Mode support with automatic system appearance matching; introduced a new Material Design 3 (MD3) color system allowing custom theme colors or palette generation from imported images.
+- **Watchface Wallpaper System**: Added multi-watchface wallpaper support, a watchface wallpaper generator, persistent wallpaper history, and unified interactions between wallpaper editing and watchface editing.
+- **Speed Test Overhaul**: Speed tests now measure actual image download duration instead of HEAD probes, color-coded across a five-tier scale; automatically selects the fastest route on open, remembers the last used CDN, and supports silent background switching.
+- **Xiaomi Account Integration**: Automatically imports devices after signing in to your Xiaomi account; supports auto-sync on launch and automatic AuthKey overwriting; when the Firmware Sharing Program is enabled, automatically checks and reports firmware versions for all imported Xiaomi devices.
+- **Incremental Firmware Package Detection**: Added support for recognizing Xiaomi incremental firmware packages.
+- **Expanded Resource Types**: Added support for module resources (`canopus`), bundled resources (`manifest`), and official source icons.
+- **Device Page Widget System**: Brand-new widget framework with multiple sizes, drag-and-drop arrangement, and configuration import/export.
+- **Additional Enhancements**: Added a License Agreement page, max content width setting, desktop window size and position persistence, a ServerLink API toggle switch, and missing file association icons (such as `.mwz`).
+- **Open Comments**: Any user with an AstroBox account can now post comments, with sign-in prompts shown when logged out.
+- **Expanded Localization**: Added 5 new languages (Korean, French, German, Spanish, and Italian), with all existing language packs audited and completed.
+
+## UX & UI Improvements
+- **Explore & All Resources Pages Overhauled**: New header section, swipeable preview image cards, unified loading skeletons, pull-to-refresh, offline indicators, single or multiple resource attachments in articles, and customizable sections.
+- **Floating Search Bar**: Added a floating search bar at the top of the Plugin Marketplace and All Resources pages, showing matching plugin icons in search results.
+- **Watchface Editor & Mobile Action Panel**: Redesigned the watchface editing page and mobile action panel, with watchface ID display and automatic retry.
+- **Queue Cards Redesigned**: Improved error messages, added "Go to Docs" links, reconnect button, queue clearing on disconnect, and resumable transfers.
+- **OOBE & Profile Overhaul**: Redesigned the OOBE onboarding flow with a new personalization step; redesigned the user profile page (including custom HTML section iframe API, skeleton screens, and retry on failure).
+- **Unified Components & Layout**: New unified dialog component and drawer drag handle, classic/minimal navigation bar style toggle, compact bottom tab mode, and marquee text scrolling.
+- **Theme Transitions & Font Scaling**: Smooth View Transitions fade animation when switching between light and dark themes; locked root font size to prevent layout breakage from system font scaling.
+- **Detail Pages & Sponsor Page**: Redesigned resource detail and plugin detail pages with dual-column layout support on wide screens; thoroughly polished the Sponsor page (including HyperOS background and touch swipe support).
+
+## Bug Fixes
+- Fixed an issue on iOS where "Follow System" theme always opened in Light Mode; fixed macOS traffic light buttons shifting when toggling light/dark themes (via a persistent watchdog recalibration).
+- Fixed issues where opening a plugin locked the global UI to dark mode, UI failed to refresh after hot reload, and failed load pages blocked navigation away.
+- Fixed numerous interaction bugs including errors when installing multiple resources simultaneously, initialization ordering after switching CDNs, unresponsive edit buttons on the Device page, and page scrolling while the keyboard is open.
+- Fixed an issue where files could not be selected properly.
+- Fixed cross-platform rendering glitches including Chromium blur artifacts, WebKit title shadow clipping, and dialog button layouts on wide screens.
+- Fixed cross-device cache collisions when editing watchfaces with identical names, terminal state display in the queue, and iOS app icon activation (AstroBox V2 icon).
+
+---
+
+If you have any suggestions or encounter any issues, we welcome your feedback through the survey below. We will continue updating and improving the app based on your input.
+
+[https://xykong-technology.feishu.cn/share/base/form/shrcnZScNiXcdtK7xhoDo4Fwysd](https://xykong-technology.feishu.cn/share/base/form/shrcnZScNiXcdtK7xhoDo4Fwysd)
+
+We look forward to growing AstroBox alongside our community and continuing to build a great third-party toolbox for wearable devices.

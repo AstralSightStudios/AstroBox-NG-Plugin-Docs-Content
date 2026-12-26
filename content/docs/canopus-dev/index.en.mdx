@@ -1,0 +1,24 @@
+---
+title: Overview
+description: Learn about the Canopus module development framework, module capabilities, and development considerations
+---
+
+Canopus is a kernel module development framework for Xiaomi Vela wearable devices, consisting of a module SDK and an on-device manager. Developers can build modules to extend device capabilities; this section organizes the development entry points and key constraints to understand up front.
+
+## Framework and Module Capabilities
+
+Vela is based on NuttX. Canopus leverages the OS kernel module support to load modules, while the on-device manager handles installation, activation, and management. To understand how Canopus works, read [the introduction in the user docs](/en/docs/usage/canopus) first; for background on NuttX kernel modules, see the [NuttX documentation](https://nuttx.apache.org/docs/latest/implementation/kernel_modules_vs_shared_libraries.html#id1).
+
+Canopus modules can provide two kinds of capabilities: **native app registration** and **system extensions**. A module may implement either one or both, making it suitable for building native app experiences as well as extending system functionality.
+
+## Device and Firmware Compatibility
+
+System APIs called by a module may depend on specific function addresses in a given device and firmware build, so a single module is not necessarily portable across devices or firmware versions. Before developing and releasing a module, confirm your target devices and firmware versions, and adapt and test against the actual supported range. Modules built with open-source Canopus versus private variants may also differ in supported devices and features.
+
+## Publishing to the AstroBox Community Source
+
+Canopus modules run with high system privileges. If you plan to publish a module to the AstroBox Official Community Source, categorize your resource properly and provide reviewers with the complete source code and build instructions. Once approved, reviewers will complete a security audit and compile the module themselves; pre-built module artifacts submitted by developers will not be accepted. During the review process, developers are also expected to help answer build-related questions.
+
+## Getting Started
+
+Get the project source code, SDK, and development docs from [AstralSightStudios/Canopus](https://github.com/AstralSightStudios/Canopus). For module installation and activation steps, refer to the [Canopus Module Installation Guide](/en/docs/usage/canopus/install).

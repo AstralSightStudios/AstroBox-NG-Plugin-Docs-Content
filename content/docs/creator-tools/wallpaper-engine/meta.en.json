@@ -1,0 +1,15 @@
+{
+  "title": "Wallpaper Generator",
+  "description": "Wallpaper resource configuration and publishing documentation for creators",
+  "defaultOpen": true,
+  "pagesIndex": "index",
+  "pages": [
+    "index",
+    "---Getting Started---",
+    "getting-started",
+    "---Configuration Reference---",
+    "config-reference",
+    "---Examples---",
+    "examples"
+  ]
+}

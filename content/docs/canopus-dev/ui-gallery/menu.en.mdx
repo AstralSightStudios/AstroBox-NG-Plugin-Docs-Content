@@ -1,0 +1,166 @@
+---
+title: "Card Menu"
+description: "Display two contextual actions anchored to a card while dimming surrounding content."
+---
+
+Card Menu answers "what can I do with this card?"—such as editing or deleting an item. It positions the menu above or below the card and dims the surrounding area while keeping the card itself visible so users always know which item they are acting on.
+
+```rust title="Rust"
+use aeris_ui::device::card_menu::CardMenu;
+```
+
+<AerisPreview component="menu" title="Card Menu Preview">
+
+```rust title="Basic usage"
+use aeris_ui::device::card_menu::CardMenu;
+
+let menu = unsafe {
+    CardMenu::new(
+        root,
+        close_menu,
+        [("Edit", 0xFFFFFF, edit), ("Remove", 0xFF8888, remove)],
+    )
+};
+if let Some(menu) = menu {
+    unsafe { menu.show(card) };
+}
+```
+
+</AerisPreview>
+
+The menu always has two rows fixed at creation time. Calling `show` with a card object automatically decides whether to place the menu below or above the card and clamps it within the page bounds.
+
+## Component Structure
+
+| Part | Description |
+| --- | --- |
+| Full-screen scrim | Transparent hit layer covering the entire page; tapping triggers `outside`. |
+| Four shadow regions | Four 50% black overlays around the card, leaving the card itself at full brightness. |
+| Menu panel | 224 px wide, 137 px tall, 20 px corner radius, dark gray background. |
+| Divider | 1 px horizontal line between the two rows. |
+| Action rows | Each row is 68 px tall with left-aligned text; the entire row is tappable. |
+
+The menu positions itself relative to the page root object, so the root must cover the entire device page or the shadow overlays and menu may be clipped.
+
+## Examples
+
+### Destructive Actions
+
+The second row commonly uses red to distinguish irreversible actions like deletion:
+
+```rust title="Edit and remove"
+let menu = unsafe {
+    CardMenu::new(
+        root,
+        close_menu,
+        [("Edit", 0xFFFFFF, edit), ("Remove", 0xFF8888, remove)],
+    )
+};
+```
+
+Colors are specified as `0xRRGGBB` and do not vary with the theme. Use `0xFFFFFF` for normal actions and a reddish value for destructive actions.
+
+### Open on Long Press
+
+List cards typically open the menu on long press and enter details on tap:
+
+```rust title="Long press"
+use aeris_ui::device::lv;
+use canopus_target_private::lvx_event_add;
+
+unsafe {
+    lvx_event_add(card, open_menu, 5, card as usize);
+    lvx_event_add(card, open_timer, 4, card as usize);
+}
+
+extern "C" fn open_menu(event: lv::Obj) {
+    let card = unsafe { lvx_event_get_user_data(event) } as lv::Obj;
+    app.menu.show(card);
+}
+```
+
+Event code 5 is long press and 4 is short click. Both can be bound to the same card.
+
+### Dismiss the Menu
+
+```rust title="Close"
+app.menu.hide();
+```
+
+Tapping outside the menu invokes the `outside` callback passed at creation, where the app should call `hide`. Selecting an action should also dismiss the menu in its callback.
+
+### Update Row Label
+
+```rust title="Rename row"
+app.menu.set_label(0, c"Rename");
+```
+
+`index` is `0` or `1`, and the text must be NUL-terminated.
+
+## States & Interaction
+
+| State | Behavior |
+| --- | --- |
+| Hidden | Scrim is hidden and does not intercept touches. |
+| Expanded | Area around the card dims; menu appears above or below the card. |
+| Tap row | Invokes that row's callback; menu does not dismiss automatically. |
+| Tap outside | Invokes `outside`; menu does not dismiss automatically. |
+
+## API Reference
+
+### `CardMenu::new`
+
+```rust
+pub unsafe fn new(
+    root: Obj,
+    outside: LvxEventCallback,
+    rows: [(&str, u32, LvxEventCallback); 2],
+) -> Option<Self>
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `root` | `Obj` | Root object covering the entire page. |
+| `outside` | `LvxEventCallback` | Invoked when tapping outside the menu. |
+| `rows` | 2-row array | Each row supplies a label, text color, and click callback. |
+
+### Methods
+
+| Method | Description |
+| --- | --- |
+| `show(card)` | Displays the menu anchored to `card` and dims the surrounding area. |
+| `hide()` | Immediately hides the scrim and menu. |
+| `set_label(index, text)` | Updates the label of the given row; text must be NUL-terminated. |
+
+### Dimensions
+
+| Item | Value | Description |
+| --- | --- | --- |
+| Menu width | 224 px | Fixed. |
+| Menu height | 137 px | Two 68 px rows plus a 1 px divider. |
+| Row height | 68 px | Entire row is clickable. |
+| Corner radius | 20 px | Panel corner radius. |
+| Gap | 8 px | Spacing between the menu and the card. |
+
+## Theme & Styling
+
+- The panel uses fixed dark gray `0x242424` and does not change with themes.
+- Row text colors are passed at creation—white for normal actions, red for destructive ones.
+- The divider is fixed to `0x414141`.
+- The scrim is 50% black and dims only the area around the card, not the card itself.
+
+## Interaction & Adaptation
+
+- Create on the UI thread; the parent object owns destruction.
+- `root` must cover the entire page or the menu will be clipped.
+- The row count is fixed at two; build a separate panel if you need more actions.
+- `show` stops any active press animation on the card first so the menu and card feedback do not conflict.
+- The menu does not auto-dismiss; call `hide` in both row callbacks and the `outside` callback.
+
+## Related Components
+
+- [Jump Card](./card.mdx): List item to which the menu anchors.
+- [Dialog](./dialog.mdx): Use when blocking confirmation is required.
+- [Action Card](./countdown-card.mdx): Typical use case for a long-press menu.
+
+Device entry point: `device::card_menu::CardMenu`

@@ -1,0 +1,186 @@
+---
+title: "Page Indicator"
+description: "Switch horizontally between equal-width pages with dots that track inter-page progress."
+---
+
+The pager handles page-snapping horizontal scrolling, while the indicator renders the active page and inter-page progress as dots. The two can be used independently: the pager does not depend on the indicator, and the indicator can be paired with other horizontal containers.
+
+```rust title="Rust"
+use aeris_ui::{
+    device::{lv, page_indicator::{position_in, Indicator}},
+    geometry::Rect,
+};
+```
+
+<AerisPreview component="pager" title="Page Indicator Preview">
+
+```rust title="Basic Usage"
+use aeris_ui::{
+    device::{cards, lv, page_indicator::{position_in, Indicator}},
+    geometry::Rect,
+};
+
+const WIDTH: i32 = 336;
+const HEIGHT: i32 = 122;
+const PAGES: usize = 3;
+
+let pager = unsafe { lv::pager(root, WIDTH, HEIGHT) };
+if !pager.is_null() {
+    for (index, title) in ["Page one", "Page two", "Page three"]
+        .into_iter()
+        .enumerate()
+    {
+        let slide = unsafe { lv::page(pager, index as i32 * WIDTH, WIDTH, HEIGHT) };
+        if !slide.is_null() {
+            unsafe { cards::status_card(slide, 8, title, "Swipe left or right") };
+        }
+    }
+
+    let mut indicator = unsafe {
+        Indicator::<PAGES>::new_in(root, Rect::new(0, 134, WIDTH, 0), select_page)
+    };
+    // Sync on initial display and after every scroll.
+    indicator.paint(position_in(pager, PAGES, WIDTH));
+}
+```
+
+</AerisPreview>
+
+Because the indicator is placed outside the pager, it remains visible while pages transition. On full-screen pages, use `Indicator::new_for_viewport` to create the bottom fade and the device-specific indicator. Xiaomi Smart Band 11 uses curved arc indicator dots, with inactive dots drawn at 40% opacity. On Xiaomi Smart Band 10 Pro and REDMI Watch 6, dot centers sit 19 px from the physical bottom of the screen. You can test both horizontal swiping and tapping the dots in the preview above. The number of dots in `Indicator<N>` is fixed by the generic parameter and must match the actual page count; extra dots will remain unused.
+
+## Design Variants & Rust API
+
+Figma's `Page Indicator` examples cover 2–5 pages with `Current page` starting at 1. Rust's `PageIndicatorState { active, count }` uses a zero-based index, so page 1 in the design corresponds to `active: 0`. The pure layout model supports up to 8 dots, clamping out-of-range indices to the last page. On device, the dot count of `Indicator<N>` is supplied by the caller.
+
+```rust title="Rust Component Example"
+use aeris_ui::{PageIndicatorLayout, PageIndicatorState};
+
+pub fn second_of_three() -> PageIndicatorLayout {
+    PageIndicatorLayout::measure(PageIndicatorState { active: 1, count: 3 })
+}
+```
+
+## Anatomy
+
+| Part | Description |
+| --- | --- |
+| Pager viewport | Horizontal scroll object created by `lv::pager` that moves one page at a time. |
+| Child pages | Equal-width pages created by `lv::page`, typically offset horizontally by index × page width. |
+| Indicator dots | `N` dots created by `Indicator<N>`; tap callbacks carry the zero-based index. |
+| Position value | Page index multiplied by 1000, plus the scroll progress between pages. |
+
+The pager disables edge elastic bounce and scrollbars while enabling center snapping; if child pages have inconsistent widths, snap positions will misalign.
+
+## Examples
+
+### Jump to Page on Dot Tap
+
+```rust title="Jump Callback"
+extern "C" fn select_page(event: lv::Obj) {
+    let index = unsafe { lvx_event_get_user_data(event) };
+    unsafe { lvx_object_scroll_to_x(pager, index as i32 * page::WIDTH, 1) };
+}
+```
+
+### Sync Dots While Dragging
+
+Connect the pager's scroll events to the indicator so the dots interpolate continuously between pages rather than jumping only after a snap:
+
+```rust title="Scroll Sync"
+use aeris_ui::device::page;
+use canopus_target_private::lvx_event_add;
+
+for code in [11, 12] {
+    unsafe { lvx_event_add(pager, sync_page, code, core::ptr::null_mut()) };
+}
+
+extern "C" fn sync_page(_event: lv::Obj) {
+    app.indicator.paint(position_in(app.pager, PAGES, page::WIDTH));
+}
+```
+
+### Bottom Fade
+
+The page indicator often appears alongside a bottom fade. `footer_background(root)` places the mask 94 px from the bottom of the screen:
+
+```rust title="Bottom Mask"
+use aeris_ui::device::{page_indicator::{self, Indicator}};
+
+let mut indicator = unsafe { Indicator::<3>::new(root, 134, select_page) };
+unsafe { page_indicator::footer_background(root) };
+indicator.paint(0);
+```
+
+### More Than 8 Pages
+
+The layout model supports at most 8 dots; `PageIndicatorLayout` clamps the count to `MAX_DOTS`. For more pages, switch to a text page counter or an ellipsis-style indicator.
+
+## States & Interaction
+
+| State | Behavior |
+| --- | --- |
+| Active page | 14 px dot diameter at highest opacity. |
+| Other pages | 10 px dot diameter at lower opacity. |
+| Dragging | Adjacent dots smoothly swap size and opacity according to inter-page progress. |
+| Dot tap | Callback receives the zero-based index, and the app scrolls the pager. |
+
+## API Reference
+
+### `lv::pager`
+
+```rust
+pub unsafe fn pager(parent: Obj, width: i32, height: i32) -> Obj
+```
+
+Creates a horizontal single-page snapping container. `width` and `height` define the viewport dimensions; elastic bounce and scrollbars are disabled internally.
+
+### `lv::page`
+
+```rust
+pub unsafe fn page(parent: Obj, x: i32, width: i32, height: i32) -> Obj
+```
+
+Creates one page of content. `x` is the horizontal offset relative to the pager, typically equal to the page index multiplied by page width.
+
+### `Indicator<N>`
+
+| Method | Return | Description |
+| --- | --- | --- |
+| `new(root, center_y, select)` | `Self` | Creates an indicator across the page width, vertically centered at `center_y`. |
+| `new_in(root, bounds, select)` | `Self` | Creates an indicator inside the specified rectangle, centering all dots as a group. |
+| `paint(position)` | — | Updates dots using a 0–1000 position value; duplicate values are skipped. |
+
+### Position & Constants
+
+| Item | Value | Description |
+| --- | --- | --- |
+| `position_in(pager, count, width)` | 0–1000 | Reads the pager scroll offset and converts it to page index plus inter-page progress. |
+| `position(pager, count)` | 0–1000 | Shorthand using the 336 px page width. |
+| Active dot | 14 px | Active size. |
+| Inactive dot | 10 px | Inactive size. |
+| Dot gap | 10 px | Fixed. |
+| Max dots | 8 | `MAX_DOTS`. |
+| Indicator height | 94 px | `INDICATOR_HEIGHT`. |
+
+## Theme & Styling
+
+- Dots are white and differentiate the active state by opacity rather than reading the accent color.
+- Because dot color is fixed to white, contrast is clear on dark backgrounds; light themes need explicit verification of visibility.
+- The bottom fade uses the component library's mask bitmap tinted by `Color::Background`; when the theme background changes, the fade transitions to the new background color.
+- Xiaomi Smart Band 11's curved indicator uses a fixed 100 px high arc surface, while Xiaomi Smart Band 10 Pro and REDMI Watch 6 use a 94 px fade.
+
+## Interaction & Adaptation
+
+- All child pages must have the same width; differing widths break snap alignment.
+- Because the pager is itself a horizontal scroll container, avoid nesting another horizontal scroll container inside it.
+- Match the indicator's dot count to the number of pages; if `N` is smaller than the page count, extra pages will have no dots.
+- The dot tap callback only supplies the index; the application is responsible for triggering the scroll animation.
+- Create on the UI thread; components are deleted together with the root object when the page is destroyed.
+
+## Related Components
+
+- [Scroll Area](./scroll.mdx): Vertical lists inside child pages.
+- [Page](./page.mdx): Hosts the pager and indicator.
+- [Status Card](./status-card.mdx): Page content shown in the pager demo.
+
+Device entry points: `device::lv::{pager, page} · device::page_indicator::Indicator`

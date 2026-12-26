@@ -1,0 +1,41 @@
+---
+title: App Lifecycle
+description: Registration, page transitions, background tasks, and cleanup for Canopus native apps
+---
+
+First, a common point of confusion: exiting an app's page does not disable the module. The Canopus module remains active; only the page's widgets and refresh callbacks are cleaned up. If you have a timer that needs to keep running after leaving the page, it must be owned by the module rather than attached to the page object—otherwise, once the page is destroyed, the callback may touch freed memory.
+
+## Registering an App
+
+When a module loads, `prepare` checks required services and initializes state, while `activate` starts the actual functionality. Do not create widgets during this stage; wait until the user opens the page so the module does not hold unused UI objects in the background. See [module callbacks](/en/docs/canopus-dev/sdk#注册模块) for entry signatures and return values.
+
+If you only need the "Open UI" entry on the manager's details page, calling `ctx->ui->set_entry` is enough. Getting the module to appear in the band's app launcher is another matter: you must call `ctx->launcher->register_app` from the module's UI task. Note the ordering requirement—`set_entry` must be called before registering a managed page. For native pages, you also need to pass a descriptor matching the firmware, typically registered inside the native app's publish callback. `register_app` returns an app ID for navigation, but registration is not finished yet: the firmware completes the registration in a subsequent UI callback.
+
+The [Launcher service](https://github.com/AstralSightStudios/Canopus/blob/main/docs/canopus-services-specification.md#213-ctx-launcher--模块自己的启动器入口) has no synchronous unregister API. Native app modules stay resident via `resident-after-activation`, and descriptors and callbacks referenced by the firmware remain valid until a reboot. In other words, registration is effectively one-way for the current boot—do not expect to cleanly revoke it at runtime.
+
+## Opening, Leaving, and Returning to Pages
+
+When returning from a subpage, the previous page may still exist; the firmware calls `on_resume` without necessarily calling `on_create` again. Therefore, `on_resume` must not assume widgets were just created, nor blindly create another refresh timer. These native page callbacks all execute on the UI task.
+
+| Callback | What the Page Should Do |
+| --- | --- |
+| `on_create` | Create widgets inside the root container passed by the firmware. If creation fails partway, clean up any already allocated resources. |
+| `on_resume` | Update the page with current data. Do not create another refresh timer if one is already running. |
+| `on_pause` | Stop page refreshes and cancel or finish any playing animations. Preserve page state needed when resuming. |
+| `on_ui_destroy` | Cancel any callbacks that might still access the page first, then release page resources and clear widget references. |
+
+Back navigation should follow the hierarchy: dismiss overlays first, pop to the previous subpage if present, and hand off to the system once at the root page. Title-bar buttons and system gestures may trigger different callbacks, so test both entry points rather than just one. If a page closes only after an exit animation finishes, make sure to cancel that completion callback if the page is destroyed early—otherwise it might end up closing the next page.
+
+[Managed pages](https://github.com/AstralSightStudios/Canopus/blob/main/docs/canopus-services-specification.md#212-ctx-ui--语义-ui-树事件与模块页面) use a different set of callbacks. Submit the UI tree before `on_open` returns, and do not use the page handle after `on_close` returns. One more gotcha: `on_close` is not invoked automatically when a module unloads, so any resources still held by the module must be freed during module stop.
+
+## Tasks That Continue While the Screen Is Off
+
+When the screen turns off, regular UI timers may stop firing. Do not implement a countdown by subtracting one second per callback—this drifts easily after screen-off or frame drops. Instead, calculate the deadline using a monotonic clock when starting, and recompute the remaining time against the current clock when the screen wakes. When the user pauses, record the remaining duration; when resuming, compute a new deadline. Page refreshes can stop along with the page, while expiration handling should live in its own timer.
+
+If you need alerts while the screen is off, check that the `time` service group is at least version 2, and verify that `timer_set_background` succeeds. Background callbacks may update timer state or send notifications, but must never touch LVGL widgets while the screen is off. Firmware that supports background timers may still let the CPU sleep; hold a wake lock only when continuous execution is required, and release it as soon as the task finishes instead of holding it indefinitely. If the target firmware does not support background timers, you can only handle expiration retroactively once the screen turns back on, with no guarantee of exact timing while asleep. See [Clock and Timer Services](https://github.com/AstralSightStudios/Canopus/blob/main/docs/canopus-services-specification.md).
+
+## Stopping and Restarting Modules
+
+`deactivate` should stop background tasks and unsubscribe from events, and `stop` should release any remaining handles and memory held by the module. Persist user settings as soon as the user confirms a change rather than waiting until exit, since cleanup callbacks may never run before power loss. Monotonic clock deadlines are also valid only for the current boot; to restore state across reboots, persist additional state and verify that the target provides a real-time clock.
+
+On a real device, enter and exit pages repeatedly to verify that old callbacks do not linger and duplicate refresh timers are not created. Also test both screen-off expiration and module deactivation followed by a restart: the former verifies task continuity, while the latter verifies that nothing fires after the module is deactivated.

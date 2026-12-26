@@ -1,0 +1,325 @@
+---
+title: Command Reference
+description: Complete quick-reference manual for all AstroBox CLI commands and options
+---
+
+Extracted from the [AstroBox CLI repository](https://github.com/AstralSightStudios/AstroBoxCli), this document summarizes all available commands, options, and arguments for quick lookup.
+
+## Installation & Execution
+
+```bash
+# Global install
+npm install -g astrobox-cli
+
+# Run via npx (no installation required)
+npx astrobox-cli <command>
+```
+
+**Prerequisites**: Node.js >= 20
+
+## Global Options
+
+| Option | Description |
+|------|------|
+| `-v, --version` | Display the current version |
+| `-h, --help` | Display command help |
+
+---
+
+## Command Overview
+
+```
+astrobox-cli [options] [command]
+
+Commands:
+  open [options]     Launch AstroBox via the astrobox:// URI scheme
+  status             Query AstroBox connection status
+  install <path>     Install a local resource file (shortcut for queue install)
+  queue              Manage the installation queue
+  device             Manage AstroBox devices
+  provider           Manage AstroBox providers
+  help [command]     Display help for a specific command
+```
+
+---
+
+## open — Launch AstroBox
+
+Launch the AstroBox desktop app via an `astrobox://` URI scheme URL.
+
+```bash
+# Default launch
+astrobox-cli open
+
+# Launch to a specific page
+astrobox-cli open --url astrobox://workspace
+```
+
+| Option | Description |
+|------|------|
+| `--url <url>` | Custom launch URL |
+
+---
+
+## status — Check Status
+
+Check whether AstroBox is running and list connected devices.
+
+```bash
+astrobox-cli status
+```
+
+**Sample output**:
+
+```
+AstroBox: connected
+Devices: 2
+- Xiaomi Smart Band 9 Pro C692 (3C:AF:B7:ED:C6:92) [connected]
+```
+
+---
+
+## install — Install Local Resource
+
+Send a local file to AstroBox for installation. This is a shortcut for `queue install`.
+
+```bash
+# Add to queue asynchronously
+astrobox-cli install ./app.rpk
+
+# Wait synchronously and display progress
+astrobox-cli install ./app.rpk --wait
+```
+
+| Option | Description |
+|------|------|
+| `--wait` | Poll queue status and display live progress until completion |
+
+---
+
+## queue — Queue Management
+
+Manage the AstroBox resource installation queue.
+
+### queue status
+
+View the current queue status and task list.
+
+```bash
+astrobox-cli queue status
+```
+
+**Sample output**:
+
+```
+Install: running (45%)
+
+Name                 | Type         | Progress   | Status     | Description
+---------------------+--------------+------------+------------+---------------------
+Cool Watchface       | watchface    | 45%        | running    | Installing...
+```
+
+### queue install
+
+Add a file to the installation queue.
+
+```bash
+astrobox-cli queue install ./app.rpk
+astrobox-cli queue install ./app.rpk --wait
+```
+
+### queue start / queue stop
+
+Manually start or stop the queue processor.
+
+```bash
+astrobox-cli queue start
+astrobox-cli queue stop
+```
+
+### queue remove
+
+Remove a specific task from a queue.
+
+```bash
+# Remove from the install queue
+astrobox-cli queue remove /path/to/app.rpk
+
+# Remove from the download queue
+astrobox-cli queue remove /path/to/app.rpk --queue download
+```
+
+| Option | Description |
+|------|------|
+| `--queue <type>` | Queue type: `install` (default) or `download` |
+
+---
+
+## device — Device Management
+
+### device list
+
+List all saved devices.
+
+```bash
+astrobox-cli device list
+```
+
+### device show
+
+View full details for a specific device (including `AuthKey`).
+
+```bash
+astrobox-cli device show <addr>
+```
+
+### device connect
+
+Connect a new device.
+
+```bash
+astrobox-cli device connect \
+  --name "Xiaomi Smart Band 9 Pro C692" \
+  --addr "3C:AF:B7:ED:C6:92" \
+  --authkey "your-authkey"
+```
+
+| Parameter | Required | Default | Description |
+|------|------|--------|------|
+| `--name` | Yes | — | Device display name |
+| `--addr` | Yes | — | Device MAC address |
+| `--authkey` | Yes | — | Authentication key |
+| `--sarVersion` | No | `2` | SAR protocol version |
+| `--txWinOverrunAllowance` | No | — | TX window overrun allowance |
+| `--connectType` | No | `SPP` | Connection type: `SPP` or `BLE` |
+
+> A successful return only means AstroBox has accepted the connection request; the user must still **confirm on the physical device** to complete Bluetooth pairing.
+
+---
+
+## provider — Provider Management
+
+### provider list
+
+List all registered providers.
+
+```bash
+astrobox-cli provider list
+```
+
+### provider state
+
+Check the current state of a provider.
+
+```bash
+astrobox-cli provider state OfficialV2
+```
+
+Possible states: `Ready` / `Updating` / `Failed(<reason>)`
+
+### provider categories
+
+Fetch the list of categories supported by a provider.
+
+```bash
+astrobox-cli provider categories OfficialV2
+```
+
+### provider refresh
+
+Refresh the provider cache.
+
+```bash
+astrobox-cli provider refresh OfficialV2
+
+# Pass custom configuration
+astrobox-cli provider refresh OfficialV2 --cfg "config-string"
+```
+
+### provider total
+
+Get the total number of resource entries in a provider.
+
+```bash
+astrobox-cli provider total OfficialV2
+```
+
+### provider page
+
+Browse resources with pagination.
+
+```bash
+# Basic browsing
+astrobox-cli provider page OfficialV2
+
+# Paginated browsing with filters
+astrobox-cli provider page OfficialV2 \
+  --page 2 \
+  --limit 10 \
+  --category watchface \
+  --sort time
+
+# Keyword search
+astrobox-cli provider page OfficialV2 --keyword "miku" --limit 20
+```
+
+| Option | Default | Description |
+|------|--------|------|
+| `--page` | `1` | Page number (**1-based** for ease of use) |
+| `--limit` | `20` | Items per page |
+| `--keyword` | — | Search keyword |
+| `--category` | — | Comma-separated category filter |
+| `--sort` | `time` | Sort order: `time` / `name` / `random` |
+
+> The AstroBox local API uses 0-based `page`, while the CLI `--page` option is 1-based.
+
+### provider item
+
+View detailed information for a single resource.
+
+```bash
+astrobox-cli provider item OfficialV2 <id>
+```
+
+### provider download
+
+Resolve and retrieve the download link for a resource.
+
+```bash
+astrobox-cli provider download OfficialV2 \
+  --id <id> \
+  --device xmb9p \
+  --downloadKey xmb9p
+```
+
+| Option | Required | Description |
+|------|------|------|
+| `--id` | Yes | Resource ID |
+| `--device` | No* | Device key (required by some providers such as `OfficialV2`) |
+| `--downloadKey` | No | Download entry key (equivalent to `--device`) |
+| `--trial` | No | Request a trial/preview download |
+
+---
+
+## Development Commands
+
+To modify the CLI source code or contribute to development:
+
+```bash
+git clone https://github.com/AstralSightStudios/AstroBoxCli.git
+cd AstroBoxCli
+pnpm install
+```
+
+| Command | Description |
+|------|------|
+| `pnpm dev` | Development watch mode |
+| `pnpm typecheck` | Type checking |
+| `pnpm build` | Build production bundle |
+| `pnpm cli <command>` | Run the CLI locally |
+
+---
+
+## License
+
+MIT

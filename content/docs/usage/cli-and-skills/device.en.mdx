@@ -1,0 +1,112 @@
+---
+title: Device Management
+description: Connect, inspect, and manage AstroBox devices via the CLI
+---
+
+AstroBox CLI provides full device lifecycle management, including listing saved devices, inspecting device details, and connecting new devices.
+
+## List Saved Devices
+
+List all saved devices and their connection status:
+
+```bash tab="Run via npx"
+npx astrobox-cli device list
+```
+
+```bash tab="Global Install"
+astrobox-cli device list
+```
+
+Sample output:
+
+```
+Devices: 2
+- Xiaomi Smart Band 9 Pro C692 (3C:AF:B7:ED:C6:92) [connected]
+- Galaxy S23 (A1:B2:C3:D4:E5:F6) [disconnected]
+```
+
+Each device line follows this format:
+
+```
+- <device name> (<MAC address>) [<connected|disconnected>]
+```
+
+## Inspect Device Details
+
+Inspect full details for a device by its MAC address:
+
+```bash tab="Run via npx"
+npx astrobox-cli device show 3C:AF:B7:ED:C6:92
+```
+
+```bash tab="Global Install"
+astrobox-cli device show 3C:AF:B7:ED:C6:92
+```
+
+Sample output:
+
+```
+Name:     Xiaomi Smart Band 9 Pro C692
+Address:  3C:AF:B7:ED:C6:92
+AuthKey:  abcdef123456...
+Status:   connected
+SAR Ver:  2
+TX Win:   6
+Type:     SPP
+```
+
+Field descriptions:
+
+| Field | Description |
+|------|------|
+| `Name` | Device display name |
+| `Address` | Device MAC address |
+| `AuthKey` | Authentication key used to reconnect a saved device |
+| `Status` | Current connection status |
+| `SAR Ver` | SAR protocol version |
+| `TX Win` | TX window overrun allowance |
+| `Type` | Connection type (`SPP` or `BLE`) |
+
+> **Tip**: If a previously saved device is disconnected, you can retrieve its `AuthKey` with `device show` and reconnect using that key without asking the user for it again.
+
+## Connect a New Device
+
+```bash tab="Run via npx"
+npx astrobox-cli device connect \
+  --name "Xiaomi Smart Band 9 Pro C692" \
+  --addr "3C:AF:B7:ED:C6:92" \
+  --authkey "your-authkey"
+```
+
+```bash tab="Global Install"
+astrobox-cli device connect \
+  --name "Xiaomi Smart Band 9 Pro C692" \
+  --addr "3C:AF:B7:ED:C6:92" \
+  --authkey "your-authkey"
+```
+
+### Required Parameters
+
+| Parameter | Description |
+|------|------|
+| `--name` | Device display name |
+| `--addr` | Device MAC address |
+| `--authkey` | Authentication key (visible in the device settings) |
+
+### Optional Parameters
+
+| Parameter | Default | Description |
+|------|--------|------|
+| `--sarVersion` | `2` | SAR protocol version |
+| `--txWinOverrunAllowance` | — | TX window overrun allowance |
+| `--connectType` | `SPP` | Connection type: `SPP` or `BLE` |
+
+### Important Note
+
+A successful response message (such as `Connected to ...`) only indicates that **AstroBox has accepted the connection request**. The user must still **tap confirm on the physical device** within a few seconds to complete Bluetooth pairing.
+
+If the connection fails, possible causes include:
+
+- Incorrect name, address, or AuthKey
+- AstroBox is currently connecting another device
+- The device is not in pairing mode

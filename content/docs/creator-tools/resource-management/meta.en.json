@@ -1,0 +1,10 @@
+{
+  "title": "Resource Management",
+  "pages": [
+    "index",
+    "free-resources",
+    "paid-resources",
+    "external-authorization",
+    "plugin-upload"
+  ]
+}

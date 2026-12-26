@@ -1,0 +1,94 @@
+---
+title: Error Reference
+description: Summary of error messages and troubleshooting tips across AstroBox modules
+---
+
+import {
+  LinkSimpleHorizontalIcon,
+  HardDriveIcon,
+  DownloadIcon,
+  IdentificationCardIcon,
+  MusicNotesIcon,
+  WatchIcon,
+  PuzzlePieceIcon,
+  WrenchIcon,
+  CpuIcon,
+  UsersIcon,
+} from "@phosphor-icons/react/dist/ssr";
+
+# Error Reference
+
+This section categorizes the error messages AstroBox may show to users across its feature modules, covering Toast notifications, inline queue errors, Rust backend errors, WASM / logic-layer exceptions, and common troubleshooting tips. Click a card below to view detailed error references for that category.
+
+<Cards>
+  <Card
+    icon={<LinkSimpleHorizontalIcon className="text-orange-400" weight="duotone" />}
+    title="Device Connection Errors"
+    href="./errors/connection-errors"
+  >
+    Errors related to Bluetooth scanning, device connection, SPP communication, and more
+  </Card>
+  <Card
+    icon={<HardDriveIcon className="text-emerald-400" weight="duotone" />}
+    title="Resource Download Errors"
+    href="./errors/download-errors"
+  >
+    Errors from official sources, third-party sources, encrypted resource downloads, and more
+  </Card>
+  <Card
+    icon={<DownloadIcon className="text-blue-400" weight="duotone" />}
+    title="Resource Installation Errors"
+    href="./errors/install-errors"
+  >
+    Errors during resource installation, queue pushing, plugin installation, and more
+  </Card>
+  <Card
+    icon={<IdentificationCardIcon className="text-purple-400" weight="duotone" />}
+    title="Account System Errors"
+    href="./errors/account-errors"
+  >
+    Errors for Xiaomi/vivo account login and AstroBox account management
+  </Card>
+  <Card
+    icon={<MusicNotesIcon className="text-pink-400" weight="duotone" />}
+    title="Music Management Errors"
+    href="./errors/music-errors"
+  >
+    Errors during music import, songlist creation/editing/deletion, and more
+  </Card>
+  <Card
+    icon={<WatchIcon className="text-sky-400" weight="duotone" />}
+    title="Watchface Editor Errors"
+    href="./errors/watchface-errors"
+  >
+    Errors in watchface editing, custom text, font selection, applying, and more
+  </Card>
+  <Card
+    icon={<PuzzlePieceIcon className="text-amber-400" weight="duotone" />}
+    title="Plugin System Errors"
+    href="./errors/plugin-errors"
+  >
+    Errors during plugin installation, enabling, disabling, uninstallation, and more
+  </Card>
+  <Card
+    icon={<WrenchIcon className="text-stone-400" weight="duotone" />}
+    title="Settings and Tools Errors"
+    href="./errors/settings-errors"
+  >
+    Errors in settings pages, advanced tools, file picker, cache clearing, and more
+  </Card>
+  <Card
+    icon={<CpuIcon className="text-rose-400" weight="duotone" />}
+    title="System and Framework Errors"
+    href="./errors/system-errors"
+  >
+    Errors from the system framework, hot updates, version checks, frontend-backend IPC, and more
+  </Card>
+  <Card
+    icon={<UsersIcon className="text-indigo-400" weight="duotone" />}
+    title="Community and Social Errors"
+    href="./errors/social-errors"
+  >
+    Errors for resource comments, ratings, reports, inbox, profiles, and more
+  </Card>
+</Cards>

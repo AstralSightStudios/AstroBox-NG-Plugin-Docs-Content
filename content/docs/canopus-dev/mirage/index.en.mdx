@@ -1,0 +1,46 @@
+---
+title: Testing Modules in Mirage
+description: Import firmware, boot virtual devices, and install Canopus modules
+---
+
+Mirage boots wearable device firmware via `qemu-miwear`, and its **Apps** panel can install `.canopus` packages directly. The button labels below refer to the macOS version; equivalent locations on Windows may be named differently—check the [Windows build instructions](https://github.com/AstralSightStudios/Mirage#windows) first.
+
+## Building Mirage
+
+The current GUI targets macOS 26. Building it yourself requires Xcode with the macOS 26 SDK, Rust, and Homebrew; version mismatches are the most common hurdle at step one. [Xcode project config](https://github.com/AstralSightStudios/Mirage/blob/main/project.yml)
+
+Directory layout matters: `Mirage` and `AstroBox-NG` must sit under the same parent directory. `AstroBoxBridge` reads `core`, `bluetooth`, and `pb` from `AstroBox-NG/src-tauri/modules/`, and the build will fail if the paths don't match. [Cargo.toml](https://github.com/AstralSightStudios/Mirage/blob/main/AstroBoxBridge/Cargo.toml)
+
+```bash
+git clone https://github.com/AstralSightStudios/Mirage.git
+cd Mirage
+git submodule update --init --recursive
+brew install xcodegen glib pixman meson ninja pkgconf
+make qemu
+xcodegen generate
+xcodebuild -project Mirage.xcodeproj -scheme Mirage -configuration Debug \
+  -derivedDataPath .build-xcode build
+open .build-xcode/Build/Products/Debug/Mirage.app
+```
+
+Xcode also builds Companion Core and bundles QEMU inside `Mirage.app`. If you prefer not to go through Xcode every time, you can [build miragectl standalone](/en/docs/canopus-dev/mirage/cli) to boot devices and take screenshots from the command line.
+
+## Creating a Virtual Device
+
+1. Click **New Device → Import Package…** and select an official full OTA package (`.zip`, `.bin`, or an extracted directory). If you don't have one on hand, you can download one from **Firmware Archives…**.
+2. Choose a firmware matching your module's target. For example, `xiaomi-band-10-pro-3.101.043` corresponds to `3.101.043` on Xiaomi Smart Band 10 Pro.
+3. Check **Bound to a phone** and **Bluetooth bridge for companion apps**, then click **Create**. Select the new device and click **Boot**.
+
+If the UI shows **No profile**, Mirage cannot find a device profile matching that firmware. Double-check the OTA package's device model and region before suspecting your module. Profiles only control booting the virtual device; Canopus compatibility uses a separate check by target. [Canopus targets](/en/docs/canopus-dev/module-project)
+
+## Installing a Canopus Module
+
+Before installing a module, the virtual device must already have a running Canopus manager that supports the target firmware. Without it, clicking the install button will do nothing.
+
+1. Open **Inspector → Apps → Connect**. If the device prompts with a pairing request, confirm it on the virtual screen.
+2. Under **Install**, click **Choose…** and select your `.canopus` file. You can also drag and drop the package onto **Apps**.
+3. Enable the module in the Canopus manager, then restart and activate the manager. With the `rust-ui` template, you can test the counter, switch, and back navigation under "Open UI" in the module details.
+
+If **Connect** is grayed out, check in order whether the device is booted, bound, and has the Bluetooth bridge enabled. For installation errors, check **Companion Log**, which is usually more informative than UI prompts. When reinstalling over an existing module, remember to increment `version_code` or the installation may fail. [Apps panel source](https://github.com/AstralSightStudios/Mirage/blob/main/App/Views/Inspector/AppsTab.swift)
+
+One more note: behaviors such as screen-off execution, vibration, and Bluetooth peripherals cannot be accurately reproduced in the simulator, so be sure to run through them on a [real device](/en/docs/canopus-dev/release#真机测试).

@@ -1,0 +1,5 @@
+{
+  "title": "Core Architecture",
+  "icon": "Cpu",
+  "pages": ["arch", "runtime"]
+}

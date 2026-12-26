@@ -1,0 +1,180 @@
+---
+title: "Stepped Slider"
+description: "Adjust discrete levels on a 1–10 segment track by tapping or dragging."
+---
+
+The Stepped Slider lays out a finite number of levels along a segmented track with dividers: the buttons on either end increment or decrement by one step, and the track itself can also be tapped or dragged directly. It works well for settings with clear discrete levels that do not require exact numeric values, such as brightness, font size, or volume.
+
+```rust title="Rust"
+use aeris_ui::device::stepped_slider::SteppedSlider;
+```
+
+<AerisPreview component="stepped-slider" title="Stepped Slider Preview">
+
+```rust title="Basic Usage"
+use aeris_ui::device::{lv, page, stepped_slider::{self, SteppedSlider}};
+
+let x = (page::WIDTH - stepped_slider::WIDTH) / 2;
+let slider = unsafe { SteppedSlider::create(root, x, 8, 3, 2, on_input) };
+
+extern "C" fn on_input(event: lv::Obj) {
+    app.slider.handle_event(event);
+}
+```
+
+</AerisPreview>
+
+The signature is `create(parent, x, y, steps, initial, on_input)`. The component is 328 px wide and 98 px tall, and is typically centered horizontally; `steps` ranges from 1 to 10, giving a level range of `0..=steps`. REDMI Watch 6 uses a 120 px row height and 36 px corner radius, so call `SteppedSlider::height()` before laying out items to get the row height for the current device.
+
+## Design Variants and Rust API
+
+In Figma, `Slider` uses `Steps` and `Value` to express the total number of steps and the current level. In Rust, `SteppedSlider::create` takes `steps: u8` and an initial level, and `set_level` updates the current value. It supports 1–10 steps with levels from `0` to `steps`, matching the valid combinations in the design spec.
+
+```rust title="Rust Component Example"
+use aeris_ui::device::{lv::Obj, stepped_slider::SteppedSlider};
+
+pub unsafe fn mount(root: Obj, on_input: extern "C" fn(Obj)) -> Option<SteppedSlider> {
+    unsafe { SteppedSlider::create(root, 4, 44, 5, 2, on_input) }
+}
+```
+
+## Component Anatomy
+
+| Part | Description |
+| --- | --- |
+| Left / right buttons | 70 px wide each, 40 px icon; tap to decrement or increment by one step. |
+| Track | 160 × 10 px, positioned between the two buttons. |
+| Dividers | A 2 px line at each step boundary using the page background color. |
+| Fill | Extends from level 0 to the current level using the accent color. |
+
+Level 0 is an empty track, not the "first segment"; a track with `steps` segments corresponds to `0..=steps`, for a total of `steps + 1` levels.
+
+## Examples
+
+### Centered on Mobile Screens
+
+```rust title="Centered Layout"
+use aeris_ui::device::{page, stepped_slider::{self, SteppedSlider}};
+
+let x = (page::WIDTH - stepped_slider::WIDTH) / 2;
+let slider = unsafe { SteppedSlider::create(root, x, 8, 5, 3, on_input) };
+```
+
+### Step-by-Step Adjustment
+
+```rust title="Increment / Decrement Buttons"
+extern "C" fn on_input(event: lv::Obj) {
+    if let Some(level) = app.slider.handle_event(event) {
+        app.brightness = level;
+    }
+}
+```
+
+`handle_event` returns `Some(level)` when the level changes, and `None` otherwise. Both the increment/decrement buttons and track taps share the same callback.
+
+### Syncing External State
+
+```rust title="Write Back Level"
+app.slider.set_level(6);
+```
+
+`set_level` clamps the value to `0..=steps`, snaps immediately to position, and returns the new level; it returns `None` if the value did not change.
+
+### Reading the Current Level
+
+```rust title="Read Level"
+let level = app.slider.level();
+```
+
+`level()` is read-only and does not trigger a redraw or animation.
+
+### Advancing Animation
+
+```rust title="Per-Frame Update"
+use aeris_ui::device::anim;
+
+if app.slider.draw(anim::now_ms()) {
+    wake_next_frame();
+}
+```
+
+The fill transition lasts 180 ms. Tapping the track snaps immediately, while tapping either end button plays the fill animation.
+
+## States & Interaction
+
+| State | Behavior |
+| --- | --- |
+| Level 0 | Empty track; minus button is dimmed. |
+| Intermediate level | Filled up to the corresponding divider. |
+| Maximum level | Full track; plus button is dimmed. |
+| Dragging the track | Converts touch position directly into the corresponding level in real time. |
+
+Buttons do not disappear at the boundaries—they only lower their opacity. The component still accepts out-of-bounds taps, though the resulting level does not change.
+
+## API Reference
+
+### `SteppedSlider::create`
+
+```rust
+pub unsafe fn create(
+    parent: Obj,
+    x: i32,
+    y: i32,
+    steps: u8,
+    initial: u8,
+    on_input: LvxEventCallback,
+) -> Option<Self>
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `parent` | `Obj` | Parent object to mount the slider onto. |
+| `x, y` | `i32` | Top-left position. |
+| `steps` | `u8` | Number of track segments, 1–10. |
+| `initial` | `u8` | Initial level; clamped to `steps` if above the maximum. |
+| `on_input` | `LvxEventCallback` | Input callback; event user data distinguishes minus, plus, and track. |
+
+Returns `None` if `steps` is out of range or `parent` is invalid.
+
+### Methods
+
+| Method | Return Value | Description |
+| --- | --- | --- |
+| `handle_event(event)` | `Option<u8>` | Forwards an input event and returns the new value if the level changed. |
+| `level()` | `u8` | Reads the current level. |
+| `set_level(level)` | `Option<u8>` | Immediately sets the level, clamped to `0..=steps`. |
+| `draw(now)` | `bool` | Advances the fill animation and returns whether another frame is needed. |
+| `finish()` | — | Completes the fill animation immediately. |
+
+### Dimensions & Constants
+
+| Item | Value | Description |
+| --- | --- | --- |
+| Component width | 328 px | Matches standard card width. |
+| Component height | 98 px | Standard card height; 120 px on REDMI Watch 6—use `SteppedSlider::height()` as the source of truth. |
+| Max steps | 10 | `MAX_STEPS`. |
+| Track | 160 × 10 px | 5 px corner radius. |
+| Buttons | 70 px wide | 40 px icon. |
+
+## Theme & Styling
+
+- The fill uses `Color::Accent`, and the track uses `Color::SecondaryText` at 35% opacity.
+- Dividers use `Color::Background`, forming subtle dark lines against dark surfaces.
+- The slider background uses the standard card asset and updates with the theme.
+- Button icons use dedicated assets and only change opacity at the boundaries.
+
+## Interaction & Adaptation
+
+- Create on the UI thread; the parent object is responsible for destruction.
+- Supports only 1–10 segments; for wider value ranges, use [Numeric Wheel](./numeric-wheel.mdx).
+- Events must be routed on the UI thread to the same instance, as the component relies on event user data to distinguish buttons from the track.
+- Tapping the track changes immediately, while tapping a button plays a 180 ms transition.
+- Width is fixed at 328 px; do not place it inside a narrower card container.
+
+## Related Components
+
+- [Numeric Wheel](./numeric-wheel.mdx): Use for wider numeric ranges.
+- [Slide Action](./confirm-slider.mdx): Use when an action requires full-gesture confirmation.
+- [Toggle Card](./switch.mdx): Use when there are only on and off states.
+
+Device-side entry point: `device::stepped_slider::SteppedSlider`

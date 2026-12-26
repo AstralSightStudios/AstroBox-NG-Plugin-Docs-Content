@@ -1,0 +1,237 @@
+---
+title: "Dialog"
+description: "Request confirmation over a blurred background while preserving the current page context."
+---
+
+Dialogs are used for blocking confirmations: the background dims and blurs, the title and message are centered, and Cancel and Confirm buttons appear at the bottom. They are suitable for actions requiring an explicit answer—such as "Reset timer" or "Delete record"—and not for simple result feedback.
+
+```rust title="Rust"
+use aeris_ui::{
+    capsule::CapsuleKind,
+    device::{dialog, lv, page},
+};
+```
+
+<AerisPreview component="dialog" title="Dialog Preview">
+
+```rust title="Adaptive confirmation dialog"
+use aeris_ui::device::{dialog, display_profile, lv::Obj};
+
+static mut DIALOG: Option<dialog::Layers> = None;
+
+let viewport = display_profile().viewport;
+let layers = unsafe {
+    dialog::confirmation(
+        root, viewport, "Save changes?",
+        "Do you want to save your changes before leaving?",
+        dialog::Action { label: "Continue", callback: on_confirm },
+        Some("Cancel"),
+    )
+};
+if let Some(layers) = layers {
+    unsafe { DIALOG = Some(layers) };
+    dialog::open(root, layers);
+}
+
+extern "C" fn on_confirm(_: Obj) {
+    if let Some(layers) = unsafe { DIALOG } {
+        dialog::close(layers);
+    }
+}
+```
+
+</AerisPreview>
+
+`dialog::confirmation` lays out the title, body text, and buttons according to the device viewport. Pass `None` for the cancel label to show a single-button version. DevBox generates a background blur matched to the canvas size, while native builds on Xiaomi Smart Band 11 use a semi-transparent scrim.
+
+REDMI Watch 6 uses full-width buttons with 24 px side margins, 27 px text on the primary button, 28 px text on the secondary button, and an extra 24 px gap between the body area and the buttons. The title and body start at 28 px from the top, and short messages are vertically centered within the available height. Xiaomi Smart Band 11 uses a circular confirm button at the bottom and shows a circular back button at the top when cancelable.
+
+## Legacy Dialog Compatibility
+
+```rust title="Basic usage"
+use aeris_ui::{capsule::CapsuleKind, device::{dialog, lv, page}};
+
+// Create the dialog content first and keep a handle to it.
+let confirm = unsafe {
+    dialog::confirm(
+        root,
+        "Reset timer?\0",
+        &["The current time will be cleared.\0"],
+        "Reset\0",
+        "Cancel\0",
+        reset,
+    )
+};
+
+// The trigger button passes the page root object to dialog::show.
+if !confirm.is_null() {
+    unsafe {
+        page::button_with_data(
+            root, 199, "Open dialog\0",
+            CapsuleKind::LargePrimary, dialog::show, root as usize,
+        );
+    }
+}
+
+extern "C" fn reset(event: lv::Obj) {
+    dialog::dismiss(event);
+}
+```
+
+`confirm` attaches the dialog to the current page's `LIMIT` and returns the surface object. `dialog::show` extracts the root object from the event data and brings this surface to the foreground.
+
+## Design Variants & Rust API
+
+Figma's `Dialog` corresponds to `device::dialog::confirm`, where the caller supplies the title, message, cancel, and continue labels. The design spec uses a 336 × 480 px confirmation dialog. Use `dialog::layers` when you need to arrange custom content.
+
+```rust title="Rust component example"
+use aeris_ui::device::{dialog, lv::Obj};
+
+pub unsafe fn confirm_save(root: Obj, on_confirm: extern "C" fn(Obj)) -> Obj {
+    unsafe { dialog::confirm(root, "Save changes?", &["Your settings will be updated."],
+        "Continue", "Cancel", on_confirm) }
+}
+```
+
+## Component Structure
+
+| Part | Description |
+| --- | --- |
+| Background layer | Blurred page snapshot with a 40 px rounded mask. |
+| Clock | Top-right corner, showing the device time. |
+| Title | 26 px, accent color, positioned around 88 px from the top. |
+| Message | 26 px primary text color, starting at 126 px with 34 px line height. |
+| Button group | Two 330 × 82 px capsule buttons, 3 px from the bottom edge, 6 px apart. |
+
+The dialog spans the full page width with 26 px horizontal padding on both sides. The number of message lines is determined by the passed slice; overflow does not scroll automatically.
+
+## Examples
+
+### Multi-line Message
+
+```rust title="Two-line message"
+let confirm = unsafe {
+    dialog::confirm(
+        root,
+        "Delete timer?\0",
+        &[
+            "The timer and its history will be removed.\0",
+            "This cannot be undone.\0",
+        ],
+        "Delete\0",
+        "Cancel\0",
+        on_delete,
+    )
+};
+```
+
+### Dismiss After Confirm
+
+The confirm button does not close the dialog automatically. Call `dismiss` after finishing your logic in the callback:
+
+```rust title="Confirm callback"
+extern "C" fn on_delete(event: lv::Obj) {
+    app.delete_selected();
+    dialog::dismiss(event);
+}
+```
+
+The cancel button calls `dismiss` automatically and needs no extra handling.
+
+### Custom Content
+
+```rust title="Using layers"
+use aeris_ui::device::{dialog, page};
+
+let layers = unsafe { dialog::layers(root, page::WIDTH, page::HEIGHT) };
+if let Some(layers) = layers {
+    // Add your own title, list, or buttons onto layers.content.
+    dialog::open_fade(root, layers);
+}
+```
+
+`open` animates with scale and fade-in, while `open_fade` only fades in. Custom content must bind its own close callbacks.
+
+### Cleanup on Pause
+
+```rust title="Hide immediately"
+dialog::hide_confirm();
+```
+
+Call `hide_confirm` before pausing or destroying the page so timers do not keep accessing deleted objects. Call `dialog::stop()` when ending the dialog lifecycle completely.
+
+## States & Motion
+
+| Phase | Duration | Description |
+| --- | --- | --- |
+| Background enter | 220 ms | Snapshot scrim fades in. |
+| Content enter | 24 ms delay, 240 ms duration | Content fades in and translates upward by 18 px. |
+| Exit | Content 180 ms; background 24 ms delay, 196 ms duration | Reverse fade-out. |
+| Opening | — | New dialog requests are rejected. |
+
+Only one dialog is allowed at a time. When opened, the dialog is brought to the foreground so underlying buttons cannot steal touches.
+
+## API Reference
+
+### `dialog::confirm`
+
+```rust
+pub unsafe fn confirm(
+    parent: Obj,
+    title: &str,
+    message: &[&str],
+    action: &str,
+    cancel_text: &str,
+    on_confirm: LvxEventCallback,
+) -> Obj
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `parent` | `Obj` | Page root object to mount the dialog onto. |
+| `title` | `&str` | NUL-terminated title. |
+| `message` | `&[&str]` | NUL-terminated message lines, one entry per line. |
+| `action` | `&str` | Primary button label. |
+| `cancel_text` | `&str` | Cancel button label. |
+| `on_confirm` | `LvxEventCallback` | Confirm callback; the cancel button closes automatically. |
+
+Returns the dialog surface object, or a null pointer if creation fails.
+
+### Opening & Closing
+
+| Function | Description |
+| --- | --- |
+| `show(event)` | Reads the root object from event data and opens the current dialog. |
+| `open(root, layers)` | Opens custom layers with scale and fade-in. |
+| `open_fade(root, layers)` | Opens with fade-in only. |
+| `dismiss(event)` | Plays the exit transition and closes the current dialog. |
+| `dismiss_active(layers)` | Closes the specified layers; returns `true` on success. |
+| `hide(layers)` | Immediately hides the specified layers. |
+| `hide_confirm()` | Immediately hides the current confirmation dialog. |
+| `cancel(layers)` | Cancels and resets layer state. |
+| `is_active(layers)` | Returns whether the given layers represent the active dialog. |
+| `confirming()` | Returns whether a confirmation dialog is currently open. |
+| `stop()` | Releases the current dialog; call before destroying the root object. |
+
+## Theme & Styling
+
+- Title uses `Color::Accent`; message uses `Color::PrimaryText`.
+- Cancel button uses `Color::SecondaryText`; primary button uses the theme's primary foreground color.
+- Background blur comes from a page snapshot—approximated in software on the browser and rendered via GPU effects on firmware.
+- Background dimming and blur depend on snapshot processing and do not change with theme colors.
+
+## Interaction & Adaptation
+
+- Call on the UI thread; only one dialog may be open at a time.
+- The trigger button must pass the page root object as event user data to `dialog::show`.
+- The confirm callback does not dismiss automatically; call `dismiss` after handling your logic.
+- Call `dialog::stop()` or `hide_confirm()` before destroying the page root object.
+- Keep messages short; place long text on a detail page instead.
+
+## Related Components
+
+- [Confirmation Overlay](./confirmation-overlay.mdx): Result feedback after an operation completes.
+- [Button](./capsule-button.mdx): Styling of the bottom action buttons.
+- [Card Menu](./menu.mdx): Local menu when you do not need to block the page.
+
+Device entry point: `device::dialog::{confirm, show, dismiss}`

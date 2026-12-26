@@ -1,0 +1,169 @@
+---
+title: "Single-choice Card"
+description: "Display a circular selection indicator on the right side of a card for mutually exclusive options."
+---
+
+A single-choice card places a circular selection indicator on the right side of the card while keeping the same text region as [Toggle Card](./switch.mdx). It only represents whether "this item is selected" and does not enforce mutual exclusion across a group; manage option groups with [Choice List](./choice-list.mdx).
+
+```rust title="Rust"
+use aeris_ui::device::{cards::Choice, lv};
+```
+
+<AerisPreview component="radio" title="Single-choice Card Preview">
+
+```rust title="Basic Usage"
+use aeris_ui::device::{cards::Choice, lv};
+
+let card = unsafe { lv::card(root, 4, 108) };
+let mut radio = unsafe { Choice::radio(card, "Reminder", "Tap to select", false) };
+lv::bind(card, on_select, 0);
+
+// Update the indicator after the app confirms the selection.
+radio.set_selected(true);
+```
+
+</AerisPreview>
+
+The initial value only determines the first rendered frame. Tapping does not automatically change the indicator; the application should update its state in the callback and then call `set_selected` or `animate_to`.
+
+## Design Variants & Rust API
+
+Figma's `Single-choice List Cards` maps to `Choice::single_choice(card, title, subtitle, selected, options)`. The initial `selected: bool` is passed explicitly by the application, and mutual exclusion is managed by the application or [Choice List](./choice-list.mdx). Figma's `Subtitle` corresponds to `CardOptions::show_subtitle: bool` (default `true`). `dimmed: bool` defaults to `false`, giving a dimmed appearance while keeping clicks enabled.
+The legacy `Choice::radio` is deprecated.
+
+```rust title="Rust Component Example"
+use aeris_ui::device::{cards::{CardOptions, Choice}, lv::{self, Obj}};
+
+pub unsafe fn mount(root: Obj) -> Choice {
+    let card = unsafe { lv::card(root, 4, 8) };
+    unsafe { Choice::single_choice(card, "Standard", "Recommended settings", true, CardOptions {
+        dimmed: true,
+        ..CardOptions::default()
+    }) }
+}
+```
+
+Xiaomi Smart Band 11 places the circular selection indicator above the text. For a single row, compute the height with `cards::choice_height`, then pass the same width to `Choice::single_choice_in`. To lay out a full group of options automatically, use `ChoiceList::new_with_options`.
+
+REDMI Watch 6 places the circular indicator on the right and measures row height with `cards::choice_height`; wrapping text expands the card height with a 120 px minimum.
+
+## Anatomy (Xiaomi Smart Band 10 Pro)
+
+| Part | Description |
+| --- | --- |
+| Card surface | 328 × 98 px rounded card handling clicks and press feedback. |
+| Title | 25 px medium weight, primary text color. |
+| Subtitle | 25 px regular weight, secondary text color, positioned 1 px below the title. |
+| Outer circle | 40 px circular indicator on the right, 18 px from the right edge. |
+| Inner dot | 22 px white dot that scales out from the center when selected. |
+
+The text column is 224 px wide, narrower than a switch card to leave room for the indicator on the right.
+
+## Examples
+
+### Controlled Selection
+
+```rust title="Application Owns State"
+fn select_reminder() {
+    app.reminder = true;
+    app.radio.animate_to(true);
+}
+```
+
+It is recommended that the application hold the selection state while the component only transitions the visual state to the target value. This prevents the list, persisted state, and UI from diverging into two sources of truth.
+
+### Immediate Sync
+
+```rust title="Without Animation"
+app.radio.set_selected(true);
+```
+
+When restoring settings or entering a page for the first time, snap directly into place without playing a transition.
+
+### Deselecting
+
+```rust title="Returning to Unselected"
+app.radio.animate_to(false);
+```
+
+The indicator allows returning to an unselected state. When a group must always have one item selected, prevent deselection in application logic or use [Choice List](./choice-list.mdx).
+
+### Mutually Exclusive Group
+
+```rust title="Multi-row Single Choice"
+use aeris_ui::device::choice_list::ChoiceList;
+
+let mut choices = unsafe {
+    ChoiceList::<3>::new(
+        root, 14, 102,
+        [("Soft", "One pulse"), ("Standard", "Two pulses"), ("Strong", "Three pulses")],
+        Some(0),
+        on_select,
+    )
+};
+choices.select(1);
+```
+
+## States & Motion
+
+| State | Behavior |
+| --- | --- |
+| Unselected | Low-opacity white circle. |
+| Selected | Blue circle fades in as the centered white dot scales up to 22 px. |
+| Transitioning | Blue circle and inner dot animate continuously over 220 ms. |
+| Repeated taps | Reverses smoothly from the current size without snapping back to the start. |
+
+The transition uses a cubic ease-out curve with duration from `card::TRANSITION_MS`.
+
+## API Reference
+
+### `Choice::radio`
+
+```rust
+pub unsafe fn radio(card: Obj, title: &str, subtitle: &str, selected: bool) -> Self
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `card` | `Obj` | Card object hosting the indicator. |
+| `title` | `&str` | Primary title. |
+| `subtitle` | `&str` | Subtitle; may be an empty string. |
+| `selected` | `bool` | Initial selection state. |
+
+### Methods
+
+| Method | Return | Description |
+| --- | --- | --- |
+| `set_selected(selected)` | — | Immediately switches the visual state. |
+| `animate_to(selected)` | — | Transitions from the current progress to the target state. |
+| `draw(now)` | `bool` | Advances the animation and returns whether another frame is needed. |
+
+### Constants
+
+| Constant | Value | Description |
+| --- | --- | --- |
+| `cards::WIDTH` | 328 | Card width. |
+| `card::TRANSITION_MS` | 220 | Transition duration. |
+
+## Theme & Styling
+
+- The title uses `Color::PrimaryText`, and the subtitle uses `Color::SecondaryText`.
+- The selected indicator uses `Color::Accent`, defaulting to `0x0091FF` across all three devices.
+- The unselected indicator is a low-opacity white circle that maintains consistent contrast on dark backgrounds.
+- The card surface shares the same card asset as the toggle switch.
+
+## Interaction & Adaptation
+
+- Create on the UI thread; the parent object owns destruction.
+- The entire card is the hit target; event user data can carry the option index.
+- The component does not automatically deselect sibling items—mutual exclusion is the application's responsibility.
+- Animations advance only during `draw`; stop calling it when the page is not visible.
+- For unified synchronization across a single-choice list, use `ChoiceList::select`.
+
+## Related Components
+
+- [Toggle Card](./switch.mdx): Boolean toggle on the same card layout.
+- [Multi-select Card](./checkbox.mdx): Tri-state or independent multi-selection.
+- [Choice List](./choice-list.mdx): Unified management for a mutually exclusive option group.
+
+Device entry point: `device::cards::Choice::radio`

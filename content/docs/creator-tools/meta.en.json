@@ -1,0 +1,16 @@
+{
+  "title": "Creator Docs",
+  "icon": "MagicWand",
+  "description": "Learn the complete workflow for uploading and publishing third-party resources, and integrating external platforms for paid distribution.",
+  "root": true,
+  "pages": [
+    "why-astrobox",
+    "index",
+    "account",
+    "resource-std",
+    "resource-management",
+    "community",
+    "---Advanced Features---",
+    "wallpaper-engine"
+  ]
+}

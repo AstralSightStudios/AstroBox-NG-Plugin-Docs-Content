@@ -1,0 +1,159 @@
+---
+title: "Toggle Card"
+description: "Turn a setting on or off with a thumb that slides smoothly in 220 ms."
+---
+
+A toggle switch represents a single independent boolean setting, such as vibration, Do Not Disturb, or auto-sync. The entire card acts as a tap target, with text on the left and the switch track on the right; after a tap, your application determines the new state and hands the animation off to the component. The card surface is created by `lv::card`, while the switch itself comes from `Choice::switch`.
+
+```rust title="Rust"
+use aeris_ui::device::{anim, cards::Choice, lv};
+```
+
+<AerisPreview component="switch" title="Toggle Card Preview">
+
+```rust title="Basic Usage"
+use aeris_ui::device::{anim, cards::Choice, lv};
+
+// Create the card and toggle, then bind the whole card to a click callback.
+let card = unsafe { lv::card(root, 4, 108) };
+let mut vibration = unsafe { Choice::switch(card, "Vibration", "Tap to toggle", false) };
+unsafe { lv::bind(card, on_toggle, 0) };
+
+// Update app state first in the callback, then transition the component to the target state.
+extern "C" fn on_toggle(_event: lv::Obj) {
+    let selected = app.toggle_vibration();
+    app.vibration.animate_to(selected);
+}
+
+// Advance the animation during page refresh; draw returns false immediately when idle.
+if app.vibration.draw(anim::now_ms()) {
+    wake_next_frame();
+}
+```
+
+</AerisPreview>
+
+## Design Variants and Rust API
+
+Figma's `Toggle Cards` maps to `Choice::toggle(card, title, subtitle, checked, options)`. The initial `checked: bool` is passed explicitly by the application, with `true` representing on. Figma's `Subtitle` corresponds to `CardOptions::show_subtitle: bool`, which defaults to `true`. Disabling the subtitle vertically centers the main title. `dimmed: bool` defaults to `false`; the dimmed style still preserves taps and state updates. The legacy `Choice::switch` is deprecated.
+
+```rust title="Rust Component Example"
+use aeris_ui::device::{cards::{CardOptions, Choice}, lv::{self, Obj}};
+
+pub unsafe fn mount(root: Obj) -> Choice {
+    let card = unsafe { lv::card(root, 4, 8) };
+    unsafe { Choice::toggle(card, "Vibration", "", true, CardOptions {
+        show_subtitle: false,
+        ..CardOptions::default()
+    }) }
+}
+```
+
+Xiaomi Smart Band 11 places the toggle above the text. Call `cards::choice_height(width, title, subtitle, options)` to get the row height including line wrapping, then call `Choice::toggle_in` to mount the control.
+
+REDMI Watch 6 keeps the toggle on the right and measures row height with `cards::toggle_height(width, title, subtitle, options)`. Text can wrap across lines with a minimum card height of 120 px, and the gap between the toggle and text uses the 12 px spacing from `CardSpacing`.
+
+## Component Anatomy (Xiaomi Smart Band 10 Pro)
+
+| Part | Description |
+| --- | --- |
+| Card surface | 328 × 98 px rounded card created by `lv::card`, providing press feedback and the tap target. |
+| Title | 25 px medium weight in primary text color, single line max. |
+| Subtitle | 25 px regular weight in secondary text color, spaced 2 px below the title. |
+| Track | 81 × 40 px; separate off and on bitmaps that cross-fade. |
+| Thumb | Circular bitmap that translates 27 px along the track. |
+
+The text column is 181 px wide, and the track sits on the right side of the card, 18 px from the right edge. Both title and subtitle are supplied statically by your application, and the component performs no layout beyond truncation.
+
+## Examples
+
+### Controlled Toggle
+
+We recommend keeping the boolean state in your application and letting the component simply transition the UI to the target state. That way, device settings, persistence, and the UI always stay aligned with application state.
+
+```rust title="Controlled"
+// State changes originate from the application rather than inside the component.
+fn set_vibration(selected: bool) {
+    app.vibration = selected;
+    app.vibration.animate_to(selected);
+}
+```
+
+### Syncing Immediately Without Animation
+
+When restoring settings in bulk or entering a page for the first time, you can skip the transition and jump directly to the target state.
+
+```rust title="Immediate Sync"
+app.vibration.set_selected(true);
+```
+
+### Rapid Repeated Taps
+
+Tapping again mid-animation will not jump back to the start. `Transition::retarget` reverses from the current progress so the thumb takes the shortest path to the new target while the text and track stay in place.
+
+## States & Motion
+
+| State | Visuals |
+| --- | --- |
+| Off | Shows the off track; thumb is on the left at 60% opacity. |
+| On | Shows the on track; thumb is on the right at 100% opacity. |
+| Transitioning | Both tracks cross-fade by progress while the thumb translates across 27 px. |
+
+The transition lasts 220 ms with a cubic ease-out curve. The component never reads a clock directly—all timestamps come from the millisecond value you pass in, so you can stop advancing animations when the page is paused.
+
+## API Reference
+
+### `Choice::switch`
+
+```rust
+pub unsafe fn switch(card: Obj, title: &str, subtitle: &str, selected: bool) -> Self
+```
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `card` | `Obj` | — | Card object hosting the toggle, typically from `lv::card`. |
+| `title` | `&str` | — | Card primary title. |
+| `subtitle` | `&str` | — | Card subtitle; may be an empty string. |
+| `selected` | `bool` | — | Initial state; only sets the first frame and does not trigger an animation. |
+
+### Methods
+
+| Method | Return Value | Description |
+| --- | --- | --- |
+| `set_selected(selected)` | — | Switches state immediately without animation. |
+| `animate_to(selected)` | — | Transitions from current progress to the target state; does nothing if already at target. |
+| `draw(now)` | `bool` | Advances the animation and returns whether another frame is needed. |
+
+### Constants
+
+| Constant | Value | Description |
+| --- | --- | --- |
+| `cards::WIDTH` | 328 | Standard card width. |
+| `cards::CARD_TEXT_PX` | 25 | Card text font size. |
+| `card::TRANSITION_MS` | 220 | Transition duration for toggles and single-choice cards. |
+
+## Theme & Styling
+
+The toggle track and thumb are standalone bitmaps. The on-state track is tinted with `Color::Switch` (default `#0AB348`), while the off-state track keeps its asset color. Text uses the theme's semantic colors:
+
+- Title: `Color::PrimaryText`
+- Subtitle: `Color::SecondaryText`
+- Card surface: default surface from `lv::card`
+
+When re-theming the app, adjust semantic colors and button appearances through the [Theme Generator](./theme.mdx) rather than modifying bitmaps pixel by pixel on the device.
+
+## Interaction & Adaptation
+
+- Create the component on the UI thread, and let the parent object destroy it; do not call `draw` after the card is deleted.
+- The entire 328 × 98 px card is the hit target, so no extra padding is needed.
+- Animation only advances when `draw` is called and never refreshes on its own in the background; simply stop calling `draw` when the page is hidden.
+- Bind callbacks to the card root object with `lv::bind`; event user data can carry a list index or setting ID.
+- The component only represents on and off—it does not persist state or enforce mutual exclusion for your application.
+
+## Related Components
+
+- [Single-choice Card](./radio.mdx): Circular selection indicator on the same card style for mutually exclusive options.
+- [Multi-select Card](./checkbox.mdx): Use when you need unchecked, indeterminate, and checked states.
+- [Choice List](./choice-list.mdx): Manages an entire group of mutually exclusive options.
+
+Device-side entry point: `device::cards::Choice::switch`

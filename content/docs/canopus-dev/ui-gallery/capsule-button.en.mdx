@@ -1,0 +1,194 @@
+---
+title: "Button"
+description: "Use a three-slice capsule button for regular or primary actions, scaling its width to fit the content area."
+---
+
+A capsule button keeps its left and right end caps fixed while stretching the middle slice, so the same button can fit inside a 240 px card or span the full page width. It comes in three heights—Regular, Large, and LargePrimary—for standard, emphasized, and primary actions.
+
+```rust title="Rust"
+use aeris_ui::{capsule::CapsuleKind, device::page};
+```
+
+<AerisPreview component="capsule-button" title="Button Preview">
+
+```rust title="Basic usage"
+use aeris_ui::{capsule::CapsuleKind, device::page};
+
+unsafe {
+    page::button(root, 8, "Regular\0", CapsuleKind::Regular, on_regular);
+    page::button(root, 84, "Large\0", CapsuleKind::Large, on_large);
+    page::button(root, 172, "Primary\0", CapsuleKind::LargePrimary, on_primary);
+}
+```
+
+</AerisPreview>
+
+The button label is a NUL-terminated `&str`. `page::button` creates a full-page-width button inset by 3 px on both sides; use `button_in` when you need a custom width.
+
+## Design Variants and Rust API
+
+Figma's `Button` provides three action tiers, configured with `page::button_with_options`. The title is a NUL-terminated `&str`. The default is `ButtonOptions { style: ButtonStyle::Regular, dimmed: false }`. `dimmed: bool` corresponds to Figma's `ignore=n/y`—setting it to `true` lowers the opacity while still forwarding click callbacks and user data as normal.
+
+| Figma `Style` | Rust `ButtonStyle` | Height | Legacy `CapsuleKind` Equivalent |
+| --- | --- | --- | --- |
+| `Regular` | `Regular` | 68 px | `Regular` (70 px) |
+| `Secondary` | `Secondary` | 80 px | `Large` (82 px) |
+| `Primary` | `Primary` | 82 px | `LargePrimary` (82 px) |
+
+The older `page::button`, `button_in`, and `button_with_data` are deprecated. The new entry point takes a rectangle; pass `Rect::new(0, y, page::WIDTH, style.height())` to span the page width. For Figma's `Capsule button(In-page)` used to display values and units, see [Option Grid](./option-grid.mdx).
+
+```rust title="Rust component example"
+use aeris_ui::{
+    device::{lv::Obj, page::{self, ButtonOptions, ButtonStyle}},
+    geometry::Rect,
+};
+
+pub unsafe fn mount(root: Obj, on_continue: extern "C" fn(Obj)) -> Obj {
+    let style = ButtonStyle::Primary;
+    unsafe { page::button_with_options(
+        root, Rect::new(0, 8, page::WIDTH, style.height()), "Continue\0",
+        on_continue, 7, ButtonOptions { style, dimmed: true },
+    ) }
+}
+```
+
+## Legacy Capsule Buttons and Slicing
+
+The dimensions and examples below apply to the compatible `CapsuleKind` API and low-level slicing usage.
+
+### Component Anatomy
+
+| Part | Description |
+| --- | --- |
+| Left cap | Fixed 80 px width, preserving corner radius and highlight. |
+| Center slice | Stretches to fill the remaining width; source asset width is 170 px. |
+| Right cap | Fixed 80 px width, mirrored from the left cap. |
+| Label | 26 px, vertically centered, with color determined by button kind. |
+
+The component recalculates the positions of all three slices based on the target width and trims the black background at the corners of the slices. When the width is less than 160 px, the left and right caps each take half the width and the center slice shrinks to 0.
+
+## Examples
+
+### Three Kinds
+
+```rust title="Regular, Large, and Primary buttons"
+use aeris_ui::{capsule::CapsuleKind, device::page};
+
+unsafe {
+    page::button(root, 8, "Regular\0", CapsuleKind::Regular, on_regular);
+    page::button(root, 84, "Large\0", CapsuleKind::Large, on_large);
+    page::button(root, 172, "Primary\0", CapsuleKind::LargePrimary, on_primary);
+}
+```
+
+| Kind | Height | Usage |
+| --- | --- | --- |
+| `Regular` | 70 px | Standard secondary action. |
+| `Large` | 82 px | Standard action requiring a larger tap target. |
+| `LargePrimary` | 82 px | Primary page action, using the accent background and foreground text color. |
+
+### Custom Width and Position
+
+```rust title="Custom bounds"
+use aeris_ui::{capsule::CapsuleKind, device::page, geometry::Rect};
+
+let button = unsafe {
+    page::button_in(
+        root,
+        Rect::new(12, 120, 312, 82),
+        "Start\0",
+        CapsuleKind::LargePrimary,
+        on_start,
+        3,
+    )
+};
+```
+
+`button_in` insets the passed rectangle by 3 px on both sides, producing a 306 px wide button. Do not subtract that inset again outside the call, or the button will be narrower than expected. Returns a null pointer if the rectangle height is smaller than the button height.
+
+### Passing Event Data
+
+```rust title="Button in a list"
+let button = unsafe {
+    page::button_with_data(
+        root, 320, "Delete\0", CapsuleKind::Large, on_action, index,
+    )
+};
+```
+
+Read `index` inside the callback using `lvx_event_get_user_data(event)` so you do not need a dedicated callback for each row.
+
+## States and Interaction
+
+| State | Behavior |
+| --- | --- |
+| Default | End caps and center slice are displayed at full size. |
+| Pressed | Scales down to about 96% around the center pivot. |
+| Released | Springs back to original size within 240 ms. |
+| Press canceled | Springs back similarly when the pointer slides outside the button. |
+
+Press feedback is handled by the `anim` module; the button itself only manages layout and the label.
+
+## API Reference
+
+### `page::button_in` (Compatibility Entry Point)
+
+```rust
+pub unsafe fn button_in(
+    parent: Obj,
+    bounds: Rect,
+    title: &str,
+    kind: CapsuleKind,
+    action: LvxEventCallback,
+    data: usize,
+) -> Obj
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `parent` | `Obj` | Parent object to mount the button onto. |
+| `bounds` | `Rect` | Available rectangle; inset by 3 px on both sides. |
+| `title` | `&str` | NUL-terminated label text. |
+| `kind` | `CapsuleKind` | One of the three heights and asset sets. |
+| `action` | `LvxEventCallback` | Click callback. |
+| `data` | `usize` | User data passed to the callback. |
+
+### Related Entry Points
+
+| Function | Description |
+| --- | --- |
+| `button(parent, y, title, kind, action)` | Uses full page width and `0` as user data. |
+| `button_with_data(parent, y, title, kind, action, data)` | Uses full page width and attaches user data. |
+| `lv::capsule(parent, x, y, width, kind)` | Creates only the capsule surface; add the label manually. |
+
+### Dimensions
+
+| Constant | Value | Description |
+| --- | --- | --- |
+| `CAPSULE_SLICE_WIDTH` | 80 | Width of left and right end caps. |
+| `CAPSULE_HEIGHT` | 70 | Height for Regular. |
+| `CAPSULE_LARGE_HEIGHT` | 82 | Height for Large and LargePrimary. |
+| Minimum usable width | 160 | Below this, caps split the width evenly and the center slice is 0. |
+
+## Theme and Styling
+
+- `LargePrimary` labels use `theme::primary_button_foreground()`, which adapts to the accent and foreground colors.
+- Regular and Large buttons use `Color::PrimaryText` for their labels.
+- The three sets of end caps and center slices are separate bitmaps; primary button assets are tinted by the active theme.
+- Labels do not wrap automatically; use a smaller font size or shorter copy for long text.
+
+## Interaction and Adaptation
+
+- Create on the UI thread; the parent object owns destruction.
+- `bounds` height must be at least the button height, otherwise a null pointer is returned.
+- At large widths, only the center slice stretches while end caps retain their aspect ratio without distortion.
+- Do not use capsule buttons for icon-only actions; use [Round Button](./icon-button.mdx) instead.
+- Keep at most one primary action per screen—multiple `LargePrimary` buttons compete for attention.
+
+## Related Components
+
+- [Round Button](./icon-button.mdx): Circular icon actions.
+- [Slide Action](./confirm-slider.mdx): Destructive actions requiring gesture confirmation.
+- [Dialog](./dialog.mdx): Buttons typically appear in pairs inside confirmation dialogs.
+
+Device entry point: `device::page::button_in`

@@ -1,0 +1,37 @@
+---
+title: Wallpaper Generator
+description: One image + JSON layer definitions to generate adjustable, exportable static wallpapers.
+---
+
+<Callout type="info">**Visual editing in CreatorConsole is recommended.** A wallpaper configuration is a JSON file, but we recommend creating and adjusting it through the graphical interface in the [CreatorConsole](/en/docs/creator-tools/wallpaper-engine/getting-started) wallpaper editor without writing JSON by hand. This documentation is intended for creators who need to understand the JSON structure, author configurations manually, or review them.</Callout>
+
+## What Is It
+
+The Wallpaper Generator lets users import **a single image**, combine it with a layer structure defined by developers in JSON, adjust exposed parameters for their device, and export a PNG to apply to their watchface.
+
+- Creators define the canvas, device templates, layers, assets, and adjustable parameters via JSON;
+- Users import an image, scale / rotate / pan it, tweak parameters exposed by the JSON, and export or apply it.
+
+## Five Layer Types
+
+| Type | Data Source | Purpose |
+| --- | --- | --- |
+| `wallpaper` | The single image imported by the user | Background, blurred base layer, locally clear copy |
+| `asset` | Static assets provided by the developer | Glass, borders, decorations, recolorable assets |
+| `tint` | Solid color fill | Lightening, darkening, or color overlay |
+| `text` | Developer fonts + user-editable text | Watchface labels, time, date |
+| `glass` | Procedurally generated | Liquid glass, frosted effects, refraction, and highlights |
+
+## Core Concepts
+
+- **Single image source**: All `wallpaper` layers share the same user image and the same framing (translation, scale, rotation).
+- **JSON as the source of structure**: Layer count, types, order, and parameters are all determined by the JSON.
+- **Bounded adjustability**: Only parameters explicitly exposed (`adjustable`) in the JSON render controls in the UI.
+
+## Quick Start
+
+1. Install and sign in to [CreatorConsole](/en/docs/creator-tools/index).
+2. Select Wallpaper in the resource publishing flow and build your layers using the visual editor.
+3. Export the configuration, host the JSON and assets, and declare the configuration URL in your resource manifest.
+
+See [Creation and Publishing Workflow](./getting-started) for the full workflow, and [JSON Configuration Reference](./config-reference) for the JSON structure.

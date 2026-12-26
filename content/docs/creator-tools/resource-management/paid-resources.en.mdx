@@ -1,0 +1,153 @@
+---
+title: Publishing Paid Resources
+description: Learn how to publish paid resources in CreatorConsole and integrate external platforms such as Afdian to sell your resources.
+---
+
+AstroBox lets creators publish paid resources through CreatorConsole and provides two sales and authorization integration options:
+
+1. **Afdian Platform Integration**: Ideal for individual creators without an independent server or website, using Afdian product plans and Webhooks to automatically verify purchases and activate resources (this guide covers this workflow in detail).
+2. **Self-Hosted Website & Third-Party Order System Integration**: Ideal for creators with an independent store, official website, or self-hosted membership system, allowing buyers to automatically decrypt and install via their AstroBox User ID without entering any activation codes or order numbers. If you want to integrate a self-hosted system, see the dedicated guide: [Self-Hosted Website & Third-Party Order System Authorization](./external-authorization).
+
+This tutorial uses the **Afdian platform** as an example to walk you through the entire process from filling in resource information to submitting for review.
+
+## Before You Begin
+
+Before publishing paid resources, make sure you have completed the following preparations:
+
+- Downloaded CreatorConsole and logged in with your [AstroBox Account](../account/ab).
+- Registered and configured your [GitHub Account](../account/gh).
+- Registered an [Afdian](https://ifdian.net/) account and created the corresponding paid product.
+- **Subscribed to CreatorPlus or a higher membership tier** (publishing paid resources is a member-exclusive feature).
+
+Every step that follows is critical—missing any step can cause paid resource configuration to fail and result in lost sales, so please follow each step carefully.
+
+## Initial Afdian Setup
+
+### 1. Enable the Afdian Service
+Before configuring and uploading paid resources for the first time, open the "Resource Encryption & Activation" page in the left navigation bar. Under the "Payment Platform Settings" section, add Afdian, enter your Afdian profile URL on the right, set the status to Enabled, and save.
+![](/assets/images/docs/creator-tools/paidresources/12.webp)
+
+### 2. Configure Webhook
+
+First, log in to your Afdian account, open [Afdian Developer Settings](https://ifdian.net/dashboard/dev), enter the Webhook URL `https://asastrobox-api.waterflames.cn/webhook/ifdian`, and save.
+
+## Open the Publishing Page
+
+Once initial Afdian setup is complete, click the "Publish New Resource" button at the bottom of the left navigation bar to open the resource publishing page.
+
+![](/assets/images/docs/creator-tools/paidresources/1.webp)
+
+## Fill in Basic Information
+
+### 1. Set Resource Type & Basic Details
+
+In the "Basic Information" section, select your resource type (quick app or watchface), and fill in the resource name, resource ID, description, and tags.
+
+Please note:
+- For a watchface, the ID must be a 12-digit number starting with `9798` *(alphanumeric combinations are also possible, though not recommended)*.
+- For a quick app, the ID must be set to the quick app's package name.
+- For resource tags, separate multiple tags with a semicolon `;`.
+
+For **Payment Type**, select "Mandatory Paid".
+
+![](/assets/images/docs/creator-tools/paidresources/2.webp)
+
+### 2. Upload Media Assets
+
+In the "Media Assets" section, upload your preview screenshots, app icon, and cover image.
+- For preview screenshots, you can drag and drop or click to upload multiple images.
+- The icon aspect ratio must be 1:1.
+- The cover aspect ratio must be 3:2, with a recommended resolution of 1200×800.
+
+### 3. Fill in Author & External Links
+
+In the "Author & External Links" section, enter the author name and add external links as needed (such as an official website, documentation, or community).
+
+Please note: The author name must match the unique Name ID in your AstroBox account—**the unique Name ID, not the public display ID**. If you are unsure, open your AstroBox account dashboard (accessible via AstroBox app → Account Settings → Edit Avatar). On the My Account Info page, the non-editable field labeled "Name" is the exact author name you need to enter.
+
+![](/assets/images/docs/creator-tools/paidresources/13.webp)
+
+After entering it, toggle on the "Bind AstroBox Account" switch next to it.
+
+## Configure Resource Downloads
+
+### 1. Select Supported Devices
+
+In the "Resource Download Configuration" section, click "Batch Select Devices", check the devices supported by your resource, and click "Apply".
+
+![](/assets/images/docs/creator-tools/paidresources/3.webp)
+
+### 2. Configure Payment Platform Mapping
+
+Once devices are added, you need to configure payment platform mapping for each device. Click the edit button (pencil icon) on the right side of a device row to open the "Configure Payment Platform Mapping" modal.
+
+![](/assets/images/docs/creator-tools/paidresources/4.webp)
+
+<Callout type="info">
+The modal supports selecting either "Afdian" or "Self-Hosted Website Authorization". If you want to connect your own website or self-hosted store for automatic signature verification and decryption via User ID, switch to the "Self-Hosted Website Authorization" tab and refer to [Self-Hosted Website & Third-Party Order System Authorization](./external-authorization). The steps below use Afdian as an example.
+</Callout>
+
+Before doing this, you must first create the corresponding paid product on Afdian and open its purchase page to obtain the purchase link. For Afdian, the purchase link for a created product looks like:
+
+```
+https://ifdian.net/order/create?product_type=1&plan_id=xxx&sku=%5B%7B%22sku_id%22%3A%22xxx%22%2C%22count%22%3A1%7D%5D
+```
+
+![](/assets/images/docs/creator-tools/paidresources/5.webp)
+
+Return to the "Configure Payment Platform Mapping" modal in CreatorConsole and paste the Afdian plan link into the first input box. The tool will automatically extract the following information:
+
+- `plan_id`
+- `sku_id`
+- Purchase guide link
+
+You will need to fill in the title yourself.
+
+![](/assets/images/docs/creator-tools/paidresources/6.webp)
+
+Confirm that both the "Paid" and "Enabled" switches are turned on, then click "Save". If multiple devices share the same payment configuration, you can click "Apply to All X Devices" to sync the configuration in one click.
+
+![](/assets/images/docs/creator-tools/paidresources/7.webp)
+
+### 3. Upload Resource Packages & Enable Encryption
+
+After configuring payment mapping, click "Upload File" on each device row to upload the resource package for that device. At the same time, ensure the "Encrypted Upload" switch is turned on for every device.
+
+> **Note**: Payment and encryption are two independent features; the system will not infer one from the other.
+>
+> - Encrypting without selling is completely valid: encryption only prevents the package from being downloaded and redistributed directly, and the client will still allow everyone to download and decrypt it for free. In this case, you do **not** need to configure payment mapping for the device.
+> - Conversely, "Payment Type" will **not** automatically switch to "Mandatory Paid" just because encryption is enabled—you must select it manually.
+>
+> However, once a device is marked as paid (by configuring a paid SKU or registering self-hosted website authorization), the system will enforce payment verification for it. If that device has neither a purchase entry nor an available self-hosted website authorization, users will be unable to either download or purchase it, locking the resource completely.
+
+![](/assets/images/docs/creator-tools/paidresources/8.webp)
+
+### 4. Enable Purchase & Resource Encryption Features
+
+Scroll down to the "Extension Fields (ext)" section and turn on the "Enable purchase and resource encryption features" switch. Once enabled, the client will attempt to fetch the resource's `purchase_info` to perform payment verification and resource decryption.
+
+## Create Publishing Repository & Upload
+
+After completing basic information and download configuration, click "Next" at the bottom of the page to enter the "Create Publishing Repository" step.
+
+Enter your repository name (an English name related to the resource is recommended), then click "Create & Upload". CreatorConsole will automatically create the repository under your GitHub account and upload `manifest_v2.json` along with all resource files.
+
+![](/assets/images/docs/creator-tools/paidresources/9.webp)
+
+## Submit Pull Request
+
+Once the repository is created, click "Next" to proceed to the "Submit Pull Request" step.
+
+Enter a submission title (such as "Submit WristWords"), then click "Submit". This submits your repository's `main` branch as a Pull Request to `AstralSightStudios/AstroBox-Repo` for official review.
+
+![](/assets/images/docs/creator-tools/paidresources/10.webp)
+
+## Check Review Status
+
+After submitting, click "Resource Management" in the left navigation bar and switch to the "Review List" tab to check the review status of your uploaded resources.
+
+![](/assets/images/docs/creator-tools/paidresources/11.webp)
+
+Once approved, your resource will go live and users can browse, purchase, and download it in the AstroBox client.
+
+If you run into any issues during setup, feel free to join the [Creator Community](../community) to discuss with us.

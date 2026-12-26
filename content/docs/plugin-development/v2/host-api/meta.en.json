@@ -1,0 +1,21 @@
+{
+  "title": "Host API Reference",
+  "icon": "Plug",
+  "pages": [
+    "device",
+    "dialog",
+    "event",
+    "i18n",
+    "interconnect",
+    "os",
+    "queue",
+    "register",
+    "storage",
+    "thirdpartyapp",
+    "timer",
+    "transport",
+    "ui",
+    "ui-v3",
+    "watchface"
+  ]
+}

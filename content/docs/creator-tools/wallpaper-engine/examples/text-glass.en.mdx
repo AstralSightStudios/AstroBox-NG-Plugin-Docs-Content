@@ -1,0 +1,138 @@
+---
+title: Text and Glass Layer Configuration
+description: A Version 1 configuration demonstrating variable-font text layers and procedural liquid glass layers.
+---
+
+This example does not rely on any remote assets other than the user's image, demonstrating the two procedural layer types: `text` and `glass`.
+
+```json
+{
+  "version": 1,
+  "templates": [
+    {
+      "id": "text-glass-xmb10p",
+      "watchface": {
+        "name": "文字玻璃示例表盘",
+        "previewKey": "text-glass"
+      },
+      "deviceKey": "xmb10p",
+      "canvas": {
+        "width": 336,
+        "height": 480,
+        "background": "#000000"
+      },
+      "frame": {
+        "x": 0,
+        "y": 0,
+        "width": 336,
+        "height": 480,
+        "radius": 0
+      },
+      "wallpaperTransform": {
+        "scale": {
+          "min": 1,
+          "max": 4,
+          "default": 1,
+          "step": 0.01
+        },
+        "rotation": {
+          "min": -30,
+          "max": 30,
+          "default": 0,
+          "step": 1
+        }
+      },
+      "layers": [
+        {
+          "id": "wallpaper",
+          "name": "壁纸",
+          "type": "wallpaper",
+          "clip": "frame",
+          "blur": 0
+        },
+        {
+          "id": "liquid",
+          "name": "液态玻璃",
+          "type": "glass",
+          "transform": {
+            "x": 168,
+            "y": 220,
+            "scaleX": 1,
+            "scaleY": 1,
+            "rotation": 0
+          },
+          "geometry": {
+            "type": "rounded-rect",
+            "width": 200,
+            "height": 120,
+            "radius": 48
+          },
+          "material": {
+            "blur": 52,
+            "refraction": 0.7,
+            "thickness": 30,
+            "dispersion": 0.2,
+            "saturation": 1,
+            "contrast": 1,
+            "highlight": 0.25,
+            "shadow": 0.45,
+            "highlightBlendMode": "linear-dodge",
+            "shadowBlendMode": "linear-burn",
+            "lightAngle": 0,
+            "tint": "#1a1a1a",
+            "tintOpacity": 0.7
+          }
+        },
+        {
+          "id": "time-label",
+          "name": "时间文字",
+          "type": "text",
+          "content": "12:00",
+          "maxLength": 10,
+          "textBox": {
+            "x": 20,
+            "y": 160,
+            "width": 296,
+            "height": 80
+          },
+          "font": {
+            "default": "default",
+            "adjustable": false
+          },
+          "fontSize": {
+            "default": 56,
+            "adjustable": true,
+            "min": 12,
+            "max": 120,
+            "step": 1
+          },
+          "color": {
+            "default": "#ffffff",
+            "adjustable": true,
+            "options": ["#ffffff", "#000000"],
+            "allowCustom": true
+          },
+          "letterSpacing": 0,
+          "lineHeight": 1.2,
+          "textAlign": {
+            "default": "center",
+            "adjustable": true,
+            "options": ["left", "center", "right"]
+          },
+          "verticalAlign": {
+            "default": "middle",
+            "adjustable": true,
+            "options": ["top", "middle", "bottom"]
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+Key notes:
+
+- The `glass` layer is generated solely from `geometry` and `material`; do not include `src`, `mask`, `blur`, or `backdropBlur`.
+- Because `font.src` is not provided, the `text` layer falls back to a system font. To use a custom variable font, add `src` to `font.options[]` and declare its axes in `axes`.
+- The glass layer does not move with the wallpaper framing; it is positioned using its own `transform`.

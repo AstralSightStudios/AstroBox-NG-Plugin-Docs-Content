@@ -1,0 +1,176 @@
+---
+title: Device Connection Errors
+icon: LinkSimpleHorizontal
+description: Error messages, solutions, and details during device connection
+---
+
+This document summarizes the error messages AstroBox may display to users throughout the device connection flow, including Toast notifications, inline queue errors, Rust backend errors, and logic-layer exceptions. **Common errors and solutions are pinned at the top**, with the full reference list at the end.
+
+---
+
+## Common Errors & Solutions
+
+### 连接失败：Auth HMAC mismatch, This usually means your AuthKey is wrong.
+
+<a id="auth-hmac-mismatch" />
+
+**Original Error**
+
+```text
+连接失败：Auth HMAC mismatch, This usually means your AuthKey is wrong.
+```
+
+(The log may end with `Backtrace capture disabled. Set RUST_LIB_BACKTRACE=1 to enable.`, which is a Rust debugging notice rather than part of the error itself.)
+
+**Trigger Scenario**: The AuthKey is incorrect when connecting to the device, causing the device to reject the handshake.
+
+**Solution**: Your AuthKey is wrong. Fetch it again from your Xiaomi account or re-verify that the AuthKey is valid.
+
+**Source Location**: `modules/core/src/device/xiaomi/components/auth.rs:254`
+
+### vivo file_v2: send ack receiver dropped
+
+<a id="vivo-ack-receiver-dropped" />
+
+**Original Error**
+
+```text
+vivo file_v2: send ack receiver dropped
+```
+
+**Trigger Scenario**: While transferring data to a vivo device, the receiver closed while sending an ACK confirmation—usually caused by the device disconnecting.
+
+**Solution**: The device disconnected. Check the device connection status, reconnect it, and try again.
+
+**Source Location**: `modules/core/src/device/vivo/components/file_v2_transfer.rs:533`
+
+### failed to decode reverse MASS packet: block 3 was not found!
+
+<a id="reverse-mass-block-missing" />
+
+**Original Error**
+
+```text
+failed to decode reverse MASS packet: <underlying error>
+# or
+failed to assemble reverse MASS payload: block N was not found!
+```
+
+**Trigger Scenario**: Packet loss occurred on the watch side while pulling logs (or during device → app data transfer), causing MASS chunk reassembly to fail. Note that these are two separate error chains: `failed to decode reverse MASS packet` wraps an underlying packet error (such as `Invalid reverse mass packet` / `Invalid crc32`), whereas `block N was not found!` occurs specifically when chunks are missing, wrapped by `failed to assemble reverse MASS payload`.
+
+**Solution**: Exact root cause is unknown; restarting the device and freeing up watch memory before pulling logs tends to help.
+
+**Source Location**: `modules/core/src/device/xiaomi/components/mass.rs:251` (decode context), `modules/core/src/device/xiaomi/packet/mass.rs:215` (block not found)
+
+### Device connect timed out
+
+<a id="device-connect-timeout" />
+
+**Original Error**
+
+```text
+Device connect timed out
+```
+
+**Trigger Scenario**: The device did not complete the connection handshake within the expected time (often because the device is in another pairing mode or the Bluetooth signal is weak).
+
+**Solution**: Check whether the device is in "Connect new phone" / pairing mode, confirm Bluetooth permissions are granted, and try connecting again.
+
+**Source Location**: `frontapi/device.rs:532`
+
+### Device connect canceled
+
+<a id="device-connect-canceled" />
+
+**Original Error**
+
+```text
+Device connect canceled
+```
+
+**Trigger Scenario**: The user canceled the connection mid-process (for example, by switching pages or closing the connection modal).
+
+**Solution**: Click connect again and avoid switching pages during the process.
+
+**Source Location**: `frontapi/device.rs:528`
+
+---
+
+## Complete Error Reference
+
+### I. Toast Notification Errors
+
+#### No Available Device
+
+| Trigger Location | Message Key | Description |
+|------------------|-------------|-------------|
+| `logic/deviceConnectionGuard.ts` | `device.connect.noDevice` | Triggered when no device is currently connected; called in multiple places (queue installation, music import, transport diagnostics, log fetching, etc.) |
+| `logic/queue/installhelper.ts:262` | `device.connect.noDevice` | Detected no device when creating an installation task |
+| `logic/queue/musichelper.ts:120` | `device.connect.noDevice` | Detected no device when creating a music upload task |
+| `pages/settings/extratools.tsx` | `device.noDevice` | No device when opening device info, starting/stopping packet capture, running smoke tests, or fetching logs |
+
+#### Connection Failure
+
+| Trigger Location | Message | Description |
+|------------------|---------|-------------|
+| `logic/device.ts:233` | `device.connect.fail: ${message}` or `device.connect.fail` | Device connection failed (excluding iOS `TargetRejected`) |
+| `components/nav/NavDeviceCard.tsx:110` | `device.wasm.missingAuth` | Missing AuthKey in WASM runtime |
+
+### II. Rust Backend Errors
+
+#### Bluetooth Scanning
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `frontapi/bluetooth.rs` | `ScanError::AdapterNotFound` | No Bluetooth adapter found when starting/stopping scan |
+
+#### Device Connection Core
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `frontapi/device.rs:493` | Bluetooth connection error details | Bluetooth-layer failure while connecting device |
+| `frontapi/device.rs:520` | `format_anyhow(&err)` | General device connection failure (includes full error chain) |
+| `frontapi/device.rs:524` | `Device connect failed` | Device connection failed |
+| `frontapi/device.rs:528` | `Device connect canceled` | Connection canceled by user |
+| `frontapi/device.rs:532` | `Device connect timed out` | Device connection timed out |
+
+#### SPP Plugin Layer Connection Errors
+
+| Platform | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `btclassic-spp/macos` | `Connection closed` | Connection closed |
+| `btclassic-spp/macos` | `RFCOMM send already in progress` | RFCOMM send conflict |
+| `btclassic-spp/macos` | `RFCOMM send timed out` | RFCOMM send timed out |
+| `btclassic-spp/macos` | `RFCOMM channel disconnected` | RFCOMM channel disconnected |
+| `btclassic-spp/win` | `Socket error: {code}` | Socket error |
+| `btclassic-spp/win` | `Connection closed by peer` | Connection closed by peer |
+| `btclassic-spp/win` | `Bluetooth is not available` | Bluetooth is not available |
+| `btclassic-spp/win` | `No Bluetooth adapter found` | No Bluetooth adapter found |
+| `btclassic-spp/linux` | `Connection closed` / BlueZ/DBus error | Linux Bluetooth connection error |
+| `btclassic-spp/desktop.rs` | `corelib::anyhow_site!(...)` | Desktop SPP error forwarding |
+| `btclassic-spp/mobile.rs` | `Deserialize error from mobile: {e}` | Mobile data deserialization failed |
+| `btclassic-spp/mobile.rs` | `{err_msg}` (Android `msg.err`) | SPP read error |
+| `btclassic-spp/mobile.rs` | `Base64 decode error from mobile: {e}` | Base64 decoding failed |
+
+### III. WASM / Logic Layer Errors
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `ipc/wasmBridge.ts:9` | `WASM bridge requested outside wasm runtime` | WASM bridge called outside WASM environment |
+| `ipc/wasmBridge.ts:170` | `Unsupported command in wasm runtime: {command}` | Command not supported in WASM |
+
+### IV. Inline Queue Errors (`progressDesc`)
+
+Connection-related errors caught by `taskList.ts` are written in red text to the task card's `progressDesc`:
+
+- `device.connect.noDevice` — Commonly occurs when no connected device is detected at the start of an installation or music task
+
+### V. Additional Troubleshooting Tips
+
+| Error | Recommended Action |
+|-------|--------------------|
+| `device.connect.noDevice` | Ensure the device is connected and check the device card status |
+| `ScanError::AdapterNotFound` | Check whether Bluetooth is enabled on your device; on desktop, check Bluetooth drivers/permissions |
+| `RFCOMM channel disconnected` (macOS) | Forget the device in Bluetooth settings and pair again, or restart AstroBox |
+| `TargetRejected` (iOS) | Go to System Settings → Bluetooth, forget the corresponding device, and retry |
+| `device.wasm.missingAuth` | Ensure AuthKey/OpenID is filled in when using WASM mode |

@@ -1,0 +1,77 @@
+---
+title: "Getting Started"
+description: "Add Aeris UI dependencies to a Canopus Rust module and create your first component."
+---
+
+## Add Cargo Dependencies
+
+Add the following two entries to your module's `Cargo.toml`. Cargo pulls both the component library and the Canopus SDK directly from GitHub, so you do not need to clone them locally first. [Aeris UI Source Repository](https://github.com/ClaralightDesign/Aeris-UI)
+
+```toml title="Cargo.toml"
+[dependencies]
+aeris-ui = { git = "https://github.com/ClaralightDesign/Aeris-UI.git", features = ["band-10-pro"] }
+canopus-abi = { git = "https://github.com/AstralSightStudios/Canopus.git", rev = "b12b70d35b74f7bfabb447517aa77afbc4dd2746" }
+```
+
+If your module already depends on the Canopus SDK directly, be careful not to pull two separate sources: make sure `canopus-abi` and Aeris UI use the exact same Git URL and revision so Cargo can share a single set of ABI types. When revisions mismatch, compiler errors can be indirect and misleading before revealing that types come from two different SDK copies.
+
+Choose the Aeris UI Cargo feature matching your build target:
+
+| Build Target | Cargo Feature |
+| --- | --- |
+| Xiaomi Smart Band 10 Pro `3.101.043` native LVGL | `band-10-pro` |
+| Xiaomi Smart Band 11 `4.100.155` native LVGL | `band-11` |
+| REDMI Watch 6 `3.100.043` native LVGL | `redmi-watch-6` |
+| Emscripten browser preview | `devbox`, see [Aeris DevBox](/en/docs/canopus-dev/devbox) |
+| Built-in Gallery bitmaps and Linoval Sans labels | `gallery` and `gallery-assets` |
+| Pure layout, theme, and motion models | Use default configuration |
+
+The Canopus revision above matches Aeris UI `c6e9917`. Check the latest dependency manifest when upgrading the library: [Aeris UI Cargo.toml](https://github.com/ClaralightDesign/Aeris-UI/blob/c6e9917/crates/aeris-ui/Cargo.toml).
+
+## Create Components in a Page
+
+In your Canopus page creation callback, call the snippet below with a valid LVGL parent object passed to `mount_progress`. This horizontal progress bar is drawn directly by LVGL without loading bitmaps. Keep the returned handle so you can update progress via `set` until the page is destroyed.
+
+```rust title="Rust"
+use aeris_ui::{
+    device::{display_profile, lv::Obj, progress_bar::{ProgressBar, ProgressBarOptions}},
+    geometry::Rect,
+    progress_ring::STEPS,
+    theme::Color,
+};
+
+unsafe fn mount_progress(parent: Obj) -> Option<ProgressBar> {
+    let safe = display_profile().viewport.content();
+    let area = Rect::new(safe.x + 8, safe.y + 20, safe.w - 16, 12);
+    let fill = Color::Accent.resolve();
+    let mut bar = unsafe {
+        ProgressBar::new_with_options(parent, area, 0xFFFFFF, fill, ProgressBarOptions::default())
+    }?;
+    bar.set(STEPS / 2);
+    Some(bar)
+}
+```
+
+Components must be created and updated on the UI thread; never touch LVGL objects directly from background tasks. For import paths and usage of each component, see the [Component Catalog](./components.mdx).
+
+## Load Bitmaps & Glyphs
+
+Components such as progress rings and cards read device bitmaps. Before using them, pass the valid context provided by Canopus to Aeris UI inside your module's `canopus_mod_prepare` callback:
+
+```rust title="Rust"
+use aeris_ui::device;
+use canopus_abi::ContextV1;
+
+#[unsafe(no_mangle)]
+pub extern "C" fn canopus_mod_prepare(ctx: *const ContextV1) -> i32 {
+    if ctx.is_null() {
+        return -1;
+    }
+    unsafe { device::set_context(ctx.cast()) };
+    0
+}
+```
+
+When creating pages on the UI thread, call `device::assets::ensure()` first to unpack built-in bitmaps; if it returns `false`, stop building bitmap-dependent pages because proceeding without ready assets serves no purpose. Components that use built-in glyphs must also call `device::assets::ensure_fonts()`.
+
+Aeris UI reads the module ID from the Canopus context and looks up bitmaps and glyphs under that module's data directory. If the context is unset, the module ID is wrong, or assets have not been unpacked, components will simply fail to render—check those three places first when troubleshooting.

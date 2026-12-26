@@ -1,0 +1,165 @@
+---
+title: Watchface Editing Errors
+icon: Watch
+description: Error messages, solutions, and explanations during watchface editing, applying, and previewing
+---
+
+This document summarizes the error messages AstroBox may display to users during watchface editing, custom text configuration, font selection, applying, and related workflows. **Common errors and solutions are pinned at the top**, with the full reference list at the end.
+
+---
+
+## Common Errors and Solutions
+
+### queue.watchfaceIdConflict (Watchface ID Conflict)
+
+<a id="watchface-id-conflict" />
+
+**Error Message**
+
+```text
+queue.watchfaceIdConflict
+```
+
+**Trigger**: A downgrade conflict was detected when installing a watchface (a watchface with the same ID or a higher version already exists on the device). The toast provides an "Overwrite Install" button, or you can enable "Force Install Watchface" in Settings.
+
+**Solution**: Confirm whether to overwrite the existing watchface, or use a watchface with a different ID.
+
+**Source Location**: `logic/queue/installhelper.ts:169` (frontend); corresponding device-side error: `install prepare failed with status: Downgrade` (`modules/core/src/device/xiaomi/components/install.rs:207`)
+
+### device.watchfaces.edit.text.invalid (Text Validation Failed)
+
+<a id="watchface-text-invalid" />
+
+**Error Message**
+
+```text
+device.watchfaces.edit.text.invalid
+```
+
+**Trigger**: Custom text content does not conform to watchface specifications when applying watchface edits.
+
+**Solution**: Check whether the text content meets the watchface specifications (length, character set, etc.).
+
+**Source Location**: `pages/device/watchfaceEdit.tsx:1071`
+
+### device.watchfaces.edit.text.fontMissing (Missing or Multiple Fonts)
+
+<a id="watchface-font-missing" />
+
+**Error Message**
+
+```text
+device.watchfaces.edit.text.fontMissing
+```
+
+**Trigger**: No font was selected for a text literal, or multiple fonts were selected at the same time.
+
+**Solution**: Make sure only one valid font is selected.
+
+**Source Location**: `pages/device/watchfaceEdit.tsx:1113`
+
+### device.watchfaces.edit.text.fontReadFailed (Font Read Failed)
+
+<a id="watchface-font-read-failed" />
+
+**Error Message**
+
+```text
+device.watchfaces.edit.text.fontReadFailed
+```
+
+**Trigger**: Failed to read the local font file (corrupted file or permission issue).
+
+**Solution**: Verify that the font file is not corrupted, or try a different font file.
+
+**Source Location**: `pages/device/watchfaceEdit.tsx:1230`
+
+### device.watchfaces.edit.applyFailed (Watchface Apply Failed)
+
+<a id="watchface-apply-failed" />
+
+**Error Message**
+
+```text
+device.watchfaces.edit.applyFailed
+```
+
+**Trigger**: Failed to apply (push) watchface edits, commonly caused by device disconnection or an incomplete watchface file.
+
+**Solution**: Check the device connection status, verify the watchface file is intact, and try again.
+
+**Source Location**: `pages/device/watchfaceEdit.tsx:1147`
+
+### hb_subset_or_fail failed (Font Subsetting Failed)
+
+<a id="font-subset-failed" />
+
+**Error Message**
+
+```text
+hb_subset_or_fail failed (font unsupported?)
+```
+
+**Trigger**: HarfBuzz failed to subset the selected font because the font format is unsupported.
+
+**Solution**: The font file may be incompatible; try using a standard TTF/OTF font.
+
+**Source Location**: `logic/fontSubset.ts:92`
+
+---
+
+## Full Error List
+
+### 1. Toast Notification Errors
+
+#### Watchface Edit Page
+
+| Trigger Location | Message Key | Description |
+|------------------|-------------|-------------|
+| `pages/device/watchfaceEdit.tsx:1071` | `device.watchfaces.edit.text.invalid` | Text validation failed |
+| `pages/device/watchfaceEdit.tsx:1113` | `device.watchfaces.edit.text.fontMissing` | Multiple fonts or no font selected for text literal |
+| `pages/device/watchfaceEdit.tsx:1143` | `device.watchfaces.edit.applied` | Watchface edits applied successfully |
+| `pages/device/watchfaceEdit.tsx:1147` | `device.watchfaces.edit.applyFailed` | Failed to apply watchface edits |
+| `pages/device/watchfaceEdit.tsx:1230` | `device.watchfaces.edit.text.fontReadFailed` | Failed to read font file |
+
+### 2. Rust Backend Errors
+
+#### Watchface List & Apply
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `frontapi/device/watchface.rs:10` | `format_anyhow(&err)` | Failed to fetch watchface list |
+| `frontapi/device/watchface.rs:19` | `format_anyhow(&err)` | Failed to apply watchface |
+| `frontapi/device/watchface.rs:27` | `format_anyhow(&err)` | Failed to decompile watchface |
+
+#### Watchface Edit Core
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `watchface_edit/commands.rs:126` | `err.to_string()` | Watchface archive parsing error |
+| `watchface_edit/commands.rs:197` | `format!("{err:#}")` | Watchface decompilation error |
+| `watchface_edit/commands.rs:245` | `join parse task: {err}` | Async parse task join error |
+| `watchface_edit/commands.rs:265` | `format!("{err:#}")` | Watchface apply error |
+
+### 3. Queue Inline Errors (progressDesc)
+
+If a watchface installation task fails, `taskList.ts` writes the error into `progressDesc`:
+
+- `queue.watchfaceIdConflict` — Watchface ID conflict / downgrade conflict
+- `resource.unknown.type` — Unknown file type
+- `device.connect.noDevice` — No device connected during installation
+
+### 4. WASM / Logic Layer Errors
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `logic/fontSubset.ts:67` | `subsetFont: empty text` | Font subsetting text is empty |
+| `logic/fontSubset.ts:86` | `hb_subset_input_create_or_fail failed` | Failed to create HarfBuzz subset input |
+| `logic/fontSubset.ts:92` | `hb_subset_or_fail failed (font unsupported?)` | HarfBuzz subsetting failed |
+| `logic/fontSubset.ts:97` | `subset produced empty font` | Font subsetting produced an empty font |
+
+### 5. Additional Troubleshooting Tips
+
+| Error | Recommended Action |
+|-------|--------------------|
+| `subset produced empty font` | Ensure the text content is not empty and that the font supports the corresponding characters |

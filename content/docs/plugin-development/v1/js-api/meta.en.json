@@ -1,0 +1,16 @@
+{
+  "title": "JS API Reference",
+  "icon": "BracketsCurly",
+  "pages": [
+    "config",
+    "debug",
+    "device",
+    "event",
+    "filesystem",
+    "installer",
+    "interconnect",
+    "lifecycle",
+    "network",
+    "ui"
+  ]
+}

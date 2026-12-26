@@ -1,0 +1,19 @@
+{
+  "title": "V5 Plugin Development",
+  "icon": "FileCode",
+  "description": "From packaging your first plugin to integrating with AstroBox API Level 5",
+  "pages": [
+    "index",
+    "quickstart",
+    "manifest",
+    "scripts",
+    "component",
+    "web",
+    "navigation",
+    "appearance",
+    "host-api",
+    "storage",
+    "migration",
+    "troubleshooting"
+  ]
+}

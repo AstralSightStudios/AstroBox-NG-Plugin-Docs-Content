@@ -1,0 +1,150 @@
+---
+title: "Page"
+description: "Organize the root object, background, and safe area of an on-watch page."
+---
+
+The page container is the starting point for every on-watch page. It creates a root object sized to the screen bounds of the current viewport. Use `Viewport::content()` to obtain the rectangular safe area relative to the page root, then draw cards or lay out child components within it.
+
+```rust title="Rust"
+use aeris_ui::{device::page, geometry::Viewport};
+```
+
+<AerisPreview component="page" title="Page Preview">
+
+```rust title="Basic Usage"
+use aeris_ui::{device::{cards, display_profile, page}, geometry::Rect};
+
+let viewport = display_profile().viewport;
+let root = unsafe { page::screen_in(parent, viewport) };
+if !root.is_null() {
+    let safe = viewport.content();
+    let row = Rect::new(safe.x + 4, safe.y + 8, safe.w - 8, 98);
+    unsafe { cards::jump_card_in(root, row, "Page", "Safe area", Default::default()) };
+}
+```
+
+</AerisPreview>
+
+`page::screen` uses `device::display_profile().viewport`. When you need to specify a viewport explicitly, call `screen_in`.
+
+## Anatomy
+
+| Part | Description |
+| --- | --- |
+| Root object | Solid-color background created from viewport bounds; does not receive clicks or scrolling. |
+| Content area | Safe area computed by `Viewport::content()`, with coordinates relative to the root object. |
+| Child components | Header bars, scroll containers, cards, etc., mounted directly onto the root object and destroyed with the parent. |
+
+The page itself does not lay out content. Delegate vertical lists to [Scroll Area](./scroll.mdx), titles to [Header & Footer](./header.mdx), and horizontal page switching to [Page Indicator](./pager.mdx).
+
+## Examples
+
+### Custom Viewport
+
+`Viewport::new` requires both the bounds and the safe area to be larger than 0, with the safe area completely contained inside the bounds. Do not proceed with creating the page if it returns `None`.
+
+```rust title="Viewport with Safe Area"
+use aeris_ui::{device::page, geometry::{Rect, Viewport}};
+
+let viewport = Viewport::new(
+    Rect::new(0, 0, 336, 480),
+    Rect::new(12, 88, 312, 344),
+);
+let root = viewport.map(|viewport| unsafe { page::screen_in(parent, viewport) });
+```
+
+### Placing a Scrollable List Inside the Safe Area
+
+The rectangle returned by `content()` is already relative to the root object and can be passed directly to `scroll_in`:
+
+```rust title="List Inside Safe Area"
+if let (Some(viewport), Some(root)) = (viewport, root) {
+    unsafe { page::scroll_in(root, viewport.content()) };
+}
+```
+
+### Simple Back Page
+
+Use `HeaderStyle::Navigation` to create a navigation bar containing a title and a back action.
+
+```rust title="Back Header Bar"
+use aeris_ui::device::header::{HeaderBar, HeaderOptions, HeaderStyle};
+
+let header = unsafe {
+    HeaderBar::new_for_viewport(root, viewport, "Details", None, HeaderOptions {
+        style: HeaderStyle::Navigation,
+        on_left: Some(on_back),
+        ..Default::default()
+    })
+};
+```
+
+## Coordinates & Layout
+
+| Item | Value | Description |
+| --- | --- | --- |
+| Page width | 336 px | `page::WIDTH`. |
+| Page height | 480 px | `page::HEIGHT`. |
+| Content top | 82 px | `page::PAGE_TOP`, common vertical start position for the first item below the header bar. |
+
+`Viewport::bounds` represents the screen bounds, whereas `Viewport::content` is the safe-area offset relative to the root object. Do not confuse the two: a safe area inset by 12 px on screen may translate to a different rectangle without that offset relative to the root object.
+
+## API Reference
+
+### `page::screen_in`
+
+```rust
+pub unsafe fn screen_in(parent: Obj, viewport: Viewport) -> Obj
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `parent` | `Obj` | Valid LVGL parent object. |
+| `viewport` | `Viewport` | Screen bounds and safe area. |
+
+Returns the page root object, or a null pointer if the parent is invalid or creation fails.
+
+### Related Entry Points
+
+| Function | Description |
+| --- | --- |
+| `screen(parent)` | Creates a page using the current device viewport. |
+| `scroll(parent)` | Creates a vertical scroll area within the default viewport. |
+| `scroll_with_options(parent, options)` | Creates a scroll area within the default viewport, with optional scroll-reveal card scaling and fade-in. |
+| `scroll_in(parent, bounds)` | Creates a vertical scroll area within the specified rectangle. |
+| `scroll_in_with_options(parent, bounds, options)` | Creates a scroll area within the specified rectangle with scroll options applied. |
+| `scroll_with_bars(parent, viewport, header, footer)` | Creates a full-height scroll area with padding computed from the mounted bars. |
+| `scroll_with_bars_and_options(parent, viewport, header, footer, options)` | Same as above, with scroll options applied. |
+| `right_header(root, title, on_back)` | Legacy back header bar. New pages can use `HeaderBar::new_for_viewport`. |
+| `button(parent, y, title, kind, action)` | Creates a capsule button spanning the page width. |
+
+### Constants
+
+| Constant | Value | Description |
+| --- | --- | --- |
+| `WIDTH` | 336 | Page width. |
+| `HEIGHT` | 480 | Page height. |
+| `PAGE_TOP` | 82 | Content start position below the header bar. |
+| `PAGE_BACKGROUND` | Theme background color | Page background color when no theme override is set. |
+
+## Theme & Styling
+
+- The root object background uses `Color::Background`, which defaults to black and can be overridden via the [Theme Generator](./theme.mdx).
+- The page itself draws no rounded corners, borders, or shadows; the physical display shape is determined by the device housing.
+- Child components read their own semantic colors; the page container does not tint them uniformly.
+
+## Interaction & Adaptation
+
+- Create on the UI thread; the root object is destroyed by its parent, after which child components must no longer be accessed.
+- The root object does not accept clicks; click handlers are bound on individual child components.
+- `Viewport::new` validates the safe area—do not force layout if validation fails.
+- When adapting to a different screen resolution, adjust the viewport and safe area first, then verify whether fixed-pixel components still fit.
+- All fixed-width components on the page are designed around 336 px; wider screens require re-layout rather than simple stretching.
+
+## Related Components
+
+- [Scroll Area](./scroll.mdx): Use when vertical content exceeds the screen height.
+- [Header & Footer](./header.mdx): Full primary/secondary titles and action buttons.
+- [Page Indicator](./pager.mdx): Horizontal switching between equal-width pages.
+
+Device entry point: `device::page::screen_in`

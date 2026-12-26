@@ -1,0 +1,195 @@
+---
+title: Music Management Errors
+icon: MusicNotes
+description: Error messages, solutions, and details during music import and songlist management
+---
+
+This document summarizes the error messages AstroBox may display to users during music import and songlist creation/editing/deletion. **Common errors and solutions are pinned at the top**, with the full reference list at the end.
+
+---
+
+## Common Errors & Solutions
+
+### device.connect.noDevice (No Connected Device)
+
+<a id="music-no-device" />
+
+**Original Error**
+
+```text
+device.connect.noDevice
+```
+
+**Trigger Scenario**: No device is connected when music import/upload starts; the task card will also display this error.
+
+**Solution**: Connect your device before importing music.
+
+**Source Location**: `logic/queue/musichelper.ts:120`
+
+### Music file is empty
+
+<a id="music-file-empty" />
+
+**Original Error**
+
+```text
+Music file is empty
+```
+
+**Trigger Scenario**: The uploaded music file is empty (0 bytes or failed to read).
+
+**Solution**: Make sure the music file is not corrupted and has a normal file size, then select the file again.
+
+**Source Location**: `frontapi/device/music.rs:271`
+
+### Songlist operation failed
+
+<a id="songlist-op-failed" />
+
+**Original Error**
+
+```text
+Songlist operation failed: {code:?}
+```
+
+**Trigger Scenario**: A device-side songlist operation (such as adding/removing songs) returned a failure status code.
+
+**Solution**: Check your device connection status or try again later. If it fails repeatedly, restart the device.
+
+**Source Location**: `frontapi/device/music.rs:309` / `frontapi/device/music.rs:453`
+
+### Device rejected the song removal request
+
+<a id="song-removal-rejected" />
+
+**Original Error**
+
+```text
+Device rejected the song removal request
+```
+
+**Trigger Scenario**: The device rejected the song removal request (commonly due to storage issues or the device being busy).
+
+**Solution**: Check device storage space or restart the device and try again.
+
+**Source Location**: `frontapi/device/music.rs:252`
+
+### device.music.songlistLimitReached (Songlist Limit Reached)
+
+<a id="songlist-limit" />
+
+**Original Error**
+
+```text
+device.music.songlistLimitReached
+```
+
+**Trigger Scenario**: The number of songlists has reached the device limit when trying to create a new songlist.
+
+**Solution**: Delete unnecessary songlists before creating a new one.
+
+**Source Location**: `pages/device/music.tsx:297`
+
+---
+
+## Complete Error Reference
+
+### I. Toast Notification Errors
+
+#### Music Import
+
+| Trigger Location | Message Key | Description |
+|------------------|-------------|-------------|
+| `pages/device/music.tsx:120` | `device.music.importQueued` | Music import enqueued successfully (`count > 0`) |
+| `pages/device/music.tsx:123` | `error.message` / `String(error)` | Music import failed |
+| `pages/device/music.tsx:277` | `device.music.importQueued` | MusicContent import enqueued successfully |
+| `pages/device/music.tsx:280` | `error.message` / `String(error)` | MusicContent import failed |
+
+#### Songlist Management
+
+| Trigger Location | Message Key | Description |
+|------------------|-------------|-------------|
+| `pages/device/music.tsx:306` | `device.music.songlistCreated` | Songlist created successfully |
+| `pages/device/music.tsx:322` | `device.music.songlistRenamed` | Songlist renamed successfully |
+| `pages/device/music.tsx:338` | `device.music.songlistDeleted` | Songlist deleted successfully |
+| `pages/device/music.tsx:357` | `device.music.songlistUpdated` | Songs added to songlist successfully |
+| `pages/device/music.tsx:378` | `device.music.songRemovedFromSonglist` | Song removed from songlist successfully |
+| `pages/device/music.tsx:402` | `device.music.songDeleted` | Song deleted from device successfully |
+
+#### Songlist Sorting & Validation
+
+| Trigger Location | Message Key | Description |
+|------------------|-------------|-------------|
+| `pages/device/music.tsx:427` | `device.music.sortSaved` | Songlist order saved successfully |
+| `pages/device/music.tsx:431` | `error.message` / `String(error)` | Failed to save songlist order |
+| `pages/device/music.tsx:925` | `device.music.songlistNameRequired` | Songlist name is empty |
+| `pages/device/music.tsx:931` | `error.message` / `String(error)` | Failed to create/rename songlist |
+| `pages/device/music.tsx:1005` | `device.music.selectSongsRequired` | No songs selected |
+| `pages/device/music.tsx:1011` | `error.message` / `String(error)` | Failed to submit song selection |
+
+#### Other Errors
+
+| Trigger Location | Message | Description |
+|------------------|---------|-------------|
+| `pages/device/music.tsx:220` | `error.message` / `String(error)` | Failed to load songlist members |
+| `pages/device/music.tsx:297` | `device.music.songlistLimitReached` | Songlist limit reached (thrown and caught) |
+
+### II. Inline Queue Errors (`progressDesc`)
+
+`taskList.ts` catches exceptions from music upload actions and writes them to the task card:
+
+| Source | Typical Error Message | Trigger Scenario |
+|--------|-----------------------|------------------|
+| `musichelper.ts` | `device.connect.noDevice` | No device when music upload starts |
+| `musichelper.ts` | `device.music.queuePreparing` | Preparing upload |
+| `musichelper.ts` | `device.music.queueUploading` + progress | Upload in progress |
+| `musichelper.ts` | `device.music.queueDone` | Upload completed |
+| `musichelper.ts` | `device.music.queueDuplicated` | Song already exists |
+
+### III. Rust Backend Errors
+
+#### Music Storage Query
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `frontapi/device/music.rs:85` | `Device storage response not received: {err:?}` | Music storage query failed |
+| `frontapi/device/music.rs:91` | `Device storage request timed out` | Music storage query timed out |
+
+#### Song Operations
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `frontapi/device/music.rs:252` | `Device rejected the song removal request` | Song removal rejected |
+| `frontapi/device/music.rs:271` | `Music file is empty` | Music file is empty |
+| `frontapi/device/music.rs:309` | `Songlist operation failed: {code:?}` | Songlist operation failed |
+| `frontapi/device/music.rs:392` | `{err:#}` | Song summary error |
+| `frontapi/device/music.rs:393` | `Song summary response not received: {err:?}` | Song summary response not received |
+| `frontapi/device/music.rs:394` | `Song summary request timed out` | Song summary request timed out |
+| `frontapi/device/music.rs:413` | Propagates inner `err` | Failed to add song |
+| `frontapi/device/music.rs:453` | `Songlist operation failed: {code:?}` | Songlist operation failed |
+| `frontapi/device/music.rs:545` | `Music file data is missing` | Music data is missing |
+
+#### Tag Responses
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `frontapi/device/music.rs:578` | `{err:#}` | Tag response error |
+| `frontapi/device/music.rs:581` | `{label} response not received: {err:?}` | Tag response not received |
+| `frontapi/device/music.rs:585` | `{label} request timed out` | Tag request timed out |
+
+### IV. WASM / Logic Layer Errors
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `logic/queue/musichelper.ts:120` | `device.connect.noDevice` | No device during music upload |
+| `ipc/wasmBridge.ts:99` | `thirdpartyapp_install_by_url is not implemented for wasm runtime` | URL installation unsupported in WASM |
+| `ipc/wasmBridge.ts:101` | `thirdpartyapp_stop_install_by_url is not implemented for wasm runtime` | Stopping URL installation unsupported in WASM |
+| `ipc/wasmBridge.ts:103` | `thirdpartyapp_cancel_install_by_url is not implemented for wasm runtime` | Canceling URL installation unsupported in WASM |
+
+### V. Additional Troubleshooting Tips
+
+| Error | Recommended Action |
+|-------|--------------------|
+| `device.music.songlistNameRequired` | Make sure a songlist name is entered |
+| `device.music.selectSongsRequired` | Select at least one song |
+| `Music file data is missing` | Confirm the file was selected properly and choose the file again |

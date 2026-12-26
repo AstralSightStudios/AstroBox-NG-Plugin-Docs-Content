@@ -1,0 +1,14 @@
+---
+title: "About Linoval Sans"
+description: "Learn about the Linoval Sans typeface designed for narrow band screens in Aeris UI Gallery."
+---
+
+Aeris UI Gallery uses Linoval Sans. Based on the upright styles of Inter 4.2, the typeface retunes glyph proportions for English labels, dates, and timer numerals on narrow band displays. Its initial release covers basic ASCII plus common symbols such as the degree sign, middle dot, and mathematical minus so readings like `Wed 09/30` and `−12 °C` render cleanly.
+
+The biggest challenge on narrow screens is horizontal width. Linoval Sans adjusts widths per glyph structure rather than uniformly condensing the entire font. Take `o` and `0`: `o` adds a short straight segment between its top and bottom arcs, while `0` is only slightly narrowed to preserve its numeric silhouette. Heavier weights apply less narrowing so internal counters are not squeezed shut.
+
+The typeface also separates optical sizes by reading context. Small labels use the Text optical size, while large timer-card digits use a larger optical size with rounder stroke terminals. Roundness can be tuned independently of weight and optical size; glyph widths and kerning remain unchanged across transitions so an entire line of text never needs to reflow. That constraint is critical—otherwise lines would jitter whenever an animation runs.
+
+Timer cards use tabular numerals so digit positions and total readout width stay rock-steady as numbers tick. The two dots of the colon align to the vertical midpoint of the digits, and a round-topped alternate glyph is included alongside the default flat-topped `3`. Aeris exports selected glyphs into static fonts and device glyph assets, baking tabular numerals and centered colons directly into the character map during export. You can see live transitions in [Large Scritto Text](./rolling-time.mdx).
+
+Fonts are exported per device. REDMI Watch 6 adds 27 px and 28 px body and title weights, 44 px numerals, and 47 px rounded large titles; 27 px body text uses a 34 px line height, and 47 px large titles use a 54 px line height. New glyphs share the same character mapping, so upgrading the component library requires no font-size changes in caller code.

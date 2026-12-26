@@ -1,0 +1,12 @@
+{
+  "title": "Host API",
+  "icon": "Braces",
+  "pages": [
+    "index",
+    "device",
+    "events",
+    "network",
+    "system",
+    "resources"
+  ]
+}

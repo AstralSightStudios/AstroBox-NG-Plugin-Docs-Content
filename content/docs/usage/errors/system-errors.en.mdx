@@ -1,0 +1,262 @@
+---
+title: System & Framework Errors
+icon: Cpu
+description: Error messages, solutions, and explanations for system framework, hot updates, version checks, low-level communication, and related flows
+---
+
+This document summarizes the error messages AstroBox may display to users during low-level workflows such as the system framework, hot updates, version checks, and frontend-backend communication. **Common errors and solutions are pinned at the top**, with the full reference list at the end.
+
+---
+
+## Common Errors and Solutions
+
+### account.sessionExpired (Account Session Expired)
+
+<a id="session-expired" />
+
+**Error Message**
+
+```text
+account.sessionExpired
+```
+
+**Trigger**: The `ACCOUNT_SESSION_EXPIRED_EVENT` event fires when the account session has expired.
+
+**Solution**: Sign in to your AstroBox account again.
+
+**Source Location**: `App.tsx:384`
+
+### update.toast.checkFailed (Update Check Failed)
+
+<a id="update-check-failed" />
+
+**Error Message**
+
+```text
+update.toast.checkFailed
+```
+
+**Trigger**: Failed to check for application updates (network error or update server unreachable).
+
+**Solution**: Check your network connection or try again later.
+
+**Source Location**: `pages/settings/about/index.tsx:618`
+
+### settings.sponsorPlan.iapPurchaseFailed (IAP Purchase Failed)
+
+<a id="iap-purchase-failed" />
+
+**Error Message**
+
+```text
+settings.sponsorPlan.iapPurchaseFailed + <error>
+```
+
+**Trigger**: App Store purchase failed (StoreKit error), commonly caused by payment account issues or network problems.
+
+**Solution**: Check your App Store account status or try again later.
+
+**Source Location**: `pages/settings/sponsorPlan.tsx:1347`
+
+### settings.sponsorPlan.iapVerifyPendingRetry (Pending Verification Retry)
+
+<a id="iap-verify-pending" />
+
+**Error Message**
+
+```text
+settings.sponsorPlan.iapVerifyPendingRetry
+```
+
+**Trigger**: Purchase verification encountered a transient error; the app will retry automatically.
+
+**Solution**: Wait for verification to complete and do not close the app.
+
+**Source Location**: `pages/settings/sponsorPlan.tsx:1340`
+
+### NTP query failed (Time Sync Failed)
+
+<a id="ntp-sync-failed" />
+
+**Error Message**
+
+```text
+NTP query failed ({server}): `{err}`
+```
+
+**Trigger**: Device time synchronization (NTP) query failed.
+
+**Solution**: Check your network connection or set the time manually.
+
+**Source Location**: `frontapi/device/sync.rs:71`
+
+### app is not ready (App Not Ready)
+
+<a id="app-not-ready" />
+
+**Error Message**
+
+```text
+app is not ready
+```
+
+**Trigger**: A local API / ServerLink endpoint was called before app initialization completed.
+
+**Solution**: Wait until the app has fully launched before trying again.
+
+**Source Location**: `local_api/handlers.rs:81/130/179/249/643/676/709/744`
+
+### Invalid version response format
+
+<a id="invalid-version-format" />
+
+**Error Message**
+
+```text
+Invalid version response format
+```
+
+**Trigger**: The version response returned by the update check could not be parsed.
+
+**Solution**: The update server may be experiencing a temporary issue; try again later.
+
+**Source Location**: `logic/appUpdate.ts:114`
+
+### Invalid deeplink payload
+
+<a id="invalid-deeplink" />
+
+**Error Message**
+
+```text
+Invalid deeplink payload / Missing resource id or provider / Missing plugin name / Unknown deeplink target
+```
+
+**Trigger**: When opening the app via a deeplink (URL scheme), the payload is invalid, or the resource ID, plugin name, or target is missing or unknown.
+
+**Solution**: Verify that the link is complete and valid; if opened from a webpage, try opening the link again.
+
+**Source Location**: `backendHandlers.ts:220/227/238/243`
+
+---
+
+## Full Error List
+
+### 1. Toast Notification Errors
+
+#### Global / Framework Level
+
+| Trigger Location | Message | Description |
+|------------------|---------|-------------|
+| `App.tsx:384` | `message` (`ACCOUNT_SESSION_EXPIRED_EVENT` payload, or fallback to `account.sessionExpired`) | Account session expired event |
+| `App.tsx:235` | `translate(messageKey)` (network account source auto-switch prompt) | Automatic account source switch on startup |
+
+#### About Page - Update Check
+
+| Trigger Location | Message Key | Description |
+|------------------|-------------|-------------|
+| `pages/settings/about/index.tsx:614` | `update.toast.noUpdate` | No updates available |
+| `pages/settings/about/index.tsx:618` | `update.toast.checkFailed` | Update check failed |
+
+#### Sponsor Plan - IAP
+
+| Trigger Location | Message Key | Description |
+|------------------|-------------|-------------|
+| `pages/settings/sponsorPlan.tsx:713` | `settings.sponsorPlan.trialLoginRequired` | Not signed in when claiming trial |
+| `pages/settings/sponsorPlan.tsx:724` | `settings.sponsorPlan.trialClaimed` | Creator Pro trial claimed successfully |
+| `pages/settings/sponsorPlan.tsx:732` | `settings.sponsorPlan.trialAlreadyUsed` | Trial already used |
+| `pages/settings/sponsorPlan.tsx:736` | `settings.sponsorPlan.trialClaimFailed` | Other failure when claiming trial |
+| `pages/settings/sponsorPlan.tsx:1273` | `settings.sponsorPlan.iapTransferred` | Subscription transfer succeeded |
+| `pages/settings/sponsorPlan.tsx:1276` | `settings.sponsorPlan.iapTransferFailed` | Subscription transfer failed |
+| `pages/settings/sponsorPlan.tsx:1286` | `settings.sponsorPlan.trialLoginRequired` | Not signed in for App Store purchase |
+| `pages/settings/sponsorPlan.tsx:1308` | `settings.sponsorPlan.iapPending` | Purchase pending |
+| `pages/settings/sponsorPlan.tsx:1312` | `settings.sponsorPlan.iapMissingTransaction` | No transaction record in response |
+| `pages/settings/sponsorPlan.tsx:1321` | `settings.sponsorPlan.iapActivated` / `iapAlreadyActivated` | Verification passed / already activated |
+| `pages/settings/sponsorPlan.tsx:1333` | `settings.sponsorPlan.iapRevoked` / `iapFailed` | Verification terminal failure |
+| `pages/settings/sponsorPlan.tsx:1340` | `settings.sponsorPlan.iapVerifyPendingRetry` | Verification transient retry |
+| `pages/settings/sponsorPlan.tsx:1347` | `settings.sponsorPlan.iapPurchaseFailed` + error | StoreKit purchase failed |
+| `pages/settings/sponsorPlan.tsx:1370` | `settings.sponsorPlan.trialLoginRequired` | Not signed in when restoring purchases |
+| `pages/settings/sponsorPlan.tsx:1388` | `settings.sponsorPlan.iapRestoreDone` | Purchases restored successfully |
+| `pages/settings/sponsorPlan.tsx:1394` | `settings.sponsorPlan.iapFailed` | Transient error while restoring purchases |
+| `pages/settings/sponsorPlan.tsx:1396` | `settings.sponsorPlan.iapRestoreEmpty` | No entitlement found when restoring purchases |
+| `pages/settings/sponsorPlan.tsx:1401` | `settings.sponsorPlan.iapFailed` | Failed to restore purchases |
+| `pages/settings/sponsorPlan.tsx:1426` | `settings.sponsorPlan.iapActivated` | Automatic entitlement activation for unfinished transaction |
+
+### 2. Rust Backend Errors
+
+#### App Lifecycle / Debugging
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `frontapi/app.rs:118` | `build.devUrl is required in debug desktop mode` | Missing `devUrl` in desktop debug mode |
+| `frontapi/app.rs:121` | `build.devUrl has no valid host/port: {url}` | Failed to parse `devUrl` |
+| `frontapi/app.rs:162` | `dev server {addr} is unavailable...` | Dev server unreachable |
+| `frontapi/app.rs:209` | `failed to probe dev server after spawn` | Failed to probe dev server after startup |
+
+#### Hot Updates
+
+All hot update commands (`hotupdate_status`, `hotupdate_check`, `hotupdate_apply`, `hotupdate_bootstrap`, `hotupdate_confirm_healthy`, `hotupdate_take_update_note`, `hotupdate_rollback`, `hotupdate_pull_patch`) return `Result<..., String>` using `.map_err(|e| e.to_string())`. User-facing messages are generated by `manager.rs` and `store.rs`.
+
+#### Firmware / App Updates
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `frontapi/device/update.rs:89` | `persist_device_version_snapshot` error | Failed to save version snapshot |
+| `frontapi/device/update.rs:121` | `Device info response not received: {err:?}` | Failed to fetch device info |
+| `frontapi/device/update.rs:158` | `Watchface list response not received: {err:?}` | Failed to fetch watchface list |
+| `frontapi/device/update.rs:214-223` | `... response not received: {err:?}` | Update check query failed |
+| `frontapi/device/update.rs:243` | `Failed to load device version snapshots: {err:?}` | Failed to load version snapshots |
+| `frontapi/device/update.rs:255` | `Failed to store device version snapshots: {err:?}` | Failed to store version snapshots |
+| `frontapi/device/update.rs:326` | `format_anyhow(&err)` | Generic update error |
+
+#### Device Sync
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `frontapi/device/sync.rs:63` | `manual input missing` | Manual sync validation failed |
+| `frontapi/device/sync.rs:71` | `NTP query failed ({server}): {err}` | NTP synchronization failed |
+
+#### Transport Diagnostics
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `frontapi/device/transport_diag.rs` | `format_anyhow(&err)` | Transport status / BLE / SPP / clear diagnostics failed |
+
+#### Core Error Formatting
+
+| Location | Function | Description |
+|----------|----------|-------------|
+| `modules/core/src/error.rs` | `format_anyhow(err: &anyhow::Error) -> String` | Renders the full `Caused by:` chain and optional backtrace; consumed by multiple `frontapi` commands |
+
+#### FrontBridge Communication Layer
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `modules/frontbridge/src/lib.rs:158` | `frontend invoke {method} dropped without response` | Oneshot channel dropped after frontend invoked Rust |
+| `modules/frontbridge/src/lib.rs:164-167` | `frontend invoke {method} failed: {error}` | Frontend explicitly reported `success: false` |
+
+### 3. WASM / Logic Layer Errors
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `logic/appUpdate.ts:114` | `Invalid version response format` | Invalid version response format |
+| `logic/stats/storage.ts:214` | `Unable to collect legacy stats from localStorage: ${error}` | Failed to collect legacy stats |
+| `backendHandlers.ts:220` | `Invalid deeplink payload` | Invalid deeplink payload |
+| `backendHandlers.ts:227` | `Missing resource id or provider` | Deeplink missing resource ID or provider |
+| `backendHandlers.ts:238` | `Missing plugin name` | Deeplink missing plugin name |
+| `backendHandlers.ts:243` | `Unknown deeplink target` | Unknown deeplink target |
+
+### 4. Local API / ServerLink
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `local_api/handlers.rs:35` | `unsupported sort: {other}` | Sort parameter validation |
+| `local_api/handlers.rs:81/130/179/249/643/676/709/744` | `app is not ready` | ServerLink app not ready |
+
+### 5. Additional Troubleshooting Tips
+
+| Error | Recommended Action |
+|-------|--------------------|
+| `settings.sponsorPlan.trialLoginRequired` | Sign in to your AstroBox account first |
+| `frontend invoke ... dropped without response` | Check whether the app was suspended by the OS and restart the app |
+| `Failed to load device version snapshots` | Check storage permissions or restart the app |

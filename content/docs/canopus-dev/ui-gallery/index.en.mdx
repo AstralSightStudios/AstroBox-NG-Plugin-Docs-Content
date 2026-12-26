@@ -1,0 +1,50 @@
+---
+title: "Aeris UI Component Library"
+description: "Aeris UI is a Canopus UI component library built for wearable devices."
+---
+
+Aeris UI is a Canopus UI component library built for wearable devices. Rather than shrinking web pages down to a tiny screen, it focuses on concrete wrist interactions: glancing at a glanceable layout, tapping quickly, and reading status at a glance. We drew inspiration from Apple's Human Interface Guidelines on how watchOS places key information where it is legible immediately, and from Liquid Glass on separating visual layers. In practice, those ideas take shape as familiar cards, capsule buttons, and status badges adapted to HyperOS design conventions.
+
+## Surface What Matters on Wrist Raise
+
+Interactions on the wrist are brief—users rarely linger to study a screen. Countdown timers therefore place remaining time at the visual center, progress rings convey "how much is left" through fill ratio, and pause/resume controls sit within easy reach. Common actions become one-tap presets, while irreversible actions like ending a timer use a confirmation slider to prevent accidental taps. Information hierarchy and interaction triggers follow the task at hand rather than forcing every screen into a single template. [Apple Human Interface Guidelines · Designing for watchOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-watchos)
+
+## Establish Hierarchy Through Materials
+
+Content cards sit on stable surfaces with clear hierarchy between primary titles, secondary descriptions, and status badges. Headers and dialogs handle navigation and confirmation; translucent materials and background blur are not merely decorative—they help users understand the relationship between the current action and the underlying page. This trade-off borrows from Liquid Glass's distinction between functional and content layers. Rounded cards carry content while capsules group actions; accent colors are reserved for selected states, progress, and primary actions so status remains legible on dark surfaces. Dark circular header buttons use semi-transparent highlights and fine strokes to suggest light across a curved surface without compromising icon clarity. [Apple Human Interface Guidelines · Materials](https://developer.apple.com/design/human-interface-guidelines/materials)
+
+## Nine-Patch & Responsive Layout
+
+### Preserve Corner Radii While Absorbing Size Changes
+
+A nine-patch splits a background asset into fixed and stretchable regions. The four corners preserve their exact geometry, the top and bottom edges stretch horizontally, the left and right edges stretch vertically, and the center fills the remaining space. As a card widens, its rounded corners and strokes keep their original proportions instead of getting squashed. [Android Developers · NinePatch](https://developer.android.com/develop/ui/views/graphics/drawables#nine-patch)
+
+Aeris UI's nine-slice model requires only four corner pieces and a single uniform fill texture reused across all four edges and the center. `NineSliceLayout::measure` computes the position and size of all nine regions; standard corners are 38 × 38 px, and when space is tight, corners are clamped to half the available width or height. Today's default card surface is pre-composited into a single 328 × 98 px bitmap during asset generation, so the device renders it with a single LVGL image object. [Nine-slice layout source](https://github.com/ClaralightDesign/Aeris-UI/blob/c6e9917/crates/aeris-ui/src/nine_slice.rs) · [Jump Card](./card.mdx)
+
+Fixed-height capsule buttons use three slices on device: left, center, and right. At standard sizes, each end cap is 80 px wide while the center stretches with the button width. Given 336 px of available page width, `page::button_in` insets 3 px on each side to produce a 330 px button whose center spans 170 px. Button labels are laid out independently—the three bitmap slices only draw the surface, so changing text never affects slicing. [Button](./capsule-button.mdx) · [Slice drawing source](https://github.com/ClaralightDesign/Aeris-UI/blob/c6e9917/crates/aeris-ui/src/device/lv.rs#L336)
+
+### Allocate Space by Safe Area
+
+`Viewport` stores both the screen bounds and the rectangular safe area. `page::screen_in` creates the page root object from the screen bounds, and `Viewport::content()` converts the safe area into a `Rect` relative to the page root. You can pass this rectangle to `scroll_in` or subdivide it for buttons and input controls. Numeric Wheel lays out 1–3 columns based on available width, shrinking column gaps first and then column widths down to a minimum of 72 px per column while centering the group. [Page](./page.mdx) · [Numeric Wheel](./numeric-wheel.mdx)
+
+`device::display_profile()` returns the current screen profile. Layout components can inspect the width inside `Viewport::content()` to decide between single- and multi-column layouts, while default font sizes scale by the device's apx ratio. Examples with a "Preview Device" menu re-render with the selected device's resolution, safe area, and font sizes while preserving current styles and parameters. [Adaptive Layout & apx](./adaptive-layout.mdx)
+
+## Use Motion to Explain State Changes
+
+Motion starts from touch points and state transitions rather than tacking entrance animations onto everything. Checkbox squares transition color and opacity smoothly while the checkmark or dash scales from the center, leaving the card and text stationary. Stepped sliders match the filled track segments to the active step, giving consistent feedback whether tapping the ends or dragging the track. Tapping a checkbox repeatedly redirects the animation smoothly from the current frame toward the new target instead of snapping back to the start. See [Multi-select Card](./checkbox.mdx) and [Stepped Slider](./stepped-slider.mdx). [Apple Human Interface Guidelines · Motion](https://developer.apple.com/design/human-interface-guidelines/motion)
+
+## How Code Implements Design
+
+| Layer | Implementation |
+| --- | --- |
+| Layout & Theme | Rust defines screen safe areas, nine-slice dimensions, semantic colors, and motion curves. Themes customize surfaces via background, text, accent, switch, status, and progress-ring colors. |
+| Device Components | Aeris UI composes bitmaps, glyphs, and interactive layers on top of LVGL. Components draw state and receive events, while the app handles timing, persistence, and business logic. |
+| Interactive Docs | The web gallery runs shared Rust components and bitmap assets via WebAssembly. You can tap or drag components directly in the docs and integrate the exact same API on device. |
+
+Components must be created on the UI thread. Pages own object lifetimes, business callbacks pass state to components, and pages advance frame-based animations when transitions are needed. With this separation, backdrops, icons, and labels respond independently to state changes—scaling an icon never shifts card layout or hit targets. Start with [Page](./page.mdx), [Jump Card](./card.mdx), and [Theme Generator](./theme.mdx) for implementation details.
+
+Integrate Aeris UI into your Canopus module by following [Getting Started](./getting-started.mdx), or browse the [Component Catalog](./components.mdx) for interactive previews and Rust usage.
+
+To debug your Aeris UI app in a browser, use [Aeris DevBox](/en/docs/canopus-dev/devbox) to inspect devices side by side, view hot-reload results, profile draw times, or rotate 3D layers—plus browse bitmaps, tune theme colors, and export fonts in the Assets panel. The built-in Gallery has moved to `examples/gallery` in the Aeris UI repository; run `cargo aeris-devbox --demo` at the repo root to compare Xiaomi Smart Band 10 Pro, Xiaomi Smart Band 11, and REDMI Watch 6. Native Gallery install packages target Xiaomi Smart Band 10 Pro and REDMI Watch 6—once installed, click **Open UI** from the module details page in Canopus Manager. [Gallery source and build instructions](https://github.com/ClaralightDesign/Aeris-UI/tree/c6e9917/examples/gallery)
+
+If you have a Xiaomi Smart Band 10 Pro, try our early-access Gallery on real hardware: [https://abox.run/open?source=beta&code=BJA79SYNCQ](https://abox.run/open?source=beta&code=BJA79SYNCQ)

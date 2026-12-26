@@ -1,0 +1,18 @@
+{
+  "title": "Canopus Developer Docs",
+  "icon": "FileCode",
+  "description": "Canopus module SDK, development concepts, and publishing guidelines",
+  "root": true,
+  "pages": [
+    "index",
+    "getting-started",
+    "module-project",
+    "sdk",
+    "app-lifecycle",
+    "performance",
+    "release",
+    "ui-gallery",
+    "devbox",
+    "mirage"
+  ]
+}

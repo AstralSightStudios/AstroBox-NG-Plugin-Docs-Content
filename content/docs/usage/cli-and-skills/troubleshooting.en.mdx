@@ -1,0 +1,149 @@
+---
+title: Troubleshooting
+description: Troubleshoot common errors when using the AstroBox CLI
+---
+
+## Cannot Connect to AstroBox
+
+### Symptom
+
+```
+Could not reach AstroBox at http://127.0.0.1:10721. Is AstroBox running?
+```
+
+### Resolution
+
+1. Confirm that the AstroBox desktop app is running
+2. Wait a few seconds for the local API service to finish initializing
+3. Re-run the command
+
+## Device Not Found
+
+### Symptom
+
+```
+Device not found: 3C:AF:B7:ED:C6:92
+```
+
+### Resolution
+
+1. Run `npx astrobox-cli device list` to view all saved devices
+2. Verify the MAC address format (case-insensitive, but colon separators must be preserved)
+3. If it is a new device, use `device connect` instead of `device show`
+
+## No Connected Device During Installation
+
+### Symptom
+
+```
+Install error: 没有已连接的设备，请先连接设备
+```
+
+*(No connected device found; please connect a device first.)*
+
+### Resolution
+
+1. Check device status:
+   ```bash tab="Run via npx"
+   npx astrobox-cli status
+   ```
+
+   ```bash tab="Global Install"
+   astrobox-cli status
+   ```
+2. If the device is saved but disconnected, retrieve its `AuthKey` and reconnect:
+   ```bash tab="Run via npx"
+   npx astrobox-cli device show <addr>
+   npx astrobox-cli device connect --name "..." --addr "..." --authkey "..."
+   ```
+
+   ```bash tab="Global Install"
+   astrobox-cli device show <addr>
+   astrobox-cli device connect --name "..." --addr "..." --authkey "..."
+   ```
+3. Prompt the user to tap confirm on the physical device
+4. Re-run the installation command
+
+## npx Cache Conflict (`ENOTEMPTY`)
+
+### Symptom
+
+An `ENOTEMPTY` or npm cache rename error appears when running multiple CLI commands.
+
+### Resolution
+
+1. Clear the npx cache:
+   ```bash
+   rm -rf ~/.npm/_npx/*
+   ```
+2. Re-run the command
+3. Avoid running multiple `npx astrobox-cli` commands in parallel; run them sequentially instead
+
+### Automated Handling
+
+Use the helper script provided in AstroBoxSkills to handle this issue automatically:
+
+```bash
+python scripts/run_abcli.py <command> [options]
+```
+
+## Search Returns No Results
+
+### Symptom
+
+`provider page --keyword "xxx"` returns an empty list.
+
+### Resolution
+
+1. **Refresh the provider cache first**:
+   ```bash tab="Run via npx"
+   npx astrobox-cli provider refresh OfficialV2
+   ```
+
+   ```bash tab="Global Install"
+   astrobox-cli provider refresh OfficialV2
+   ```
+2. Check your keyword spelling or try a broader keyword
+3. Verify that the provider state is `Ready`:
+   ```bash tab="Run via npx"
+   npx astrobox-cli provider state OfficialV2
+   ```
+
+   ```bash tab="Global Install"
+   astrobox-cli provider state OfficialV2
+   ```
+
+## Invalid Connection Type
+
+### Symptom
+
+```
+Invalid connectType: xxx. Must be "SPP" or "BLE".
+```
+
+### Resolution
+
+Use `--connectType SPP` (default) or `--connectType BLE`.
+
+## Request Failed (Non-2xx HTTP Status)
+
+### Symptom
+
+```
+Request failed with 404 Not Found
+```
+
+### Resolution
+
+1. Read the response body in the error message carefully—it usually explains the exact cause
+2. Verify that the provider name, resource ID, or parameters are valid
+3. For `provider download`, verify that the `--device` key is accurate (it must be extracted from the `provider item` output)
+
+## General Troubleshooting Checklist
+
+When encountering any issue, check the following in order:
+
+1. **Is AstroBox running?** → `npx astrobox-cli status`
+2. **Is Node.js >= 20?** → `node --version`
+3. **Is the local port reachable?** → Check whether `127.0.0.1:10721` is accessible
+4. **Are parameters valid?** → Cross-check against `provider list`, `device list`, etc.

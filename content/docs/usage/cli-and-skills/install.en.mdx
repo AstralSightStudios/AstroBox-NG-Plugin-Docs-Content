@@ -1,0 +1,101 @@
+---
+title: Installation & Setup
+description: Install the AstroBox CLI and configure your runtime environment
+---
+
+## Prerequisites
+
+Before getting started, ensure your environment meets the following requirements:
+
+- **Node.js >= 20** — The CLI is built on Node.js; older versions may not run properly.
+- **AstroBox Desktop Running** — The CLI communicates with AstroBox over its local API (`127.0.0.1:10721`), so the desktop app must remain running.
+
+Check your Node.js version:
+
+```bash
+node --version
+```
+
+## Installation Methods
+
+### Method 1: Run via npx (Recommended)
+
+No global installation required; invoke the latest version directly with `npx`:
+
+```bash
+npx astrobox-cli <command>
+```
+
+This is ideal for occasional use or if you always want to run the latest version.
+
+### Method 2: Global Installation
+
+If you use the CLI frequently, installing it globally is recommended:
+
+```bash
+npm install -g astrobox-cli
+```
+
+Once installed, you can run it directly:
+
+```bash
+astrobox-cli <command>
+```
+
+### Method 3: Run from Source (Developers)
+
+If you need to modify the CLI source code or contribute to development, clone the repository and run it locally:
+
+```bash
+git clone https://github.com/AstralSightStudios/AstroBoxCli.git
+cd AstroBoxCli
+pnpm install
+pnpm cli <command>
+```
+
+Common development commands:
+
+| Command | Description |
+|------|------|
+| `pnpm install` | Install dependencies |
+| `pnpm dev` | Development watch mode |
+| `pnpm typecheck` | Type checking |
+| `pnpm build` | Build production bundle |
+| `pnpm cli <command>` | Run the CLI locally |
+
+## Verify Installation
+
+After installation, verify that the CLI works properly:
+
+```bash tab="Run via npx"
+npx astrobox-cli --version
+```
+
+```bash tab="Global Install"
+astrobox-cli --version
+```
+
+If the AstroBox desktop app is running, you can also check the connection status:
+
+```bash tab="Run via npx"
+npx astrobox-cli status
+```
+
+```bash tab="Global Install"
+astrobox-cli status
+```
+
+Sample output when working normally:
+
+```
+AstroBox: connected
+Devices: 1
+- Xiaomi Smart Band 9 Pro C692 (3C:AF:B7:ED:C6:92) [connected]
+```
+
+If the first line shows a different status, verify that the AstroBox desktop app is running.
+
+## Notes
+
+- **Concurrency Limit**: Running multiple `npx astrobox-cli` processes simultaneously can trigger npm cache conflicts (`ENOTEMPTY`). Execute commands sequentially rather than in parallel.
+- **Network Requirement**: `provider` commands require internet access to refresh provider caches and download resources.

@@ -1,0 +1,64 @@
+---
+title: Quick Start
+description: Install the Canopus CLI and build your first Rust module
+---
+
+**Rust is recommended for new modules.** Nobody loves writing Rust more than we do, so below we will get started with the `rust-ui` template. When porting existing C code, create a C project with `canopus new hello_c`.
+
+## Installing the Toolchain
+
+We natively support and recommend developing on macOS or Linux. Windows users will just have to put up with setting up WSL2. First install Rust and Cargo via [rustup](https://www.rust-lang.org/tools/install) (let an AI agent handle it if you get stuck—just don't use PowerShell, or switch to a Mac if all else fails). Even if you develop in C, you still need Cargo to install the CLI.
+
+```bash tab="macOS"
+brew install llvm lld
+export PATH="$(brew --prefix llvm)/bin:$PATH"
+```
+
+```bash tab="Debian / Ubuntu"
+sudo apt install clang lld llvm curl
+```
+
+Rust modules require the `thumbv8m.main-none-eabi` target:
+
+```bash
+rustup target add thumbv8m.main-none-eabi
+```
+
+Install the CLI and download the SDK:
+
+```bash
+cargo install canopus-cli --locked
+canopus sdk update
+canopus doctor
+```
+
+`canopus sdk status` shows the currently active SDK. If you already have the source tree, you can set `CANOPUS_ROOT`; if you use the downloaded SDK, run `canopus sdk update` to keep it up to date. See the [CLI Command Reference](https://github.com/AstralSightStudios/Canopus/blob/main/docs/cli.md).
+
+## Xiaomi Smart Band 9 / 9 Pro / 10 / 11 and REDMI Watch 6
+
+Xiaomi Smart Band 9 / 9 Pro / 10 / 11 and REDMI Watch 6 all use a segmented loader and can load `portable` modules directly, so omit `--target` when creating a project (see the [Installation Guide](/en/docs/usage/canopus/install) for exact supported firmware versions).
+
+```bash
+canopus new hello_canopus --lang rust --ui
+cd hello_canopus
+canopus build
+canopus package
+canopus package verify dist/hello_canopus-0.1.0.canopus
+```
+
+The source code is in `src/lib.rs`, and the ELF is at `build/hello_canopus.elf`. Select `dist/hello_canopus-0.1.0.canopus` when installing. After enabling the module, click "Open UI" on the module details page in the manager to see a page with a counter and a switch.
+
+## Xiaomi Smart Band 10 Pro
+
+Xiaomi Smart Band 10 Pro requires specifying `--target`. Using `3.101.043` as an example, run the following in the parent directory of your new project:
+
+```bash
+canopus target info xiaomi-band-10-pro-3.101.043
+canopus new hello_band --lang rust --ui --target xiaomi-band-10-pro-3.101.043
+cd hello_band
+canopus package --build
+```
+
+`canopus new --list` lists the built-in templates in the SDK. C projects also support `--ui` and `--target`, with source files located at `src/<module-id>.c`.
+
+[Install Modules in Mirage](/en/docs/canopus-dev/mirage#installing-a-canopus-module) · [Install Modules on a Real Device](/en/docs/canopus-dev/release#真机测试)

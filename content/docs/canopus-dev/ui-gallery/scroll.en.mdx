@@ -1,0 +1,172 @@
+---
+title: "Scroll Area"
+description: "Browse vertical content between a fixed header bar and a bottom fade."
+---
+
+A scroll container places a column of content inside a vertically draggable region. It only handles scrolling and clipping without creating a header bar or fade mask; the list extends underneath both the header bar and the bottom fade so content appears to pass smoothly between the two layers.
+
+```rust title="Rust"
+use aeris_ui::{
+    device::{assets, cards, lv, page},
+    geometry::Rect,
+    page_indicator::INDICATOR_HEIGHT,
+};
+```
+
+<AerisPreview component="scroll" title="Scroll Area Preview">
+
+```rust title="Basic Usage"
+use aeris_ui::{
+    device::{assets, cards, lv, page},
+    geometry::Rect,
+    page_indicator::INDICATOR_HEIGHT,
+};
+use canopus_target_private::lvx_object_clear_flag;
+
+const HEIGHT: i32 = 312;
+let list = unsafe { page::scroll_in(root, Rect::new(0, 0, page::WIDTH, HEIGHT)) };
+if !list.is_null() {
+    // Leave scroll room for the bottom fade.
+    lv::style(list, 17, INDICATOR_HEIGHT as u32);
+    for (index, title) in ["One", "Two", "Three", "Four", "Five", "Six"]
+        .into_iter()
+        .enumerate()
+    {
+        let y = page::PAGE_TOP + 8 + index as i32 * 112;
+        unsafe { cards::jump_card(list, y, title, "Drag to scroll") };
+    }
+
+    let fade = unsafe {
+        lv::image(root, assets::FOOTER_BACKGROUND, 0, HEIGHT - INDICATOR_HEIGHT)
+    };
+    if !fade.is_null() {
+        unsafe { lvx_object_clear_flag(fade, lv::CLICKABLE | lv::SCROLLABLE) };
+    }
+    unsafe { page::right_header(root, "Scroll\0", on_back) };
+}
+```
+
+</AerisPreview>
+
+The list, bottom fade, and header bar are sibling objects. The list is not a child of the fade layer or the header bar; stacking them and relying on z-order and clipping produces the transition effect.
+
+## Anatomy
+
+| Part | Description |
+| --- | --- |
+| Scroll region | Vertical scroll object sized to the passed rectangle; child coordinates are relative to it. |
+| Content | List items such as cards, which can extend taller than the visible region. |
+| Bottom padding | Set with `lv::style(list, 17, ...)` so the last item can scroll clear of the fade. |
+| Fade layer | `FOOTER_BACKGROUND` bitmap placed above the list as a sibling, with click interception disabled. |
+| Header bar | Created separately; does not scroll with the list. |
+
+## Examples
+
+### Computing Padding from Mounted Bars
+
+First create the vertical scroll region using `viewport.vertical_content()`, then call `page::scroll_bars(list, Some(&header), Some(&indicator))` to compute top and bottom padding from the mounted header and page indicator bars. Controls mounted inside are laid out starting from the padded content origin. When only one fixed bar is present, pass `None` for the other. You can also use `page::scroll_with_bars` to create a full-screen scroll region and apply padding in one call.
+
+### Custom Visible Height
+
+`bounds.x` and `bounds.y` set the scroll region's position in its parent, while width and height define the clipping bounds:
+
+```rust title="Custom Region"
+let list = unsafe {
+    page::scroll_in(root, Rect::new(0, page::PAGE_TOP, page::WIDTH, 312))
+};
+```
+
+### Listening to Scroll Events
+
+The scroll region is a standard LVGL object, so you can register scroll events directly on it:
+
+```rust title="Scroll Callback"
+use aeris_ui::device::lv;
+use canopus_target_private::lvx_event_add;
+
+unsafe {
+    lvx_event_add(list, on_scroll, 12, core::ptr::null_mut());
+}
+
+extern "C" fn on_scroll(_event: lv::Obj) {
+    // Read scroll offset to update page indicators or fade state.
+}
+```
+
+### Combining with a Pager
+
+Each page inside a pager can host its own vertical scroll container. Horizontal drags are handled by the pager, while vertical drags go to the list:
+
+```rust title="List Inside a Pager"
+let slide = unsafe { lv::page(pager, index as i32 * page::WIDTH, page::WIDTH, 312) };
+let list = unsafe { page::scroll_in(slide, Rect::new(0, 0, page::WIDTH, 312)) };
+```
+
+### Scaling Cards on Scroll
+
+Pass `ScrollOptions { reveal_cards_on_scroll: true }` to `page::scroll_with_options`, `scroll_in_with_options`, or `scroll_with_bars_and_options` to scale and fade cards inside the scroll container based on their position:
+
+- The scale anchor is at the top center of each card. A card reaches 100% scale once its top edge enters 16 apx above the bottom of the viewport: 100 px on Xiaomi Smart Band 10 Pro, 88 px on Xiaomi Smart Band 11, and 108 px on REDMI Watch 6.
+- Minimum scale is 40% on Xiaomi Smart Band 11, and 70% on Xiaomi Smart Band 10 Pro and REDMI Watch 6; opacity simultaneously fades from 0 to the card's current opacity.
+- When over-scrolling past the top of the list and bouncing back, scaling is computed the same way from each card's distance to the viewport bottom and restores once settled.
+- Cards in the component library register with the nearest scroll container upon creation, including Jump Card, Status Card, Choice Card, Checkbox, and Stepped Slider. Press scaling and scroll scaling compose cleanly without overwriting each other.
+- Browser previews skip this motion when the system "Reduce motion" preference is enabled.
+
+This option is enabled on the Gallery home page and in DevBox's Scroll Container Reference. It defaults to `false`; leave it at the default when you only need plain scrolling and clipping.
+
+## API Reference
+
+### `page::scroll_in`
+
+```rust
+pub unsafe fn scroll_in(parent: Obj, bounds: Rect) -> Obj
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `parent` | `Obj` | Page root object or another valid parent object. |
+| `bounds` | `Rect` | Position and clipping bounds relative to the parent object. |
+
+Returns the scroll object, or a null pointer if the parent is invalid. Creation enables the clickable flag and disables scroll chaining so scrolling does not propagate to parent containers.
+
+### Scroll Options & Full-Height Lists
+
+| Function | Description |
+| --- | --- |
+| `scroll_with_options(parent, options)` | Creates a list in the default viewport's safe area with optional `reveal_cards_on_scroll`. |
+| `scroll_in_with_options(parent, bounds, options)` | Creates a list within the specified rectangle and applies scroll options. |
+| `scroll_with_bars_and_options(parent, viewport, header, footer, options)` | Creates a full-height list using `viewport.scroll_bounds()` and sets padding from the header and footer bars. |
+| `ScrollOptions` | Currently contains `reveal_cards_on_scroll: bool`, defaulting to `false`. |
+
+On REDMI Watch 6, `scroll_with_bars_and_options` reserves an extra 4 px for the bottom fade so the last item does not sit flush against the page indicator dots.
+
+### Related Entry Points
+
+| Function | Description |
+| --- | --- |
+| `scroll(parent)` | Creates a list in the default viewport's safe area. |
+| `assets::FOOTER_BACKGROUND` | Bottom fade bitmap. |
+| `page_indicator::INDICATOR_HEIGHT` | Fade layer height, 94 px. |
+
+## Theme & Styling
+
+- The scroll region background is transparent, letting the page background show through the list.
+- The fade uses the component library's bottom mask bitmap tinted by `Color::Background`; when the theme background changes, the fade updates to the new background color.
+- Cards and header bars use their own semantic colors and assets.
+
+## Interaction & Adaptation
+
+- The scroll region covers the entire rectangle; click callbacks on list items must be bound individually.
+- Child coordinates originate at the top-left of the scroll region, not the page origin.
+- Ensure the last item can scroll above the fade layer by adding bottom padding—typically 94 px.
+- On REDMI Watch 6, lists use `scroll_bounds()` with 6 px horizontal margins, 8 px card spacing, and an extra 4 px clearance for the bottom fade.
+- Clear `CLICKABLE` and `SCROLLABLE` flags on the fade layer so it does not block drag gestures.
+- Create on the UI thread; the list is deleted together with the root object when the page is destroyed.
+
+## Related Components
+
+- [Page](./page.mdx): Hosts the list, header bar, and fade layer.
+- [Page Indicator](./pager.mdx): Horizontal switching across pages containing scrollable lists.
+- [Jump Card](./card.mdx): Common form for list items.
+
+Device entry point: `device::page::scroll_in`

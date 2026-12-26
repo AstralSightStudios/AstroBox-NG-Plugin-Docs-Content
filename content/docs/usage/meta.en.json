@@ -1,0 +1,20 @@
+{
+  "title": "AstroBox User Documentation",
+  "icon": "BookOpen",
+  "description": "User guides and usage instructions for AstroBox",
+  "root": true,
+  "pages": [
+    "---Welcome---",
+    "index",
+    "install",
+    "connection",
+    "account",
+    "resource",
+    "---In-App Features---",
+    "custom",
+    "errors",
+    "---Ecosystem & Extensions---",
+    "canopus",
+    "cli-and-skills"
+  ]
+}

@@ -1,0 +1,82 @@
+---
+title: GitHub Account
+description: Configure and sign in to your GitHub account in CreatorConsole.
+---
+
+import Image from "next/image";
+
+In CreatorConsole, your GitHub account is primarily used to submit and manage resources through CreatorConsole.
+
+## Preparing Your Account
+
+If you don't have an account yet, go to the [GitHub sign-up page](https://github.com/signup) and follow the prompts to register and verify your email. Your username will be used for resource repositories and commit history, so choose a stable, recognizable name. For registration or sign-in issues, refer to the [GitHub Docs](https://docs.github.com/en/account-and-profile).
+
+## Setting Up 2FA
+
+Two-factor authentication (2FA) combines two different factors to verify a user's identity. Starting March 13, 2023, GitHub began progressively requiring all users to enable 2FA.
+
+After signing in to GitHub, go to [Settings > Password and authentication](https://github.com/settings/security) and follow the prompts under **Two-factor authentication** to set up an authenticator app or another available method.
+
+Recommended apps:
+
+<Cards>
+  <Card
+    icon={<Image src="/assets/images/docs/creator-tools/account/xiaomi-passwords.webp" alt="" width={32} height={32} className="rounded-lg" />}
+    title="Passwords"
+  >
+    Xiaomi
+  </Card>
+  <Card
+    icon={<Image src="/assets/images/docs/creator-tools/account/apple-passwords.webp" alt="" width={32} height={32} className="rounded-lg" />}
+    title="Passwords"
+    href="https://apps.apple.com/cn/app/passwords/id6473799789"
+  >
+    Apple
+  </Card>
+  <Card
+    icon={<Image src="/assets/images/docs/creator-tools/account/microsoft-authenticator.webp" alt="" width={32} height={32} className="rounded-lg" />}
+    title="Microsoft Authenticator"
+    href="https://play.google.com/store/apps/details?id=com.azure.authenticator"
+  >
+    Microsoft
+  </Card>
+  <Card
+    icon={<Image src="/assets/images/docs/creator-tools/account/google-authenticator.webp" alt="" width={32} height={32} className="rounded-lg" />}
+    title="Google Authenticator"
+    href="https://play.google.com/store/apps/details?id=com.google.android.apps.authenticator2"
+  >
+    Google
+  </Card>
+</Cards>
+
+Follow the steps to enable 2FA, and keep a cold backup (print them out and store them physically) of your **Recovery codes** so you can recover your account if you lose your phone or have trouble with your authenticator app. Never commit your recovery codes to a resource repository.
+
+## Signing In to CreatorConsole
+
+### 1. Start Sign-In
+
+Click the account button in the top-left corner of CreatorConsole, then select **Sign In with GitHub** under **Sign In to New Account**. CreatorConsole will display a one-time device code and the GitHub device sign-in URL.
+
+![](/assets/images/docs/creator-tools/account/1.webp)
+
+### 2. Enter the Device Code
+
+Open the URL shown in CreatorConsole in your browser, typically [github.com/login/device](https://github.com/login/device). After signing in to GitHub, enter the one-time code displayed in CreatorConsole and click **Continue**.
+
+![](/assets/images/docs/creator-tools/account/3.webp)
+
+The device code is a sign-in credential. Only enter the code currently displayed by CreatorConsole—never enter a code sent to you by someone else.
+
+### 3. Confirm Authorization
+
+Verify that the confirmation page shows the GitHub account you intend to sign in with in CreatorConsole. If it is the right account, click **Continue** and follow GitHub's prompts to complete authorization; if it is the wrong account, select **Use a different account**.
+
+![](/assets/images/docs/creator-tools/account/2.webp)
+
+Once authorization is complete, return to CreatorConsole. When your GitHub account information appears in the account menu, sign-in is successful and you can proceed to create or submit resources.
+
+## Signing In Again
+
+If the device code expires, click **Sign In with GitHub** in CreatorConsole again to get a new code. If authorization repeatedly fails, confirm that the correct account is signed in to your browser and that 2FA is completed, then start the sign-in flow again.
+
+If you encounter `Network Error` or `Timeout exceeded`, switch your network environment and retry a few times.

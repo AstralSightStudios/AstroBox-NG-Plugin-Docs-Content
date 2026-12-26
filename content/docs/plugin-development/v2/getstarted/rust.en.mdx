@@ -1,0 +1,367 @@
+---
+title: Rust Plugin Development Quickstart
+---
+
+> This guide is aimed at **developers who know the basics of Rust, but are encountering WASI / WIT / Component Model for the first time**. Nobody here is going to hold your hand through Rust syntax—no matter how many times you beg... probably...?
+
+If you are Vibe Coding, please use a capable enough model (we recommend `gpt-5.4 xhigh` / `claude-opus-4.6-thinking`), ideally an agentic model, and feed this document to it.
+
+---
+
+## What We Are Writing
+
+<img src="/assets/images/docs/plugin-dev/getstarted/plugin-arch.webp" alt="AstroBox plugin architecture diagram" width={200} height={200} />
+
+**An AstroBox plugin is a Rust `lib` compiled into a `wasm32-wasip2` WebAssembly Component.**
+
+It is not a regular CLI program, nor is it WebAssembly-for-the-web, and it is definitely not a Tokio server or backend service. It is a **"sandboxed Rust component" running inside the AstroBox Host**, communicating with the Host in a **strongly typed, asynchronous, and safe** manner through **WIT-defined interfaces**.
+
+---
+
+## The Holy Trinity!
+
+<img src="/assets/images/docs/plugin-dev/getstarted/trinity.webp" alt="Holy Trinity animation" width={100} height={100} />
+
+You must memorize these three concepts! Otherwise I'm finishing my pink Monster Energy and coming after you!
+
+### Host / Plugin Is a "Component Boundary", Not a "Process"
+
+- **Host (AstroBox)**: Provides capabilities (UI, devices, system, communication)
+- **Plugin (Your Rust code)**: Implements logic, handles events, calls the Host
+
+There is **no shared memory and no direct syscalls** between the two: every interaction must go through WIT interfaces.
+
+---
+
+### WIT Is the Interface Contract Between Plugin and Host
+
+WIT files define which functions can be called, the shape of data structures, which operations are synchronous or asynchronous, and which events the Host calls back into the plugin.
+
+You don't write ABI / FFI glue yourself—`wit-bindgen` generates the Rust bindings for you.
+
+See [WIT Files](../general/wit-files) for details.
+
+---
+
+### `future<T>` Is Not the Same as `async fn -> T`
+
+In WIT / Component Model, `future<T>` is an **async promise across the component boundary**, which appears on the Rust side as `FutureReader<T>`.
+
+That's why you'll see:
+
+```rust
+fn on_event(...) -> FutureReader<String>
+```
+
+Instead of:
+
+```rust
+async fn on_event(...) -> String
+```
+
+---
+
+## Environment Setup
+
+### Install Rust
+
+<img src="/assets/images/docs/plugin-dev/getstarted/rust-crab.webp" alt="Rust crab animation" width={150} height={150} />
+
+👉 [https://www.rust-lang.org/learn/get-started](https://www.rust-lang.org/learn/get-started)
+
+On Windows, follow the installer prompts to set up the MSVC toolchain.
+
+---
+
+### Install Python 3
+
+The plugin template includes a Python script for building and packaging.
+
+👉 [https://www.python.org/downloads/](https://www.python.org/downloads/)
+
+---
+
+### Install the AstroBox Plugin Target
+
+```bash
+rustup target add wasm32-wasip2
+```
+
+AstroBox V2 is currently based on WASI Preview 2. Support for `wasi-p3` will come in the future, and **existing plugins will continue working without modification**.
+
+---
+
+## Create Your First Plugin Project
+
+### Clone the Project Template
+
+```bash
+git clone --recurse-submodules https://github.com/AstralSightStudios/AstroBox-NG-Plugin-Template-Rust
+cd AstroBox-NG-Plugin-Template-Rust
+```
+
+---
+
+### Inspect the Project Structure Like a Gentleperson
+
+<img src="/assets/images/docs/plugin-dev/getstarted/project-structure.webp" alt="Project structure inspection meme" width={150} height={150} />
+
+```text
+.
+├── Cargo.toml
+├── scripts           # Preconfigured build helper scripts
+├── src
+│   ├── lib.rs        # Plugin entry point (where you'll make most changes)
+│   └── logger.rs     # tracing logger initialization
+└── wit               # (submodule) Host / Plugin WIT interface definitions
+```
+
+`wit/` is a **submodule** containing the WIT interface definition files. See [WIT Files](../general/wit-files) for details.
+
+When AstroBox upgrades, it only **adds new interfaces and never breaks old ones**.
+
+---
+
+### Run Your First Build
+
+You're not a human compiler (~or are you?~), so running an actual build right away will help you understand the project layout. Here is how to use the template's Python script:
+
+```shell
+# Debug build into the dist folder
+python scripts/build_dist.py
+
+# Release build into the dist folder and package as .abp
+python scripts/build_dist.py --release --package
+```
+
+---
+
+## A First Look at `lib.rs`
+
+Don't get intimidated by all the macros and `impl` blocks—let's focus on three key parts first:
+
+### `wit_bindgen::generate!`
+
+```rust
+wit_bindgen::generate!({
+    path: "wit",
+    world: "psys-world",
+    generate_all,
+});
+```
+
+This macro does three things:
+
+**Imports the Host's WIT interfaces as Rust modules**
+
+```rust
+psys_host::dialog::show_dialog(...)
+```
+
+**Generates the Guest traits you must implement**
+
+```rust
+lifecycle::Guest
+event::Guest
+```
+
+**Generates the runtime glue required for async bridging** (`FutureReader` / `spawn` / `block_on`)
+
+---
+
+### Plugin Lifecycle: `on_load`
+
+```rust
+impl lifecycle::Guest for MyPlugin {
+    fn on_load() {
+        logger::init();
+        tracing::info!("Hello AstroBox V2 Plugin!");
+    }
+}
+```
+
+Automatically called when the plugin is loaded. This is a synchronous function, ideal for initializing logging, scanning devices, and registering events.
+
+---
+
+### Event Entry Points: `on_event` / `on_ui_event`
+
+```rust
+impl event::Guest for MyPlugin {
+    fn on_event(...) -> FutureReader<String> { ... }
+    fn on_ui_event(...) -> FutureReader<String> { ... }
+}
+```
+
+This is where 90% of your plugin logic enters—honestly, I prefer thinking of it as a **dispatcher**, because that's pretty much what it is.
+
+---
+
+## What the Heck Is `FutureReader`?
+
+### Why Can't I Just Unleash `async fn`?
+
+When writing AstroBox plugins in Rust, you will inevitably get startled and instinctively try throwing an `async fn` at `FutureReader` as if casting Rust-jutsu 🥷.
+
+Memes aside, you really can't do that—because **the Host and the plugin do not share the same executor, runtime, or threading model**.
+
+That's why WIT defines:
+
+```wit
+on-event: func(...) -> future<string>
+```
+
+---
+
+### True, dude
+
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;———XQC
+
+<img src="/assets/images/docs/plugin-dev/getstarted/xqc-meme.webp" alt="XQC meme" width={100} height={100} />
+
+The right way looks like this:
+
+```rust
+let (writer, reader) = wit_future::new::<String>(|| "".to_string());
+
+wit_bindgen::spawn(async move {
+    // You can await host interfaces here
+    writer.write("result".to_string()).await.unwrap();
+});
+
+reader
+```
+
+Think of it as a **oneshot channel + promise**:
+
+- `reader`: handed straight back to the Host ("I'll get you what you asked for in a moment!")
+- `writer`: finishes your task (
+
+---
+
+### `spawn` Is Not `tokio::spawn`
+
+Some desktop-app concurrency wizards love sprinkling `tokio::spawn` everywhere, but that obviously won't fly here. Instead, you use:
+
+```rust
+wit_bindgen::spawn(async { ... });
+```
+
+And do NOT treat it as a "WASI version of `tokio::spawn`". It is a Component Model / `wit-bindgen` bridging mechanism meant to pair with the `writer` / `FutureReader` returned by `wit_future::new()`. Its purpose is to attach an async computation to a **cross-component `future<T>`**, not to act as a general-purpose executor for spawning detached background tasks all over the place.
+
+- ❌ Do not treat `wit_bindgen::spawn` as `tokio::spawn`
+- ❌ Do not expect to use it to launch background tasks unrelated to a `FutureReader`
+- ✅ It is the right tool only when writing a result back to `writer` and returning `reader` to the Host
+- ✅ If you simply need to run an async Host call to completion inside synchronous code and get its result, use `wit_bindgen::block_on`
+
+---
+
+## Calling Async Host Interfaces from Synchronous Functions
+
+`on_load` is synchronous, yet almost all Host interfaces return `future<T>`. Your first instinct might be `tokio::block_on`, spinning up your own executor, or cramming things into `spawn`. All of those are wrong.
+
+In AstroBox plugins, to synchronously wait on an async Host call, **just use `wit_bindgen::block_on`**:
+
+```rust
+wit_bindgen::block_on(async {
+    let result = psys_host::dialog::show_dialog(...).await;
+});
+```
+
+Keep a few things in mind:
+
+- ✅ You can use `block_on` inside lifecycle functions
+- ⚠️ Never `block_on` an async operation that waits for user interaction (such as `dialog`) inside `on_load`
+- ❌ Do not block inside event callbacks; return a `FutureReader` directly instead
+
+---
+
+## Your First End-to-End Call: Pop Up a Dialog
+
+```rust
+psys_host::dialog::show_dialog(
+    DialogType::Alert,
+    DialogStyle::System,
+    &DialogInfo {
+        title: "Plugin Alert".into(),
+        content: "Plugin is running".into(),
+        buttons: vec![DialogButton {
+            id: "ok".into(),
+            primary: true,
+            content: "OK".into(),
+        }],
+    },
+).await;
+```
+
+From this, you can see the WIT → Rust mapping pattern:
+
+| WIT         | Rust                         |
+| ----------- | ---------------------------- |
+| `enum`      | Rust `enum`                  |
+| `record`    | Rust `struct`                |
+| `list<T>`   | `Vec<T>`                     |
+| `string`    | `String`                     |
+| `future<T>` | `.await` / `FutureReader<T>` |
+
+---
+
+## Register → Event: Events Are Subscription-Based
+
+The proper flow:
+
+1. Call `register_xxx(...)` inside `on_load`
+2. Receive the corresponding event in `on_event` and run your business logic
+
+---
+
+## UI API: Declarative, Not Template-Based or DOM
+
+<img src="/assets/images/docs/plugin-dev/getstarted/declarative-ui.webp" alt="Declarative UI illustration" width={250} height={250} />
+
+Escape the imperative UI of Qt and Evan You's `<template>` empire, and embrace something truly modern and next-gen—declarative UI. Everyone loves React and SwiftUI, except the dinosaurs still wrestling with WPF or writing last-century pages in vanilla HTML.
+
+`ui::element` is a chainable Builder API:
+
+```rust
+let btn = ui::element::new(
+    ElementType::BUTTON,
+    Some("Click me".into())
+)
+.on(event::Event::CLICK, "btn-click");
+
+ui::render(btn);
+```
+
+No HTML, no JS, no CSS. Forget XSS injection.
+
+---
+
+## Crates.io Ecosystem Compatibility: Don't Reinvent the Wheel
+
+<img src="/assets/images/docs/plugin-dev/getstarted/rust-ecosystem.webp" alt="Rust ecosystem compatibility illustration" width={350} height={350} />
+
+The template's `logger.rs` uses [tracing](https://docs.rs/tracing) directly—a crate that wasn't built specifically for WebAssembly, yet thanks to WASI implementing most `std` functionality, third-party crates from the existing Rust ecosystem work out of the box.
+
+So in the WASI world, you're not limited to writing toy code. The vast majority of pure-Rust crates **just work**.
+
+---
+
+## Tokio? Forget It, Don't Use It
+
+The async model in AstroBox Rust plugins is not Tokio.
+
+Do not write `tokio::spawn`, `tokio::block_on`, or `#[tokio::main]`. The reason is simple: your target is a `wasm32-wasip2` Component, not a Tokio runtime environment. Here, the async boundary is WIT `future<T>` / `FutureReader<T>`, and the tools that actually work are `FutureReader`, `wit_bindgen::spawn`, and `wit_bindgen::block_on`.
+
+- To return an async result to the Host: use `FutureReader` + `wit_bindgen::spawn`
+- To wait for an async Host call inside synchronous code: use `wit_bindgen::block_on`
+
+---
+
+## What Can You Build From Here?
+
+You can now write a loadable AstroBox plugin, call Host UI / Device / Transport interfaces, register and receive events, handle cross-component async properly, and use standard Rust logging and crates.
+
+All that's left are two things: **your business logic** and **designing great plugin UX**.
+
+Unleash your creativity—we can't wait to see what you build on this platform full of possibilities!

@@ -1,0 +1,344 @@
+---
+title: Resource Content Guidelines
+description: Review guidelines for the AstroBox Official Community Source covering Safety, Performance, Business, Design, and Legal
+---
+
+Wearable devices are the closest screen to the user. Worn on the wrist, they are glanced at hundreds of times a day. We want every watchface, quick app, module, and resource pack in the AstroBox Official Community Source to be worthy of that spot.
+
+Note: This document is written with reference to Apple Developer's [App Review Guidelines](https://developer.apple.com/cn/app-store/review/guidelines/). Before questioning this document, perhaps you are questioning the greatest technology company on Earth.
+
+This document sets out the review guidelines for the AstroBox Official Community Source. Resources submitted to the Official Community Source must satisfy all requirements herein. When issues arise, reviewers will post change requests publicly in the Pull Request; once revisions are completed and approved, the resource will be merged and published. For specific requirements regarding display information such as resource name, cover, icon, description, and preview images, please refer to the [Resource Basic Information Guidelines](/en/docs/creator-tools/resource-std/info).
+
+## Introduction
+
+The guiding principle of the AstroBox resource community is simple — we want to build a safer, more reliable platform for users to discover wearable device resources, while giving all creators a great opportunity to succeed. To that end, every resource in the Official Community Source is reviewed by dedicated reviewers, and our editorial team regularly helps users discover new resources.
+
+In the sections below, we have organized the guidelines into five parts: Safety, Performance, Business, Design, and Legal. Each guideline is numbered, and reviewers will reference the corresponding number when requesting changes (for example, "Violates Guideline 2.6.2") so you can quickly locate the issue. The AstroBox resource community is constantly evolving and improving to keep pace with user and device needs. Your resources must also evolve and improve to remain on the Official Community Source.
+
+When publishing resources on the Official Community Source, please also keep the following in mind:
+
+- The Official Community Source is free for all users to browse and open to submissions from all creators. Publishing free resources incurs no fees—quality is the only bar. Even if you pay us for creator perks such as CreatorPlus or CreatorPro, none of the quality or safety requirements in these guidelines will be relaxed.
+- AstroBox users include minors. Please keep in mind that your resources may appear on their wrists.
+- The Official Community Source reaches thousands of strangers. If you only want to share a resource with friends and family, sending them the package file directly to install is more appropriate.
+- You must ensure that all content in your resource complies with these guidelines, including any third-party assets, fonts, SDKs, and network services you reference.
+- If you attempt to deceive the review process (such as hiding features during review, altering resource behavior via remote configuration after approval, plagiarizing others' work, or manipulating reviews or recommendations), we will remove your resource and may ban your creator account.
+
+## Our Curation Principles
+
+AstroBox's home page is a cover-driven resource feed. We do not measure our community by sheer resource count; instead, we want any resource a user taps in this feed to be worthy of installing on their wrist. Accordingly, we curate published resources based on the following principles:
+
+- **Quality over quantity.** Every slot in the feed is precious. One mediocre resource taking up a slot means one great resource gets seen less. We would rather publish fewer resources than let rough or repetitive content into the feed.
+- **Good aesthetics are a baseline.** Users see the cover first, then the resource itself. The visual quality of covers, icons, preview images, and resource interfaces is part of the review, not a bonus.
+- **What you see is what you get.** What users see in the feed is what they should get after installation.
+- **Accountability to users.** Resources must run stably on all declared supported devices without draining battery, overheating, damaging the device, or compromising users' privacy or wallets.
+- **Fairness to creators.** Original works should be protected; plagiarism and unauthorized reposts must not be rewarded with traffic.
+
+If what you made is a pile of crap that even you wouldn't want to install, submitting it like that is an insult, and you're an idiot.
+
+## Before You Submit
+
+To help your resource pass review as smoothly as possible, check the common issues below that can delay the review process or lead to rejection. They do not replace the guidelines or guarantee approval, but checking through this list is a great place to start.
+
+Please make sure:
+
+- You must use CreatorConsole to publish or update resources.
+- Actually install and test the resource on every device you declare as supported, confirming it does not crash and has no obvious bugs.
+- Resource information is complete and accurate, and complies with the [Resource Basic Information Guidelines](/en/docs/creator-tools/resource-std/info).
+- Your email can receive GitHub Pull Request notifications. We consider using instant messaging apps when communicating with hundreds or thousands of strangers to be a bad habit and a sign of lacking social experience. All review communication takes place publicly in Pull Requests—please watch for reviewer replies.
+- Provide the review team with full access to your resource. If your resource includes paid content or account-based features, reviewers may ask for details. Upon request, you must provide a working demo account or full-featured demo mode, along with anything else needed to review the resource (such as activation codes or even an activation code generation algorithm, and full access to the account system in any companion software).
+- If your resource relies on your own server, ensure the service stays online throughout the review.
+- In the Pull Request description, explain hard-to-find features, how paid content is unlocked, any system extension behavior of modules, and what changed compared to the previous version.
+- When submitting a module, fully describe the module's capabilities and system modifications in the Pull Request. Modules undergo a stricter security audit; see Guideline 2.6.4.
+- For quick apps, use a production release package rather than a Debug package; see Guideline 2.6.2.
+
+### Automated Checks
+
+CreatorConsole checks the following items upon submission, and reviewers will perform additional checks during review. Failing any item will block submission or require revisions:
+
+| Check Item | Requirement |
+| --- | --- |
+| Resource ID | Watchface: 12-digit number starting with `9798`; Quick App: quick app package name; Module: starts with a lowercase letter, contains only lowercase letters, digits, and underscores, max 16 characters; Resource Pack: 1–12 characters, containing only lowercase letters, digits, `_`, and `-` |
+| Package & Resource ID | The package name inside a quick app package must match the Resource ID |
+| Package Type | The actual package type must match the selected resource type |
+| Version | Every package must specify `versionCode`; updates must be greater than the currently published version; for watchfaces, `version` and `versionCode` must match |
+| Quick App Signing | Must be a production release build; must not be signed with the development tool's built-in debug certificate |
+| Icon | Square (1:1), side length no more than 500px |
+| Cover | Strictly 3:2 aspect ratio, file size no more than 600 KB |
+| Image Format | Icons, covers, and preview images do not support SVG; SVGs with renamed extensions will also be detected |
+| Description & Tags | Description is required; at least 3 tags |
+| Author | At least one author linked to an AstroBox account |
+| External Links | HTTPS only; must not point to intranets or private addresses |
+| Encrypted Upload | Devices with encrypted upload enabled must also enable "Enable purchase and resource encryption features" |
+
+Automated checks only catch formatting issues. Passing all automated checks does not guarantee that a resource will pass review.
+
+## 1. Safety
+
+When users install resources from AstroBox, they expect a safe experience: resources free of offensive content that will not damage their device, steal their data, or cause physical harm during use. If you intend to intimidate or harm others, your resource does not belong on AstroBox.
+
+### 1.1 Objectionable Content
+
+Resources (including their names, covers, icons, preview images, and descriptions) must not contain offensive, disturbing, or vulgar content, including but not limited to:
+
+- **1.1.1** Pornographic, vulgar, or sexually suggestive content.
+- **1.1.2** Defamatory, discriminatory, or malicious content, including attacks or humiliation targeting religion, ethnicity, gender, sexual orientation, region, nationality, or other groups.
+- **1.1.3** Realistic depictions of violence, gore, or abuse, or content that encourages violence or self-harm.
+- **1.1.4** Content that promotes gambling, drugs, tobacco, e-cigarettes, or excessive alcohol consumption, or encourages minors to engage with any of the above.
+- **1.1.5** Politically sensitive or harmful content, or any other content that violates the [Laws of the People's Republic of China](https://flk.npc.gov.cn/index) or the laws and regulations of the user's jurisdiction.
+- **1.1.6** Content that exploits or profits from public events such as disasters, conflicts, or pandemics.
+
+### 1.2 False Information and Fabricated Data
+
+If you are an AI Kidder, the most important thing you need to do is keep your Agent in check—don't let it hallucinate fancy features while only displaying mock data.
+
+- **1.2.1** Elements in a resource that look like live data (time, date, battery level, step count, heart rate, blood oxygen, weather, etc.) must be bound to real data sources. Purely decorative numbers must not be displayed in a way that could easily be mistaken for real measurements.
+- **1.2.2** Do not provide features for pranks or fraud, such as fake incoming calls, fake notifications, fake payment or receipt confirmation screens, or fake identity credentials. Even marking them "for entertainment only" does not exempt them from this guideline.
+- **1.2.3** Do not impersonate system UI (such as system pop-ups, system update prompts, or low-battery warnings) to mislead users into taking actions.
+
+### 1.3 Health and Physical Safety
+
+- **1.3.1** Resources involving health data may only display measurements provided by the device's system and must not claim that the resource itself has diagnostic, therapeutic, or medical-grade measurement capabilities. For example, a resource claiming to measure blood pressure, blood glucose, or body temperature using only a watchface or quick app will be rejected.
+- **1.3.2** Resources offering health advice should remind users to consult a doctor before making medical decisions.
+- **1.3.3** Do not encourage users to use their device in ways that may harm themselves or others, such as participating in dangerous challenges or extreme dieting.
+
+### 1.4 Protection of Minors
+
+- **1.4.1** Resource names, covers, icons, and preview images appear in all users' feeds and therefore must be suitable for all ages, even if the resource itself is aimed at adults.
+- **1.4.2** Resources clearly aimed at minors must not include designs that induce spending, encourage adding strangers' contact details, or redirect to content unsuitable for minors.
+
+### 1.5 User-Generated Content
+
+Resources containing user-generated content such as chat, comments, or submissions must meet the following requirements:
+
+- Filter illegal and objectionable content to prevent it from being published;
+- Provide a reporting mechanism and handle reports promptly;
+- Be able to revoke access for users who publish violating content;
+- Publicly display contact information for the author or operator.
+
+Resources primarily intended for random anonymous chat, pornographic content, or personal attacks are not suitable for AstroBox.
+
+### 1.6 Author Information
+
+Users need to know who a resource comes from and how to contact you if they run into issues. At least one author of a resource must be linked to an [AstroBox account](/en/docs/creator-tools/account/ab), and the author name must match that account's unique Name ID. We recommend providing a homepage or feedback channel in External Links where users can reach you.
+
+### 1.7 Malicious Behavior and Data Security
+
+- **1.7.1** Resources must not contain viruses, trojans, backdoors, remote control code, or anything else that threatens the security of users' devices, data, or accounts.
+- **1.7.2** Resources must not collect, upload, or resell user data without the user's knowledge, nor attempt to obtain user account passwords.
+- **1.7.3** User data collected by a resource must be properly protected against leaks and unauthorized access; see Guideline 5.1.
+- **1.7.4** Do not disguise package types—such as disguising firmware, executables, or other files as a watchface or quick app upon submission—unless explicitly declared in the resource description.
+
+## 2. Performance
+
+### 2.1 Resource Completeness
+
+- **2.1.1** Resources submitted for review should be final versions. Placeholder text, blank pages, unfinished interfaces, and test content should be removed prior to submission.
+- **2.1.2** Resources must not contain bugs that noticeably impair usability, including failure to install, failure to launch, broken core features, severe display glitches, or frequent crashes.
+- **2.1.3** Resources must demonstrate a baseline level of completeness, originality, and practical value. Low-quality resources such as watchfaces that merely swap template images or overly simplistic quick apps may fail review.
+- **2.1.4** Paid content, account features, and online services within a resource must remain available, complete, and up to date during review. For features reviewers cannot access, please explain the reason in the Pull Request.
+
+### 2.2 Beta Resources
+
+The Official Community Source only accepts official releases intended for public distribution to all users. Demos, Betas, and closed test builds are not suitable for listing; please distribute them to testers through your own channels. For trial package requirements, see Guideline 3.1.3.
+
+Tip: If you have a CreatorPlus or CreatorPro membership, you can use the "Test Distribution" feature provided by CreatorConsole.
+
+### 2.3 Accurate Metadata
+
+- **2.3.1** Resource names, descriptions, covers, and preview images must match the actual content and must not exaggerate features or mislead users.
+- **2.3.2** Do not include hidden, dormant, or undisclosed features. All features must be clearly visible to both users and reviewers; new features, changes in payment methods, and system extension behaviors must be explained in the Pull Request.
+- **2.3.3** Preview images may be styled and framed, but the interfaces shown must come from actual running behavior of the resource—do not display screens or features that do not exist in the resource.
+- **2.3.4** Names, tags, and descriptions must not be stuffed with irrelevant keywords, names of other resources or brands, pricing info, or unverified promotional claims such as "Best", "Official", or "#1". Tags are used for search and recommendations, so only include tags that accurately fit the resource.
+- **2.3.5** Select the correct resource type for your submission. If the selected type does not match the actual resource, reviewers will ask you to change it.
+- **2.3.6** Personal information appearing in covers and preview images (names, phone numbers, avatars, etc.) should be fictional; do not display real people's data.
+- **2.3.7** The resource's name and icon should match the name and icon displayed on the device after installation so as not to confuse users.
+- **2.3.8** In any metadata (including but not limited to descriptions, covers, preview images, bundled resources, and related links), cross-promotion of other works is in principle prohibited, except where the current work and a related work are tightly coupled and properly configured via bundled resources.
+
+### 2.4 Device Compatibility
+
+- **2.4.1** Resources must run their core features properly on every device declared as supported; unverified devices must not be marked as supported.
+- **2.4.2** When adapting the same resource for multiple devices, add separate downloads for each device under the same resource rather than listing a separate resource for each device.
+- **2.4.3** Resources must not rapidly drain battery, cause noticeable device overheating, or place unnecessary load on the device—for example, high-frequency refreshes without cause, forcing the screen to stay on for extended periods, continuously holding sensors or Bluetooth active, or running background tasks unrelated to the resource's functionality.
+- **2.4.4** Resources must not advise or require users to reboot the device, perform a factory reset, or change system settings unrelated to the resource's core functionality.
+
+### 2.5 Versions and Updates
+
+- **2.5.1** Every release must provide a clear, identifiable resource version number, with `version` and `versionCode` accurately filled in under `downloads`.
+- **2.5.2** Version numbers must be incremented when updating a resource; do not overwrite a published version with the same or a lower version number.
+- **2.5.3** The same version number must correspond to the exact same resource content; whenever resource files change, update the version number accordingly.
+- **2.5.4** When a single build targets multiple devices, use a consistent version number; if different device builds differ in features or content, label each accurately.
+- **2.5.5** Do not repeatedly bump versions without meaningful content changes just to refresh your listing.
+- **2.5.6** Updates must not degrade the basic usability of a resource; any known limitations should be clearly stated in the resource description or changelog.
+- **2.5.7** Changelogs should clearly describe what changed in the update. Minor bug fixes may be summarized briefly, but major changes such as removed features, changes to payment methods, or newly added system extension behaviors must be listed explicitly.
+
+### 2.6 Packaging Requirements
+
+- **2.6.1** The Official Community Source currently accepts four resource types: watchfaces, quick apps, modules, and resource packs. The actual package type must match the selected resource type.
+- **2.6.2** Quick apps do not accept Debug builds. Use the official release command (`aiot release`) and sign with your own certificate, and verify it is not a debug build before submitting.
+- **2.6.3** The package name inside a quick app package must exactly match the Resource ID. Resource IDs use a **reverse-DNS style** hierarchical identifier, **recommended 3–4 segments**, all lowercase, dot-separated.
+> - **Domain segment**: Prefer a domain you own, or use `com` or `io.github` **(resource providers are not required to actually own the `com` domain; here it serves purely as a namespace placeholder and implies no domain ownership)**
+> - **Account segment**: The provider's globally unique account name.
+> - **Final segment**: App name, using only lowercase letters, digits, and underscores; semantic names are recommended (e.g., `meow_ebook`, `watermelon`).
+> - **Extra segment**: Used to distinguish modules or sub-products, e.g., `com.astrobox.module.xxx`.
+> **Recommended formats**
+> - `<own-domain>.<account>.<app-name>`
+> - `com.<account>.<app-name>`
+> - `com.<account>.<module>.<app-name>`
+> - `io.github.<account>.<app-name>`
+> **Prohibited**:
+> - Starting with a numeric segment
+> - Using vendor or well-known domain identifiers, such as `com.xiaomi.*`, `com.bilibili.*`, or `com.douyin.*`
+> - Single-segment bare names, such as `calculator`
+- **2.6.4** Modules have extremely high privileges. Out of consideration for user device security, the module resource type undergoes a stricter security audit than other resources. During review, you are obligated to truthfully answer reviewers' questions regarding the module's behavior and implementation and cooperate to complete the audit.
+- **2.6.5** Declared compatibility info for modules (ABI, target devices, minimum framework version) must match actual testing; do not falsify compatibility to broaden reach.
+- **2.6.6** Resource packs (`.crpack`) must conform to the CRPack format: the archive root must contain one and only one `corona.json`, and must not contain `mappings.tsv`, symlinks, encrypted entries, or unsafe paths; total uncompressed size must not exceed 64 MiB, with no more than 256 mapping rules in total. The Resource Pack ID is the theme directory name on the device and cannot be changed once published. Resource packs currently only support Xiaomi native devices—do not mark other devices as supported.
+- **2.6.7** When a resource depends on other resources or plugins to function properly, it must declare them as `required` or `recommended` in `ext.bundledResources` for bundled installation, rather than asking users to search for and install them manually.
+
+### 2.7 Software Requirements
+
+- **2.7.1** Resources must operate within their declared scope. Do not use remote configuration, remotely pushed scripts, or similar means after approval to enable unreviewed features or alter the nature of the resource.
+- **2.7.2** Resources must not block or break core system capabilities, such as back gestures/buttons, watchface switching, notifications, settings, health measurements, or device reset.
+- **2.7.3** Modules with system extension capabilities must explicitly state which system behaviors they modify in both the description and the Pull Request; when a user uninstalls or disables the module, the system should return to its original state.
+- **2.7.4** Resource packs should only replace their declared asset files. When replacing system icons or UI assets, critical system information such as battery level, warnings, and settings items must remain legible.
+
+## 3. Business
+
+AstroBox supports creators earning revenue from paid resources. If your monetization model is not immediately obvious, explain it in the description and Pull Request. If reviewers cannot understand how a resource charges or unlocks, review will be delayed and the resource may be rejected. Pricing is up to you, but make sure every cent users spend delivers fair value.
+
+### 3.1 Payment Types
+
+- **3.1.1** Every resource must truthfully select its payment type; applicability for each type is listed in the table below.
+- **3.1.2** Trial builds and resources containing in-app purchases must be marked as Paid; feature limits or paid content must not be concealed. Paid resources are prominently badged on the home page, and users can filter them out with one click.
+- **3.1.3** If you offer a trial package for your resource, it should demonstrate the core experience and clearly inform users before starting the trial of the trial duration or feature limits and how to obtain the full version.
+- **3.1.4** Do not list a resource as Free only to require payment after installation to use its core features.
+
+| Payment Type | Applicability |
+| --- | --- |
+| Free | All content is directly usable with no paid content |
+| Paid | For example, quick apps with IAP (In-App Purchase), or resources whose associated plugin/mobile app contains paid content |
+| Mandatory Paid | Unusable without purchase, even if a trial version is provided |
+
+### 3.2 Pricing and Value
+
+- **3.2.1** Paid resources should deliver completeness, stability, and practical value commensurate with their price.
+- **3.2.2** Resources priced disproportionately above the value of their content may be asked to adjust their price or be rejected.
+- **3.2.3** Randomized acquisition mechanics inside a resource, such as gacha or blind boxes, must disclose the drop rate of each item before the user pays.
+
+### 3.3 Purchase and Unlocking
+
+- **3.3.1** Purchase prompts inside a resource must lead to a genuine, working purchase channel operated or authorized by you. We recommend using AstroBox's built-in [Afdian](/en/docs/creator-tools/resource-management/paid-resources) or [Self-Hosted Website Authorization](/en/docs/creator-tools/resource-management/external-authorization) integrations, allowing users to complete purchase and installation inside AstroBox without manually entering activation codes.
+- **3.3.2** Do not require users to comment, like, repost, follow accounts, join group chats, or download other resources before they can use features or obtain an activation code.
+- **3.3.3** After paying, users should be able to smoothly unlock their purchased content and restore purchases after reinstalling the resource. If a license is bound to a specific device and requires repurchasing when switching devices, this must be clearly disclosed before purchase.
+- **3.3.4** Using AstroBox's automatic encryption/decryption activation for paid resources requires CreatorPlus or a higher creator tier.
+
+### 3.4 Free-to-Paid Resource Ratio
+
+Authors who have not purchased CreatorPro sponsorship perks must maintain at least twice as many free resources as paid resources uploaded to the Official Community Source; see [Resource Ratio Requirements](/en/docs/creator-tools/resource-std/rate).
+
+### 3.5 After-Sales and Ongoing Support
+
+- **3.5.1** After selling a paid resource, you are obligated to provide reasonable after-sales support to buyers and offer a working feedback channel inside the resource or via External Links.
+- **3.5.2** If a paid resource remains unusable for an extended period and the author no longer maintains it, we may remove the resource.
+
+### 3.6 Fair Business Practices
+
+- **3.6.1** Do not manipulate reviews, rankings, or recommendations via fake downloads, fake reviews, alt-account reviews, or offering payments/rewards for positive reviews, nor hire third parties to do so.
+- **3.6.2** Do not use multiple accounts to circumvent these guidelines or the resource ratio requirements.
+
+## 4. Design
+
+We believe users value resources that are simple, refined, creative, and easy to use. The guidelines below represent only our minimum requirements, not the extent of what we hope to see.
+
+### 4.1 Originality and Plagiarism
+
+- **4.1.1** Bring your own ideas. Do not simply copy someone else's popular resource, or submit another creator's work as your own with only minor tweaks to the name, color scheme, or UI. In disputed cases, reviewers will discuss in the Pull Request and request additional explanation.
+- **4.1.2** Unauthorized reposting, re-uploading, or stealing others' resources without the original author's permission is prohibited.
+- **4.1.3** Do not impersonate other creators, AstroBox officials, or device vendors when publishing resources, nor use their brands or logos in names or icons to imply partnership or endorsement.
+
+### 4.2 Minimum Functionality
+
+- **4.2.1** No resource should consist solely of a single image, a block of text, a QR code, or a set of links. Resources meant solely to display marketing content, ads, or traffic-diversion info will be rejected.
+- **4.2.2** Resources should work independently. When dependencies on other resources or plugins are needed, declare bundled installation per Guideline 2.6.7.
+- **4.2.3** Modules should serve a clear purpose that users can perceive.
+
+### 4.3 Duplicates and Spam
+
+- **4.3.1** List the same resource only once. Combine different device builds of the same resource under one listing per Guideline 2.4.2.
+- **4.3.2** A series of resources that differ only in color scheme, background image, or minor elements should be consolidated into a single resource wherever possible (for example, by offering switchable styles inside a watchface), rather than split into numerous separate listings that flood the feed.
+- **4.3.3** Categories such as simple digital clock watchfaces, single-background-image watchfaces, calculators, flashlights, electronic wooden fish, and random lot-drawing apps are already well represented on AstroBox. Unless your submission offers a substantially different or improved experience, we will not accept new listings of the same kind.
+- **4.3.4** Do not submit large batches of similar-quality resources in a short period. Rather than quantity, we prefer to see you focus your energy on a few standout works.
+
+### 4.4 Wearable Device Experience
+
+- **4.4.1** Resource interfaces should be designed for wearable devices and adapted to the target device's screen shape and resolution: content must not be clipped by rounded corners or screen edges, text must be legible, and tap targets must be large enough. One-click AI-generated resources completely unsuited for wearable devices may fail review.
+- **4.4.2** Watchfaces should allow users to read the current time at a glance. Creative designs centered on time (such as abstract time expressions) are exempt from this rule, provided the time remains decipherable.
+- **4.4.3** Quick apps should follow wearable device interaction conventions, support the system back gesture or button, and keep navigation paths as short as possible.
+- **4.4.4** Animations and transitions should be smooth, without noticeable stutter, flickering, or screen tearing.
+- **4.4.5** Resources must not include third-party ads that cannot be dismissed immediately. Main screens of watchfaces and quick apps must not place non-dismissible QR codes, group chat numbers, store names, or similar promotional info that interferes with normal use; author attribution should remain restrained and must not obstruct primary information.
+- **4.4.6** If a watchface provides an Always-On Display (AOD), the AOD screen should be predominantly dark and minimize lit pixels to conserve power.
+
+### 4.5 Design Quality
+
+Visual quality is part of the review. If a resource's UI, cover, or icon design is too rough, unappealing, or completely unsuitable for display in the feed, it may fail review even if it is functionally complete. Design cannot be measured by rigid checklist rules, and review outcomes are influenced by the reviewer's aesthetic judgment; if you disagree with a "Design Rejected" decision, you may request an expanded review—see [After Submission](#after-submission).
+
+If you lack experience in cover design, start by reading the [Cover Mini-Guide](/en/blog/resource-cover-guide) and learning by studying examples (not pixel-for-pixel copying).
+
+### 4.6 Generative AI
+
+- **4.6.1** You may use AI to assist your creation, but you must not directly submit unpolished, one-click AI-generated content. AI-generated assets must still meet all quality, originality, and copyright requirements in these guidelines.
+- **4.6.2** We do not recommend using AI directly to generate covers; such covers will almost never pass review.
+
+## 5. Legal
+
+Resources must comply with the [Laws of the People's Republic of China](https://flk.npc.gov.cn/index) as well as the laws and regulations of the user's jurisdiction. Below are only common issues; legal compliance remains your own responsibility at all times.
+
+### 5.1 Privacy
+
+- **5.1.1** Before collecting any user data, you must obtain user consent and disclose what data is collected, for what purpose, and whether it will be shared with third parties. Resources that collect personal information should provide a privacy policy via External Links.
+- **5.1.2** Collect only data directly relevant to the resource's core functionality. Paid features must not be conditioned on the user granting unrelated data permissions.
+- **5.1.3** If a resource's core functionality does not depend on an account, allow users to use it without logging in. Resources that support account registration must provide a way to delete the account.
+- **5.1.4** Sensitive data such as health or location data must not be used for advertising or marketing, nor shared with third parties without the user's explicit consent.
+- **5.1.5** Do not use, transmit, or share another person's personal information without consent, and do not covertly track users or compile user profiles.
+
+### 5.2 Intellectual Property
+
+- **5.2.1** Assets used in a resource—including images, illustrations, fonts, audio, and code—must be created by you or properly licensed. Do not take others' illustrations or photographs directly; commercial fonts require appropriate licenses, or use open-source fonts permitted for commercial use.
+- **5.2.2** When creating works based on well-known IPs, you must include a copyright disclaimer image in the preview images (`preview`), clearly stating that the assets and IP are unaffiliated with AstroBox, Xiaomi, or other device vendors. If a rights holder objects, we will take down the resource.
+- **5.2.3** When queried by reviewers or rights holders, you must provide proof of asset licensing or originality. Upon receiving a valid infringement complaint, we will remove the resource.
+- **5.2.4** Do not mislead or imply that AstroBox, Xiaomi, or other device vendors are the source or provider of the resource, or endorse its quality or functionality in any form.
+- **5.2.5** When using third-party services such as weather, maps, or music, ensure you comply with their terms of service and hold necessary permissions. Do not provide features that illegally download copyrighted content from third-party platforms.
+
+### 5.3 Illegal Uses
+
+- **5.3.1** Do not provide features intended for illegal purposes or infringing others' rights, such as exam cheating, covert recording, wiretapping, or tracking/locating others.
+- **5.3.2** Do not provide real-money gambling, lottery, or betting assistance features.
+- **5.3.3** Sweepstakes, contests, and similar events inside a resource must be hosted by you with published rules, and must explicitly state that AstroBox is not a sponsor or organizer.
+
+### 5.4 Creator Code of Conduct
+
+Please treat everyone with respect—whether replying to user comments, handling after-sales support, or communicating with reviewers.
+
+- **5.4.1** Do not harass, discriminate against, intimidate, or attack users, other creators, or reviewers, nor encourage others to do so. When replying to user comments, address the comment directly and do not include ads or others' personal information.
+- **5.4.2** Author information you provide must be truthful and up to date; do not impersonate others.
+- **5.4.3** Do not abuse the reporting feature to suppress other creators' resources.
+- **5.4.4** Users expect to find high-quality resources on AstroBox. High volumes of user reports, concentrated negative reviews, or after-sales disputes indicate that a resource may be falling short of that expectation and will factor into our evaluation of whether an author complies with these guidelines.
+- **5.4.5** Repeated or severe violations will result in removal of your resources and may lead to your creator account being banned.
+
+## After Submission
+
+After submitting a Pull Request through CreatorConsole, your resource enters the review queue. Please keep the following in mind:
+
+- **Status**: You can switch to "Review List" on CreatorConsole's "Resource Management" page to check review status; reviewer feedback is posted directly in the Pull Request.
+- **Turnaround**: The review team will inspect your resource as quickly as possible. Modules (which undergo a stricter security audit), encrypted resources, and paid resources typically take longer; resources repeatedly rejected for violating the same guideline will also take longer to review.
+- **Revisions**: After receiving revision feedback, make changes in the original Pull Request—do not open a new Pull Request.
+- **Rejections and Appeals**: If you have questions about a review decision or wish to provide additional context, reply directly to the reviewer in the Pull Request. For subjective decisions such as "Design Rejected", you may request an expanded review, where multiple internal reviewers will vote to decide whether the resource passes.
+- **Bug Fixes**: For bug-fix updates to already published resources, unless safety or legal issues are involved, we will not delay publishing the fix due to other unrelated issues in the resource.
+- **Removal**: If a published resource stops working as expected, is no longer actively maintained by the author, or is found to violate these guidelines, we may contact the author to fix it within a deadline, or temporarily or permanently remove the resource.
+
+We look forward to seeing your work on AstroBox!
+
+> These guidelines will continue to be updated as review practices evolve; actual review outcomes are subject to the reviewer's reply. Already published resources will be reviewed against these guidelines the next time an update is submitted.
+
+<time dateTime="2026-12-23" className="mt-6 block text-right text-sm text-fd-muted-foreground">
+  Updated 2026-12-23
+</time>

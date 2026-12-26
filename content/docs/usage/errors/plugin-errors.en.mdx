@@ -1,0 +1,191 @@
+---
+title: Plugin System Errors
+icon: PuzzlePiece
+description: Error messages, solutions, and details during plugin installation, enabling, disabling, and uninstallation
+---
+
+This document summarizes the error messages AstroBox may display to users during plugin installation, management, and execution. **Common errors and solutions are pinned at the top**, with the full reference list at the end.
+
+---
+
+## Common Errors & Solutions
+
+### plugin.install.unsupported (Plugin Installation Unsupported)
+
+<a id="plugin-install-unsupported" />
+
+**Original Error**
+
+```text
+plugin.install.unsupported
+```
+
+**Trigger Scenario**: Attempting to install a plugin in a non-Tauri environment (Web/WASM), or passing an ABP file as a Web `File` object.
+
+**Solution**: Plugin installation is only supported in the Tauri desktop app, not in Web/WASM.
+
+**Source Location**: `logic/queue/installhelper.ts:555` / `logic/queue/pluginhelper.ts:67`
+
+### plugin.install.failed: store base empty (Plugin Store Base Empty)
+
+<a id="plugin-store-base-empty" />
+
+**Original Error**
+
+```text
+plugin.install.failed: store base empty
+```
+
+**Trigger Scenario**: The plugin store base directory is empty, preventing the plugin from being written.
+
+**Solution**: Check permissions for the plugin storage directory, or restart AstroBox.
+
+**Source Location**: `frontapi/plugsys.rs:284`
+
+### Plugin '`{name}`' is disabled
+
+<a id="plugin-disabled" />
+
+**Original Error**
+
+```text
+Plugin '{name}' is disabled
+```
+
+**Trigger Scenario**: Attempting to start a disabled plugin or open the UI of a disabled plugin.
+
+**Solution**: Enable the plugin first before performing the action.
+
+**Source Location**: `frontapi/plugsys.rs:566` / `frontapi/plugsys.rs:602`
+
+### Plugin '`{name}`' is not loaded
+
+<a id="plugin-not-loaded" />
+
+**Original Error**
+
+```text
+Plugin '{name}' is not loaded
+```
+
+**Trigger Scenario**: The plugin failed to load properly (incomplete installation or startup failure).
+
+**Solution**: Check whether the plugin is installed properly and try reinstalling it.
+
+**Source Location**: `frontapi/plugsys.rs:577` / `frontapi/plugsys.rs:613`
+
+### Plugin '`{name}`' is not ready
+
+<a id="plugin-not-ready" />
+
+**Original Error**
+
+```text
+Plugin '{name}' is not ready
+```
+
+**Trigger Scenario**: An RPC call or status query was made before the plugin finished initializing.
+
+**Solution**: Wait for the plugin to finish initializing, or restart the app.
+
+**Source Location**: `frontapi/plugsys.rs:644` / `frontapi/plugsys.rs:673`
+
+### aggregate index.json does not contain valid plugins
+
+<a id="plugin-market-index-invalid" />
+
+**Original Error**
+
+```text
+aggregate index.json does not contain valid plugins
+```
+
+**Trigger Scenario**: The plugin marketplace aggregate index file is invalid, so available plugins cannot be listed.
+
+**Solution**: The plugin marketplace source is misconfigured; check the source URL.
+
+**Source Location**: `logic/pluginMarket.ts:308`
+
+---
+
+## Complete Error Reference
+
+### I. Toast Notification Errors
+
+#### Plugin Installation
+
+| Trigger Location | Message Key | Description |
+|------------------|-------------|-------------|
+| `queue.tsx:146` | `plugin.install.unsupported` | Installing a plugin in a non-Tauri runtime |
+| `pages/plugin/storeDetail.tsx:83` | `plugin.install.unsupported` | Installing a plugin in a non-Tauri environment |
+| `logic/queue/pluginhelper.ts:91` | `plugin.install.success` | Plugin downloaded and installed successfully |
+
+#### Plugin Actions
+
+| Trigger Location | Message | Description |
+|------------------|---------|-------------|
+| `pages/plugin/detail.tsx:344` | `plugin.action.enableFailed` | Failed to enable plugin |
+| `pages/plugin/detail.tsx:350` | `plugin.action.disableFailed` | Failed to disable plugin |
+| `pages/plugin/detail.tsx:356` | `err.message` / `plugin.action.updateFailed` | Failed to toggle plugin state |
+| `pages/plugin/detail.tsx:375` | `plugin.action.uninstallFailed` | Failed to uninstall plugin |
+| `pages/plugin/detail.tsx:388` | `err.message` / `plugin.action.uninstallFailed` | Failed to uninstall plugin |
+
+### II. Inline Queue Errors (`progressDesc`)
+
+`taskList.ts` catches exceptions from plugin tasks and writes them to the task card:
+
+| Source | Typical Error Message | Trigger Scenario |
+|--------|-----------------------|------------------|
+| `pluginhelper.ts` | `plugin.install.unsupported` | Plugin installation unsupported |
+| `pluginhelper.ts` | `plugin.install.failed: store base empty` | Plugin store base directory is empty |
+
+### III. Rust Backend Errors
+
+#### Plugin System Core
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `frontapi/plugsys.rs:224` | `` invalid path component in `{relative_path}` `` | Plugin path validation |
+| `frontapi/plugsys.rs:284` | `store base is empty` | Plugin store validation |
+| `frontapi/plugsys.rs:325` | `manifest entry is empty` | Plugin manifest validation |
+| `frontapi/plugsys.rs:474` | `Failed to remove plugin directory: {err}` | Removing plugin directory failed |
+| `frontapi/plugsys.rs:492` | `Invalid folder name: path traversal detected` | Path traversal check |
+| `frontapi/plugsys.rs:517` | `Failed to remove plugin directory: {err}` | Removing plugin directory failed |
+| `frontapi/plugsys.rs:566` | `Plugin '{name}' is disabled` | Plugin start validation |
+| `frontapi/plugsys.rs:570` | `err.to_string()` | Plugin failed to start |
+| `frontapi/plugsys.rs:577` | `Plugin '{name}' is not loaded` | Plugin not loaded |
+| `frontapi/plugsys.rs:602` | `Plugin '{name}' is disabled` | Plugin UI open validation |
+| `frontapi/plugsys.rs:606` | `err.to_string()` | Failed to open plugin UI |
+| `frontapi/plugsys.rs:613` | `Plugin '{name}' is not loaded` | Plugin UI open validation |
+| `frontapi/plugsys.rs:644` | `Plugin '{name}' is not ready` | Plugin RPC validation |
+| `frontapi/plugsys.rs:673` | `Plugin '{name}' is not ready` | Plugin status validation |
+
+#### Plugin Platform Stubs
+
+| Plugin | Error Message | Trigger Condition |
+|--------|---------------|-------------------|
+| `iap/src/error.rs` | `IAP is not supported on this platform` | IAP platform check |
+| `iap/src/stub.rs` | `Err(Error::UnsupportedPlatform)` | All IAP operations on unsupported platforms |
+| `inappbrowser/src/error.rs` | `in-app browser is not supported on this platform` | Browser platform check |
+| `inappbrowser/src/stub.rs` | `Err(Error::UnsupportedPlatform)` | All browser operations on unsupported platforms |
+| `cloud-push/src/stub.rs` | `cloud push is not supported on this platform` | Cloud push unsupported |
+| `live-activity/src/error.rs` | `Error::Io(...)` / `Error::PluginInvoke(...)` | Live Activity serialization error |
+
+### IV. WASM / Logic Layer Errors
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `logic/queue/pluginhelper.ts:67` | `plugin.install.unsupported` | Plugin installation unsupported |
+| `logic/queue/pluginhelper.ts:70` | `plugin.install.failed: store base empty` | Plugin store base directory is empty |
+| `logic/pluginMarket.ts:308` | `aggregate index.json does not contain valid plugins` | Invalid plugin marketplace aggregate index |
+| `ipc/wasmBridge.ts:99` | `thirdpartyapp_install_by_url is not implemented for wasm runtime` | Unsupported in WASM |
+| `ipc/wasmBridge.ts:101` | `thirdpartyapp_stop_install_by_url is not implemented for wasm runtime` | Unsupported in WASM |
+| `ipc/wasmBridge.ts:103` | `thirdpartyapp_cancel_install_by_url is not implemented for wasm runtime` | Unsupported in WASM |
+
+### V. Additional Troubleshooting Tips
+
+| Error | Recommended Action |
+|-------|--------------------|
+| `manifest entry is empty` | The plugin package may be corrupted; try downloading and reinstalling it |
+| `Invalid folder name: path traversal detected` | The plugin package contains an invalid path; contact the plugin author |
+| `IAP is not supported on this platform` | In-app purchases are not available on the current platform |

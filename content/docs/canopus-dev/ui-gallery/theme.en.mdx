@@ -1,0 +1,71 @@
+---
+title: "Theme Generator"
+description: "Adjust Aeris base colors and button materials, and inspect the roles and configuration of the nine semantic colors."
+---
+
+<AerisThemeGenerator />
+
+The generator on this page previews four base colors: page background, primary text, secondary text, and accent color. Semantic colors for switches, success, warning, error, and progress rings can be set in your app configuration or tuned together in DevBox under **Assets → Theme Generator**.
+
+## Full Palette
+
+A theme specifies nine `#RRGGBB` colors; omitted fields fall back to component defaults. The accent color is also used to derive the fill and foreground color of primary buttons.
+
+| Config Key | Rust Enum | Default | Role |
+| --- | --- | --- | --- |
+| `background` | `Color::Background` | `#000000` | Page background, pager fade mask, Stepped Slider dividers. |
+| `primary_text` | `Color::PrimaryText` | `#FFFFFF` | Titles, body text, off-state switches, and progress tracks. |
+| `secondary_text` | `Color::SecondaryText` | `#AAAAAA` | Subtitles, helper copy, and dialog cancel buttons. |
+| `accent` | `Color::Accent` | `#0091FF` | Primary buttons, selected states, header titles, Slide Action, and accented text. |
+| `switch` | `Color::Switch` | `#0AB348` | On-state toggle switch track. |
+| `success` | `Color::Success` | `#32BE61` | Success Status Card icon and card surface. |
+| `warning` | `Color::Warning` | `#E2AB21` | Warning Status Card icon and card surface. |
+| `error` | `Color::Error` | `#F55438` | Error Status Card, result overlays, and exit confirmation sliders. |
+| `ring` | `Color::Ring` | `#FF8400` | Progress Ring and Action Card progress bar. |
+
+The default Status Card surface asset uses a warm gradient. When you change `success`, `warning`, or `error` to another hue, Aeris rotates the nine-stop gradient around the new color and recolors flat icons automatically—no need to re-export assets. Switch tracks, slider foregrounds, and pager fades are also generated from the semantic colors above.
+
+```toml title="aeris.config.toml"
+[theme]
+button_style = "glass"
+
+[theme.colors]
+background = "#000000"
+primary_text = "#FFFFFF"
+secondary_text = "#AAAAAA"
+accent = "#0091FF"
+switch = "#0AB348"
+success = "#32BE61"
+warning = "#E2AB21"
+error = "#F55438"
+ring = "#FF8400"
+```
+
+`button_style` accepts `"glass"` or `"flat"`, corresponding to `ButtonTheme::Glass` and `ButtonTheme::Normal` in Rust. Theme-styled Status Cards also follow the button appearance: glass uses a gradient backing plate, while flat uses a solid backing plate.
+
+## Using Themes in Your App
+
+Follow the Gallery build script to convert the TOML config into Rust code inside your app, and call `aeris_ui::theme::apply_palette` before creating components. The array order matches `Color::EDITABLE`; pass `None` for any unconfigured entry:
+
+```rust title="Apply Theme at Startup"
+use aeris_ui::theme::{self, ButtonTheme, Rgb};
+
+// Order: background, primary_text, secondary_text, accent,
+// switch, error, ring, success, warning.
+let color = |hex: &[u8]| Rgb::parse(hex);
+theme::apply_palette(ButtonTheme::Glass, [
+    color(b"#000000"),
+    color(b"#FFFFFF"),
+    color(b"#AAAAAA"),
+    color(b"#0091FF"),
+    None,
+    None,
+    None,
+    None,
+    None,
+]);
+```
+
+The legacy `theme::apply` function still accepts the first four base colors. If your app only overrides those four colors, you can keep using it; if you need custom switch, status, or progress ring colors, switch to `apply_palette`. `Color::ALL` is preserved for the legacy four-color entry point, while `Color::EDITABLE` defines the full nine-item order. [Gallery theme build script](https://github.com/ClaralightDesign/Aeris-UI/blob/c6e9917/examples/gallery/build.rs)
+
+Theme settings are embedded into the app at build time. DevBox watches `aeris.config.toml`: after editing colors and button appearance under **Assets → Theme Generator**, clicking **Apply to Project** writes back to the config file and triggers a rebuild. You can also test, copy, or download theme configurations in the standalone preview. Native installation packages must be rebuilt.

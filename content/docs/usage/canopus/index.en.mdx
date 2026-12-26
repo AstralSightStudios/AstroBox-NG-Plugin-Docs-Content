@@ -1,0 +1,22 @@
+---
+title: Introduction
+description: What is Canopus
+---
+
+Canopus is a kernel module development framework designed and built specifically for Xiaomi Vela wearable devices, consisting of a module SDK and an on-device manager.
+
+## How it works?
+
+Vela is built on NuttX, which supports loadable "kernel modules". See the [NuttX Documentation](https://nuttx.apache.org/docs/latest/implementation/kernel_modules_vs_shared_libraries.html#id1) for details.
+
+Through a Lua watchface, we can invoke the NuttX Shell, load compiled kernel modules via the `insmod` command, and call arbitrary system APIs to enable a wide range of capabilities. The manager acts as an intermediary for loading and managing third-party modules, making the experience convenient for users.
+
+The limitation is that kernel module loading is non-persistent and resets on reboot. Therefore, every time the device restarts, you must switch back to the activator watchface to activate the Canopus Manager, which then sequentially loads your other installed modules. Calling system APIs relies on function addresses specific to each firmware build, so both modules and the manager itself must be individually adapted for each device model and firmware version.
+
+Put simply, Canopus's on-device manager is conceptually similar to Android projects like KernelSU, while its underlying mechanism is closer to an iOS jailbreak.
+
+## How to develop modules with the Canopus framework?
+
+See [AstralSightStudios/Canopus](https://github.com/AstralSightStudios/Canopus) for details.
+
+Note: We cannot guarantee that the open-source version of Canopus shares the exact same device and feature support as modules built with our private Canopus codebase. Support for new devices, firmware versions, and features in the private Canopus codebase will be evaluated and merged into the public repository as appropriate.

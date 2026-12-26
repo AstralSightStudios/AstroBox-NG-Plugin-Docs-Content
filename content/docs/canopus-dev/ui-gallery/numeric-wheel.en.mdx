@@ -1,0 +1,219 @@
+---
+title: "Numeric Wheel"
+description: "Drag one to three numeric wheel columns vertically and snap to the selected value on release."
+---
+
+Numeric Wheel is designed for bounded numeric input such as dates, durations, or repeat counts. Each column scrolls independently, wraps continuously, and snaps to the nearest row on release; the active column shows a label badge and a green border so users can tell which column they are editing on narrow screens. `Column` describes a column's range, initial value, label, and badge width, and `N` in `NumericWheel<N>` sets the column count.
+
+```rust title="Rust"
+use aeris_ui::{
+    device::numeric_wheel::{Column, NumericWheel},
+    geometry::Rect,
+};
+```
+
+Switch devices in the preview to inspect changes in column widths and font sizes. Each column requires at least 72 px; Xiaomi Smart Band 11 has a 188 px wide safe area and fits at most two columns.
+
+<AerisPreview component="numeric-wheel" title="Numeric Wheel Preview">
+
+```rust title="Basic usage"
+use aeris_ui::{device::numeric_wheel::{Column, NumericWheel}, geometry::Rect};
+
+let wheel = unsafe {
+    NumericWheel::mount(
+        root,
+        Rect::new(0, 100, 336, 200),
+        [
+            Column { min: 1, max: 12, initial: 3, label: b"Month\0", badge_width: 84 },
+            Column { min: 1, max: 31, initial: 15, label: b"Day\0", badge_width: 60 },
+        ],
+        0,
+        on_wheel,
+    )
+};
+
+extern "C" fn on_wheel(event: lv::Obj) {
+    app.wheel.handle_event(event);
+}
+
+// Read and snap to a full row when the user taps "Done".
+let [month, day] = app.wheel.finish();
+```
+
+</AerisPreview>
+
+Forward callback events directly to `handle_event`, and call `finish` when submitting.
+
+## Design Variants & Rust API
+
+Figma's `NumPickers` maps `Default` to `NumericWheelStyle::WithUnit` and `Variant2` to `NumericWheelStyle::NumberOnly`. Pass per-column styles via `mount_with_styles`. The default style is `WithUnit`, which requires `label` to be a NUL-terminated byte slice. `NumberOnly` vertically centers the numeric window and lets you leave `label` empty. The older `NumericWheel::mount` is deprecated and kept as a compatibility entry that selects `WithUnit` for all columns.
+
+```rust title="Rust component example"
+use aeris_ui::{
+    device::{lv::Obj, numeric_wheel::{Column, NumericWheel, NumericWheelStyle}},
+    geometry::Rect,
+};
+
+pub unsafe fn mount(root: Obj, on_scroll: extern "C" fn(Obj)) -> Option<NumericWheel<1>> {
+    unsafe { NumericWheel::mount_with_styles(
+        root, Rect::new(0, 84, 336, 200),
+        [Column { min: 0, max: 59, initial: 15, label: b"", badge_width: 0 }],
+        [NumericWheelStyle::NumberOnly], 0, on_scroll,
+    ) }
+}
+```
+
+## Component Structure
+
+| Part | Description |
+| --- | --- |
+| Label badge | 36 px tall, shown at the top of the column, visible only on the active column. |
+| Scroll viewport | 158 px tall, revealing portions of adjacent rows above and below for a wheel feel. |
+| Number track | Three recycled number rows, each 74 px tall with 58 px numerals. |
+| Fade masks | Gradient masks overlaid at the top and bottom edges of the viewport to soften distant rows. |
+| Border | 4 px stroke; green on the active column, gray on inactive columns. |
+| Touch layer | Transparent scroll object independent of the numerals, receiving press, scroll, and scroll-end events. |
+
+Total column height is 200 px and standard column width is 92 px. When space is constrained, column gaps shrink first, then column widths shrink down to no less than 72 px per column.
+
+## Examples
+
+### Single Column
+
+```rust title="Repeat count"
+let wheel = unsafe {
+    NumericWheel::mount(
+        root,
+        Rect::new(0, 120, 336, 200),
+        [Column { min: 1, max: 9, initial: 1, label: b"Times\0", badge_width: 96 }],
+        0,
+        on_wheel,
+    )
+};
+```
+
+### Three Columns
+
+```rust title="Hours, minutes, seconds"
+let wheel = unsafe {
+    NumericWheel::mount(
+        root,
+        Rect::new(0, 82, 336, 200),
+        [
+            Column { min: 0, max: 23, initial: 0, label: b"Hour\0", badge_width: 76 },
+            Column { min: 0, max: 59, initial: 25, label: b"Min\0", badge_width: 76 },
+            Column { min: 0, max: 59, initial: 0, label: b"Sec\0", badge_width: 76 },
+        ],
+        0,
+        on_wheel,
+    )
+};
+```
+
+### Read & Write Back
+
+`values` reads the current values only, whereas `set` scrolls each column to the specified values and recenters them:
+
+```rust title="Sync external state"
+let [hour, minute, second] = app.wheel.values();
+app.wheel.set([hour, minute, 0]);
+```
+
+### Cross-Column Validation
+
+Columns are independent—the component does not validate calendar rules for you. After the month changes, have the app compute the max day and call `set` to clamp it:
+
+```rust title="Clamp day by month"
+let [month, day] = app.wheel.values();
+let last = days_in_month(month, app.year);
+if day > last {
+    app.wheel.set([month, last]);
+}
+```
+
+### Active Column
+
+`active` in `mount` is a zero-based column index deciding which column initially shows the badge and green border. Tapping another column later updates the active column without changing any selected values.
+
+## Scrolling & Snapping
+
+- Each column wraps within `min..=max`, looping back to the start after scrolling past the end.
+- Dragging has inertia and snaps to the nearest 74 px step on release.
+- Scroll position recenters whenever it drifts too far from center, preventing numeric drift during extended scrolling.
+- Only one column is active at a time; switching columns does not trigger a value-change callback.
+- The component has no per-frame `draw` loop; snap animations are driven by LVGL's scroll object.
+
+## API Reference
+
+### `NumericWheel::mount` (Compatibility Entry)
+
+```rust
+pub unsafe fn mount(
+    parent: Obj,
+    bounds: Rect,
+    specs: [Column; N],
+    active: usize,
+    callback: LvxEventCallback,
+) -> Option<Self>
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `parent` | `Obj` | Valid parent object. |
+| `bounds` | `Rect` | Wheel bounds; at least 200 px tall and wide enough for at least 72 px per column. |
+| `specs` | `[Column; N]` | 1–3 columns with range and label metadata. |
+| `active` | `usize` | Initial active column; must be less than `N`. |
+| `callback` | `LvxEventCallback` | Receives press, scroll, and scroll-end events from scroll objects. |
+
+Returns `Some` on success, or `None` if `active` is out of range, `min > max`, `max > 99`, a label lacks a NUL terminator, or space is insufficient.
+
+### `Column`
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `min` | `u8` | Minimum value, inclusive. |
+| `max` | `u8` | Maximum value, inclusive (capped at 99). |
+| `initial` | `u8` | Initial value; clamped to bounds if out of range. |
+| `label` | `&'static [u8]` | NUL-terminated badge text. |
+| `badge_width` | `i32` | Badge width; clamped to `1..=column_width` at creation. |
+
+### Methods
+
+| Method | Return Value | Description |
+| --- | --- | --- |
+| `handle_event(event)` | — | Forwards callback events; internally ignores events emitted by its own recentering. |
+| `values()` | `[u8; N]` | Reads current values without altering scroll positions. |
+| `set(values)` | — | Scrolls to the specified values and recenters, clamping out-of-range inputs. |
+| `finish()` | `[u8; N]` | Reads current values and snaps to full rows; ideal on submission. |
+
+### Constants & Limits
+
+| Item | Value | Description |
+| --- | --- | --- |
+| Column count | 1–3 | Determined by generic parameter `N`. |
+| Component height | 200 px | 158 px viewport, 74 px row height. |
+| Standard column width | 92 px | Minimum 72 px; max column gap 22 px. |
+| Value range | 0–99 | Closed interval configured per column. |
+
+## Theme & Styling
+
+- The active column badge uses fixed green `0x4CE045` with small black text; inactive columns hide the badge.
+- The active column border uses the same green, while inactive borders use `0xBFBFBF`.
+- Numerals are white, and fade masks use the library's wheel mask bitmaps.
+- Numeric Wheel does not read `Color::Accent`, so theme switches do not change the badge or border colors.
+
+## Interaction & Adaptation
+
+- Create on the UI thread; the parent object owns destruction and must remain valid throughout the instance's lifetime.
+- Callbacks must forward events to the exact same instance that created them; `handle_event` identifies the column by scroll object pointer.
+- The component does not enforce business rules; month lengths, time zones, or duration caps must be handled by the app.
+- Up to 100 values per column; use [Stepped Slider](./stepped-slider.mdx) or segmented inputs for larger ranges.
+- When placing at the bottom of a page, ensure neither the 200 px height nor the label badge area gets clipped.
+
+## Related Components
+
+- [Stepped Slider](./stepped-slider.mdx): Maps discrete steps onto a horizontal track.
+- [Large Scritto Text](./rolling-time.mdx): Displays time read-only without accepting input.
+- [Option Grid](./option-grid.mdx): Better when preset choices work better than continuous numbers.
+
+Device entry point: `device::numeric_wheel::NumericWheel`

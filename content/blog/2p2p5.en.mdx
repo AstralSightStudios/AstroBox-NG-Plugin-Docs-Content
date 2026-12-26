@@ -1,0 +1,70 @@
+---
+title: "AstroBox 2.2.5 Changelog"
+description: "New module installation method, iOS & Linux experience upgrades, and enhanced creator features"
+date: "2026-11-01"
+author: "AstroBox"
+tags: ["Release Notes"]
+cover: "/assets/images/blog/2p2p5/blog.webp"
+---
+
+Hey everyone! It has been a little while since 2.2 launched, and during that time we received plenty of feedback and actively pushed hot updates to fix reported issues. Naturally, version 2.2.5 also brings a handful of new features and experience upgrades—let's walk through them!
+
+## New Module & Resource Pack Installation
+
+Canopus and Corona recently underwent a complete rewrite. Starting in this release, powered by the new Canopus Manager, you can install `.canopus` module package files directly via AstroBox without unpacking them through a watchface. We also exposed the `canopusconnect` interface to plugins, allowing plugins to communicate over Canopus's dedicated Bluetooth channel at remarkably high speeds.
+
+> **Note**: If you previously installed an older version of Canopus and its modules, please remove them completely before upgrading to the new version. The fastest way is to tap `Clear Env` twice on the activator watchface, restart your device, and delete the watchface.
+
+In addition, both the Bluetooth Audio module and the Lyra Player module received full overhauls from UI to overall usability—give the updates a try!
+
+## iOS User Experience
+
+Since AstroBox launched on the App Store, our iOS user share has steadily climbed to nearly 50%, approaching 1 million users. At the same time, many users reported frequently encountering "Device response timed out" errors during resource installation, even when following every standard step. After ongoing investigation, we found that this is caused by **Mi Fitness** and **AstroBox** competing for the device connection. In this release, we added targeted prompts in these scenarios guiding users to turn off Bluetooth permission for Mi Fitness to resolve the conflict. You can also follow the animation below:
+
+<DocVideo src="/assets/images/blog/2p2p5/mifit-bt-off.mp4" alt="Disable Bluetooth permission for Mi Fitness in iOS/iPadOS Settings" width={960} height={662} />
+
+Additionally, in step with Apple's latest hardware, this update includes full adaptation for iPhone Duo:
+
+<DocVideo src="/assets/images/blog/2p2p5/iphone-duo.mp4" alt="iPhone Duo adaptation demo" width={800} height={624} />
+
+We will also roll out more frontend experience improvements tailored for iOS and iPadOS via hot updates soon—stay tuned!
+
+## Linux User Experience
+
+We are well aware of the severe performance issues AstroBox had on Linux. Put simply, Tauri V2 on Linux relied solely on GTK WebView to render the frontend, and its underlying WebKit engine performs poorly on Linux—bordering on unusable. Ahead of Tauri V3's release, we backported its upcoming **Linux CEF WebView** feature into Tauri V2 and shipped it in this version. Powered by the Chromium engine, the frontend now delivers smooth, responsive performance on Linux.
+
+## Creator Services
+
+As you may know, the AstroBox Official Source does not allow test builds, because frequent test updates would place heavy strain on our review pipeline. However, creators genuinely need a convenient, well-structured way to distribute test builds. Inspired by Apple's TestFlight, we introduced **Test Distribution** in CreatorConsole.
+
+Anyone with a CreatorPlus or CreatorPro membership can use this feature, with usage quotas varying by tier. Getting started is simple:
+
+Go to the **Test Distribution** page, create a test resource, and fill in the details:
+
+<DocVideo src="/assets/images/blog/2p2p5/test-create.mp4" alt="Create a test resource" width={960} height={502} />
+
+Click **Add Version**, enter the version details, attach the package file and its supported devices, and publish it:
+
+<DocVideo src="/assets/images/blog/2p2p5/test-publish-version.mp4" alt="Publish a test version" width={960} height={502} />
+
+Click **Members**—from here, you have three ways to invite users to join the test:
+
+**1. Using an invite code**
+
+<DocVideo src="/assets/images/blog/2p2p5/test-invite-code.mp4" alt="Invite using an invite code" width={960} height={502} />
+
+**2. Using an invite link**
+
+<DocVideo src="/assets/images/blog/2p2p5/test-invite-link.mp4" alt="Invite using an invite link" width={960} height={556} />
+
+**3. Inviting by Account ID**
+
+<DocVideo src="/assets/images/blog/2p2p5/test-invite-id.mp4" alt="Invite by Account ID" width={960} height={540} />
+
+All three methods achieve the same result, so creators can pick whichever suits their workflow best.
+
+Creating resources and publishing versions in Test Distribution requires no review wait—everything takes effect in real time. Your package files are not uploaded to third-party platforms like GitHub either; they are hosted directly on AstroBox's own servers. Of course, that doesn't mean test distribution is completely unmoderated—we still periodically check test resources for legal and policy compliance to prevent harmful content from spreading.
+
+Furthermore, we noticed some creators had questions regarding our review criteria, so we published a more comprehensive [Resource Content Standards](https://abox.run/en/docs/creator-tools/resource-std/content).
+
+If you're wondering why it's worth publishing your resources on AstroBox, check out [Why AstroBox](https://abox.run/en/docs/creator-tools/why-astrobox).

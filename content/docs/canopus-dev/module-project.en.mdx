@@ -1,0 +1,54 @@
+---
+title: Module Project
+description: Canopus.toml, firmware targets, and resource files
+---
+
+## `portable` vs. `target`
+
+Before creating a project, decide which class of devices your module will run on—the two kinds are not interchangeable:
+
+- `portable` calls only Supervisor services. You compile once, and packaging generates installation receipts for each compatible target. Xiaomi Smart Band 9 / 9 Pro / 10 / 11 and REDMI Watch 6 can load this kind of module directly.
+- `target` compiles separately per device and firmware version. Xiaomi Smart Band 10 Pro (`3.101.036`, `3.101.043`) only supports this path, so pass `--target` when creating the project.
+
+`canopus target list --active` lists the build targets included in the SDK, and `canopus target info <target-id>` shows the corresponding device and firmware. However, having a target in the SDK does not guarantee installation support on real hardware; refer to the [Manager Installation Guide](/en/docs/usage/canopus/install) as the source of truth.
+
+## `Canopus.toml`
+
+Below is a Rust project configuration for Xiaomi Smart Band 10 Pro `3.101.043`, which you can adapt directly:
+
+```toml title="Canopus.toml"
+schema = 1
+
+[module]
+id = "hello_band"
+version = "0.1.0"
+version_code = 1
+kind = "target"
+language = "rust"
+lifecycle = "removable"
+canopus_abi = "2"
+
+[build]
+sources = ["Cargo.toml"]
+
+[targets]
+include = ["xiaomi-band-10-pro-3.101.043"]
+```
+
+`id` may be up to 16 characters, must start with a lowercase ASCII letter, and may only contain lowercase letters, digits, or underscores. When upgrading a module, keep `id` unchanged and increment `version_code` (valid range: `1` to `4294967295`). The human-readable `version` uses three-part semver such as `0.1.0`; remember to update the version in your source descriptor as well so the manager and module do not display mismatched versions.
+
+For Rust, set `sources` to `Cargo.toml`; the crate must use `no_std` and `staticlib`, and keep the `device` feature from the template. For C, list the `.c` files actually compiled under `sources` and put extra header directories in `include_dirs`. `schema` is the config format version and `canopus_abi` is the module ABI major version—both can normally be left unchanged. See the full schema definition [here](https://github.com/AstralSightStudios/Canopus/blob/main/tools/canopus-core/schemas/module.schema.json).
+
+`[targets].include` accepts full target IDs and supports multiple entries. For `portable` modules, omitting this field lets the CLI automatically select all portable-capable targets in the SDK. When releasing, only declare firmware versions you have actually tested rather than listing unverified models just to look broader.
+
+## Packaging Resource Files
+
+Put shared files in `[resources].files` and per-firmware files in `[resources.targets]`. All paths are relative to `Canopus.toml`. Only filenames are preserved inside the package, so files within the same group must not share the same name—double-check before packaging.
+
+```toml title="Canopus.toml"
+[resources]
+files = ["assets/presets.json"]
+
+[resources.targets]
+"xiaomi-band-10-pro-3.101.043" = ["assets/band10-pro/icon.bin"]
+```

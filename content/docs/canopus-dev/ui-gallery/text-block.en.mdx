@@ -1,0 +1,40 @@
+---
+title: "Text Block"
+description: "Display a section title, multi-line description, or compact heading with an icon."
+---
+
+<AerisPreview component="text-block" title="Text Block Preview">
+
+```rust title="Rust Component Example"
+use aeris_ui::{
+    device::{lv::Obj, text_block::{self, TextBlockOptions, TextBlockStyle}},
+    geometry::Rect,
+};
+
+pub unsafe fn mount(root: Obj) -> Option<Obj> {
+    unsafe {
+        text_block::create(root, Rect::new(4, 8, 328, 80), "Default Screen", "", TextBlockOptions {
+            style: TextBlockStyle::Compact,
+            show_subtitle: false,
+            ..TextBlockOptions::default()
+        })
+    }
+}
+```
+
+</AerisPreview>
+
+On Xiaomi Smart Band 11, `Compact` places the icon above the title and computes height based on title wrapping. `Standard` constrains body text height to the provided bounding area. Switch the preview device to compare both layouts.
+
+## Layout & Properties
+
+Figma's `Text Block` has two variants both named `Default`. In Rust, they are distinguished by `TextBlockStyle`. Both layouts use a transparent container background by default, letting the parent page provide the surface color.
+
+| Figma Property | Rust Type | Default | Behavior |
+| --- | --- | --- | --- |
+| Layout | `style: TextBlockStyle` | `Standard` | `Standard` displays a wrappable detailed description below the title. `Compact` displays an icon before the title. |
+| `Title` | `show_title: bool` | `true` | Reclaims the space occupied by the title when hidden. |
+| `Subtitle` | `show_subtitle: bool` | `true` | Controls the description in `Standard` layout. `Compact` only renders the icon and title. |
+| Icon | `icon: Option<&CStr>` | `None` | `Compact` defaults to a lightbulb icon with a localized backing plate; you can pass a custom icon path. |
+
+Create the component with `text_block::create(parent, area, title, subtitle, options)`, which returns `Option<Obj>`. The component does not respond to taps. `area` determines the available space for wrapping the description. Showing both title and description requires at least 102 px of height, while other combinations require at least 80 px. The design width is 408 px; on band pages you can pass 328 px and reserve enough height for the description length.

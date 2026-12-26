@@ -1,0 +1,246 @@
+---
+title: Community and Social Errors
+icon: Users
+description: Error messages, solutions, and details for resource comments, ratings, reports, inbox, and social features
+---
+
+This document summarizes the error messages AstroBox may display to users in community and social features such as resource comments, ratings, reports, inbox, and user profiles. **Common errors and solutions are pinned at the top**, with the full reference list at the end.
+
+---
+
+## Common Errors & Solutions
+
+### 请先登录 AstroBox 账号 (Please Log In to Your AstroBox Account First)
+
+<a id="social-not-logged-in" />
+
+**Original Error**
+
+```text
+请先登录 AstroBox 账号
+```
+
+**Trigger Scenario**: Attempting to report a resource or open the inbox while not logged in.
+
+**Solution**: Log in to your AstroBox account before using social features.
+
+**Source Location**: `components/report/ReportDialog.tsx:51` / `components/inbox/InboxButton.tsx:232`
+
+### 你的社交功能已被限制，解除时间：... (Your Social Features Are Restricted)
+
+<a id="social-banned" />
+
+**Original Error**
+
+```text
+你的社交功能已被限制，解除时间：{expiresAt}。{error.message}
+```
+
+**Trigger Scenario**: The backend returned `social-banned`, indicating that the account's social features are temporarily restricted.
+
+**Solution**: Wait until the restriction expiration time, or contact support.
+
+**Source Location**: `logic/api/astrobox/request.ts:162`
+
+### 账号已被封禁：... (Account Banned)
+
+<a id="user-banned" />
+
+**Original Error**
+
+```text
+账号已被封禁：{error.message}
+```
+
+**Trigger Scenario**: The backend returned `user-banned`, indicating the account has been banned, followed by automatic logout.
+
+**Solution**: Contact AstroBox support to inquire about the ban reason.
+
+**Source Location**: `logic/api/astrobox/request.ts:169`
+
+### resource.comment.permissionHint (No Comment Permission)
+
+<a id="comment-permission-hint" />
+
+**Original Error**
+
+```text
+resource.comment.permissionHint
+```
+
+**Trigger Scenario**: Attempting to open the reply dialog without comment permissions.
+
+**Solution**: Confirm that your account has completed identity verification or meets the comment requirements.
+
+**Source Location**: `pages/resource/detail.tsx:373`
+
+### profile.edit.board.proRequired (Board Feature Requires Pro)
+
+<a id="board-pro-required" />
+
+**Original Error**
+
+```text
+profile.edit.board.proRequired
+```
+
+**Trigger Scenario**: A non-Pro user attempted to add a profile board.
+
+**Solution**: Upgrade to Creator Pro to use the board feature.
+
+**Source Location**: `pages/profileEdit.tsx:240`
+
+### profile.collections.queueDeviceUnknown (Unknown Device for Collection Queue)
+
+<a id="queue-device-unknown" />
+
+**Original Error**
+
+```text
+profile.collections.queueDeviceUnknown
+```
+
+**Trigger Scenario**: Unable to resolve the device ID when batch-enqueueing a collection.
+
+**Solution**: Connect your device first and ensure it is properly recognized.
+
+**Source Location**: `pages/profile.tsx:321`
+
+### OfficialV2 device map is not ready
+
+<a id="officialv2-map-not-ready" />
+
+**Original Error**
+
+```text
+OfficialV2 device map is not ready
+```
+
+**Trigger Scenario**: An operation was initiated before the OfficialV2 device map finished loading.
+
+**Solution**: Wait for the device map to finish loading, or refresh the page.
+
+**Source Location**: `components/resource/detail/Hero.tsx:203`
+
+### 请填写举报说明 (Please Enter a Report Description)
+
+<a id="report-reason-empty" />
+
+**Original Error**
+
+```text
+请填写举报说明
+```
+
+**Trigger Scenario**: The report reason was left empty when submitting a report.
+
+**Solution**: Fill in the report reason before submitting.
+
+**Source Location**: `components/report/ReportDialog.tsx:55`
+
+---
+
+## Complete Error Reference
+
+### I. Toast Notification Errors
+
+#### Resource Comments
+
+##### Resource Detail Page
+
+| Trigger Location | Message | Description |
+|------------------|---------|-------------|
+| `pages/resource/detail.tsx:146` | `err.message ?? err` | Failed to fetch resource details |
+| `pages/resource/detail.tsx:160` | `err.message ?? err` | Failed to fetch AstroBox resource info |
+| `pages/resource/detail.tsx:279` | `commentError?.message ?? commentError` | Failed to fetch comment list |
+| `pages/resource/detail.tsx:302` | `err.message ?? err` | `get_image_palette` call failed |
+| `pages/resource/detail.tsx:373` | `resource.comment.permissionHint` | Attempted to reply without comment permission |
+| `pages/resource/detail.tsx:407` | `err?.message ?? err` | Failed to submit reply |
+| `pages/resource/detail.tsx:431` | `err?.message ?? err` | Failed to delete comment |
+| `pages/resource/detail.tsx:456` | `err?.message ?? err` | Failed to like/unlike |
+| `pages/resource/detail.tsx:610` | `err?.message ?? err` | Failed to post top-level comment |
+
+##### Comment Detail Page
+
+| Trigger Location | Message | Description |
+|------------------|---------|-------------|
+| `pages/resource/commentDetail.tsx:106` | `error?.message ?? error` | Failed to fetch comment details |
+| `pages/resource/commentDetail.tsx:154` | `err?.message ?? err` | Failed to submit reply |
+| `pages/resource/commentDetail.tsx:183` | `err?.message ?? err` | Failed to delete comment |
+| `pages/resource/commentDetail.tsx:208` | `err?.message ?? err` | Failed to like/unlike |
+
+#### Ratings
+
+| Trigger Location | Message Key | Description |
+|------------------|-------------|-------------|
+| `components/resource/detail/RatingCard.tsx:255` | `resource.rating.submitSuccess` | Rating submitted successfully |
+| `components/resource/detail/RatingCard.tsx:261` | `err?.message ?? err` | Failed to submit rating |
+
+#### Reports
+
+| Trigger Location | Message | Description |
+|------------------|---------|-------------|
+| `components/report/ReportDialog.tsx:51` | `请先登录 AstroBox 账号` (hardcoded) | Not logged in when reporting |
+| `components/report/ReportDialog.tsx:55` | `请填写举报说明` (hardcoded) | Report reason is empty |
+| `components/report/ReportDialog.tsx:71` | `举报已提交` (hardcoded) | Report submitted successfully |
+| `components/report/ReportDialog.tsx:76` | `err.message` / `String(err)` | Failed to submit report |
+
+#### Inbox
+
+| Trigger Location | Message | Description |
+|------------------|---------|-------------|
+| `components/inbox/InboxButton.tsx:118` | `inboxError.message` / `String(inboxError)` | Failed to fetch inbox |
+| `components/inbox/InboxButton.tsx:141` | `err.message` / `String(err)` | Failed to mark as read |
+| `components/inbox/InboxButton.tsx:174` | `已全部标记为已读` (hardcoded) | Marked all as read successfully |
+| `components/inbox/InboxButton.tsx:176` | `err.message` / `String(err)` | Failed to mark all as read |
+| `components/inbox/InboxButton.tsx:193` | `err.message` / `String(err)` | Failed to delete message |
+| `components/inbox/InboxButton.tsx:232` | `请先登录 AstroBox 账号` (hardcoded) | Clicked navigation icon while logged out |
+
+#### User Profile
+
+| Trigger Location | Message | Description |
+|------------------|---------|-------------|
+| `pages/profile.tsx:218` | `err?.message ?? String(err)` | Failed to fetch public profile |
+| `pages/profile.tsx:321` | `profile.collections.queueDeviceUnknown` | Failed to resolve device ID when queueing collection |
+| `pages/profile.tsx:387` | `profile.collections.queueAddedSummary` + added + ignored | Batch collection enqueue completed |
+| `pages/profileEdit.tsx:194` | `profile.edit.background.needMedia` | No media URL when extracting colors |
+| `pages/profileEdit.tsx:208` | `profile.edit.background.extractFailed` | Color extraction returned empty |
+| `pages/profileEdit.tsx:211` | `profile.edit.background.extractDone` | Color extraction succeeded |
+| `pages/profileEdit.tsx:240` | `profile.edit.board.proRequired` | Non-Pro user attempted to add a board |
+| `pages/profileEdit.tsx:276` | `profile.edit.saved` | Profile saved successfully |
+| `pages/profileEdit.tsx:280` | `err?.message ?? String(err)` | Failed to save profile |
+| `pages/profileEdit.tsx:829` | `profile.edit.board.linkPreview` | Clicked a link inside board preview |
+| `pages/profileCollections.tsx:108` | `profile.collections.titleRequired` | Collection title is empty |
+| `pages/profileCollections.tsx:127` | `profile.collections.saved` | Collection saved successfully |
+| `pages/profileCollections.tsx:130` | `err?.message ?? String(err)` | Failed to save collection |
+| `pages/profileCollections.tsx:141` | `profile.collections.deleted` | Collection deleted successfully |
+| `pages/profileCollections.tsx:144` | `err?.message ?? String(err)` | Failed to delete collection |
+
+### II. Rust Backend Errors
+
+#### Image / Data Utilities
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `frontapi/utils.rs:185` | `image decode error` | Image decoding failed |
+| `frontapi/utils.rs:188` | `no valid pixels` | Image quantization failed |
+| `frontapi/utils.rs:212` | `invalid image data` | Base64 decoding failed |
+| `frontapi/utils.rs:219` | `image download error` | Image download failed |
+| `frontapi/utils.rs:222` | `image read error` | Image read failed |
+| `frontapi/utils.rs:225` | `image_url or image_data required` | Parameter validation failed |
+
+### III. WASM / Logic Layer Errors
+
+| Location | Error Message | Trigger Condition |
+|----------|---------------|-------------------|
+| `logic/api/astrobox/request.ts:162` | `你的社交功能已被限制，解除时间：...` | Backend returned `social-banned` |
+| `logic/api/astrobox/request.ts:169` | `账号已被封禁：...` | Backend returned `user-banned` |
+| `components/resource/detail/Hero.tsx:203` | `OfficialV2 device map is not ready` | OfficialV2 device map not ready |
+| `components/resource/detail/Hero.tsx:840` | `clipboard unavailable` | Clipboard is unavailable |
+
+### IV. Additional Troubleshooting Tips
+
+| Error | Recommended Action |
+|-------|--------------------|
+| `image decode error` | Verify that the image format is valid and the file is not corrupted |
+| `profile.collections.titleRequired` | Make sure a collection title is entered |

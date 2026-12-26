@@ -1,0 +1,148 @@
+---
+title: Queue Management
+description: Manage the AstroBox installation queue and monitor task status and progress
+---
+
+AstroBox uses a queue mechanism to process resource installation tasks. The CLI provides complete queue management capabilities, including checking queue status, starting/stopping the processor, and removing tasks.
+
+## Check Queue Status
+
+```bash tab="Run via npx"
+npx astrobox-cli queue status
+```
+
+```bash tab="Global Install"
+astrobox-cli queue status
+```
+
+Sample output:
+
+```
+Install: running (45%)
+
+Name                 | Type         | Progress   | Status     | Description
+---------------------+--------------+------------+------------+---------------------
+Cool Watchface       | watchface    | 45%        | running    | Installing...
+```
+
+Possible queue statuses:
+- `pending` — Waiting
+- `running` — Processing
+- `completed` — Completed
+- `error` — Error
+
+Task statuses match queue statuses. If any task enters the `error` state, the CLI displays the error description and exits with a non-zero exit code.
+
+## Add an Installation Task
+
+The `install` command is a shortcut for `queue install`:
+
+```bash tab="Run via npx"
+# Add asynchronously
+npx astrobox-cli queue install ./app.rpk
+
+# Wait synchronously until completion
+npx astrobox-cli queue install ./app.rpk --wait
+```
+
+```bash tab="Global Install"
+# Add asynchronously
+astrobox-cli queue install ./app.rpk
+
+# Wait synchronously until completion
+astrobox-cli queue install ./app.rpk --wait
+```
+
+## Start & Stop the Queue Processor
+
+In some cases, you may want to manually control the queue processor:
+
+```bash tab="Run via npx"
+# Start the queue processor
+npx astrobox-cli queue start
+
+# Stop the queue processor
+npx astrobox-cli queue stop
+```
+
+```bash tab="Global Install"
+# Start the queue processor
+astrobox-cli queue start
+
+# Stop the queue processor
+astrobox-cli queue stop
+```
+
+## Remove Queue Tasks
+
+Remove a task from a queue by its file path:
+
+```bash tab="Run via npx"
+# Remove from the install queue
+npx astrobox-cli queue remove ./app.rpk
+
+# Remove from the download queue
+npx astrobox-cli queue remove ./app.rpk --queue download
+```
+
+```bash tab="Global Install"
+# Remove from the install queue
+astrobox-cli queue remove ./app.rpk
+
+# Remove from the download queue
+astrobox-cli queue remove ./app.rpk --queue download
+```
+
+## Common Scenarios
+
+### Scenario 1: Batch Install and Check Progress Together
+
+```bash tab="Run via npx"
+# Queue multiple files
+npx astrobox-cli install ./file1.bin
+npx astrobox-cli install ./file2.bin
+npx astrobox-cli install ./file3.bin
+
+# Check overall progress
+npx astrobox-cli queue status
+```
+
+```bash tab="Global Install"
+# Queue multiple files
+astrobox-cli install ./file1.bin
+astrobox-cli install ./file2.bin
+astrobox-cli install ./file3.bin
+
+# Check overall progress
+astrobox-cli queue status
+```
+
+### Scenario 2: Troubleshoot a Failed Installation
+
+```bash tab="Run via npx"
+npx astrobox-cli queue status
+```
+
+```bash tab="Global Install"
+astrobox-cli queue status
+```
+
+If a task shows the `error` status, inspect the `Description` column to diagnose the issue. Common causes include:
+
+- Device disconnected — Refer to [Device Management](./device) to reconnect
+- Unsupported file format — Ensure the resource matches your device model
+- Transfer interrupted — Re-add the task to the queue
+
+### Scenario 3: Cancel an In-Progress Installation
+
+```bash tab="Run via npx"
+npx astrobox-cli queue stop
+npx astrobox-cli queue remove ./unwanted.bin
+npx astrobox-cli queue start
+```
+
+```bash tab="Global Install"
+astrobox-cli queue stop
+astrobox-cli queue remove ./unwanted.bin
+astrobox-cli queue start
+```

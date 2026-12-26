@@ -1,0 +1,406 @@
+---
+title: Self-Hosted Website & Third-Party Order System Authorization
+description: Learn how to sell paid resources on your own website or self-hosted store, and enable automatic decryption and installation without activation codes via the asymmetric challenge-signature protocol (astrobox-external-auth-v1).
+---
+
+AstroBox provides the **Third-Party Order System Integration Protocol (`astrobox-external-auth-v1`)** for creators who operate an independent store, official website, or existing membership system.
+
+Compared with the cumbersome traditional workflow that requires users to copy an "order number," "card key," or "activation code" into the client for manual activation after purchase, AstroBox uses a **pure User ID binding and asymmetric bidirectional challenge-signature mechanism**. Buyers only need to enter their AstroBox User ID during checkout on the creator's self-hosted website; when installing the resource in the client, the backend automatically completes authorization verification and decryption—delivering a **zero-code-entry, seamless, instant installation** experience.
+
+<Callout type="info">
+If you do not have an independent website or server, we recommend using the simpler [Afdian Platform Integration](./paid-resources) instead. This document is intended for creators or development teams capable of building and maintaining an independent backend service.
+</Callout>
+
+---
+
+## Core Design & Security Model
+
+### Buyer Experience: Zero-Friction Purchase Flow
+
+Traditional paid resource integrations typically require users to obtain an activation code or order number after purchase, then locate a specific redemption entry in the app to paste and activate it. Not only is this workflow lengthy and error-prone, but activation codes are also easily resold or shared.
+
+AstroBox uses a **User ID-based seamless authorization flow**:
+1. **Buyer retrieves ID**: In the AstroBox client (on the "Me" page or under "Settings - Account"), the buyer copies their **AstroBox User ID** (formatted as `u_...` or a username) with one click.
+2. **Checkout entry**: The buyer selects the product in the creator's independent store and enters their AstroBox User ID in the checkout form. The creator's website records the order as paid and binds it to that ID.
+3. **Click-to-install**: The buyer returns to the corresponding resource details page in the AstroBox client and clicks "Purchase" or "Install". The client automatically performs a handshake verification with the creator's server, decrypts, and installs the resource—**without requiring the user to enter any activation code or order number**.
+
+### Why Can't a User ID Be Spoofed?
+
+Some creators wonder when first seeing this design: *"Since an AstroBox User ID is publicly visible, couldn't an attacker just use a paying user's ID to download the resource for free?"*
+
+**Absolutely not.** This protocol uses cryptographic asymmetric bidirectional signing to ensure User IDs cannot be forged:
+
+```
+AstroBox Client (Logged-in User A)
+       │
+       ▼ 1. Request decryption challenge (carrying User A's officially authenticated Session Token)
+AstroBox Official Server
+       │  (Server extracts the real user ID from Session, generates Challenge, and signs with official private key)
+       ▼ 2. Issue platform RS256-signed Challenge token (where sub = User A)
+AstroBox Client
+       │
+       ▼ 3. Forward Challenge verbatim to creator authorization endpoint
+Creator Authorization Server
+       │  (Verify signature with AstroBox official public key -> confirm sub is genuine and untampered -> query local order to confirm paid)
+       ▼ 4. Sign and issue Grant token using creator's own RSA private key
+AstroBox Client
+       │
+       ▼ 5. Submit Grant to AstroBox Official Server
+AstroBox Official Server
+       │  (Verify Grant with creator's registered public key -> atomically consume challenge to prevent replay -> issue AES decryption key)
+AstroBox Client (Successfully decrypt and push to watch)
+```
+
+1. **Platform-signed identity guarantee**: The Challenge token is issued directly by the AstroBox official server from the currently logged-in session, containing `sub: <current_logged_in_user_id>` and signed with the official RSA private key.
+2. **Tampering always fails**: If a non-paying user (User B) attempts to alter `sub` in the Challenge to a paying user A, the modified token will immediately fail signature verification on the creator's server because the attacker lacks the official private key.
+3. **Purchasing on behalf of others is safe**: If an attacker initiates a request with their own account B, `sub` in the Challenge will inevitably be B; the creator's server will find no order for `sub: B` and immediately reject it. If someone enters a friend's User ID when placing an order, that order will only take effect in the client where that friend is logged in, supporting legitimate gifting or proxy purchases.
+
+---
+
+## Prerequisites
+
+Before configuring self-hosted website authorization, ensure you meet the following requirements:
+
+- **Account Eligibility**: Logged into CreatorConsole with a bound author identity, and **subscribed to CreatorPlus or a higher membership tier**.
+- **Independent Service**: A public-facing server capable of receiving HTTPS requests with a valid SSL/TLS certificate (bare IPs, `localhost`, or private intranet addresses are not supported).
+- **Generate an RSA Key Pair**: Prepare a 2048-bit or 3072-bit RSA key pair.
+  - **Private Key**: Store strictly on your creator server (via environment variables or a key file). **Never** leak it or upload it to any third-party platform.
+  - **Public Key**: Export in PEM format (SPKI or PKCS#1) to upload to CreatorConsole later.
+
+### Commands to Generate a Key Pair
+
+Run the following OpenSSL commands in your terminal to generate the keys:
+
+```bash
+# Generate a 3072-bit RSA private key (keep on your server; NEVER upload!)
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out creator-private.pem
+
+# Export the RSA public key (enter this in CreatorConsole later)
+openssl pkey -in creator-private.pem -pubout -out creator-public.pem
+```
+
+---
+
+## CreatorConsole Configuration Guide
+
+You can access the "Self-Hosted Website Authorization" configuration panel through two entry points:
+- **Option 1**: Click "Resource Encryption & Activation" in the left navigation bar of CreatorConsole, then select the corresponding resource and device.
+- **Option 2**: Under "Resource Download Configuration" in the "Publish New Resource" workflow, click the edit icon on a device row to open "Configure Payment Platform Mapping", and switch to "Self-Hosted Website Authorization".
+
+![](/assets/images/docs/creator-tools/paidresources/4.webp)
+
+### Parameter Reference
+
+| Setting | Field Name | Required | Description & Example |
+|---|---|---|---|
+| **Website Display Name** | `displayName` | Yes | Public display name of the creator's store, e.g., `Starlight Indie Store`. |
+| **Issuer Identifier** | `issuer` | Yes | Unique identifier URL of the creator's self-hosted service, e.g., `https://shop.example.com`. This must exactly match the `iss` claim when your server signs a Grant. |
+| **Authorization Verification Endpoint** | `authorizationUrl` | Yes | Public HTTP POST endpoint exposed by the creator's server for order verification, e.g., `https://shop.example.com/api/astrobox/authorize`.<br/>*Must be public HTTPS and must not contain query parameters, hashes, or special structures other than a port number.* |
+| **Purchase Guide URL** | `buyUrl` | Yes | Product details or checkout page URL where unpurchased users are redirected when clicking "Purchase" in the AstroBox client. |
+| **RSA Public Key** | `publicKey` | Yes | Paste the text content of `creator-public.pem` generated above (must include the `-----BEGIN PUBLIC KEY-----` header and footer). |
+| **Enable Switch** | `enabled` | Yes | Whether to enable this self-hosted website authorization channel. |
+
+Once saved, the configuration is immediately registered in the cloud and takes effect.
+
+---
+
+## Protocol Specification (`astrobox-external-auth-v1`)
+
+### 1. Platform Challenge Token (Challenge JWS)
+
+When the client detects that a user needs to decrypt a resource via a self-hosted website, it first requests a challenge from the AstroBox platform. The platform returns a compact JWS token with a fixed Header format:
+
+```json
+{
+  "alg": "RS256",
+  "typ": "astrobox-external-challenge+jwt",
+  "kid": "<AstroBox Platform Public Key KID>"
+}
+```
+
+#### Claims Payload
+
+| Field | Type | Description |
+|---|---|---|
+| `v` | `number` | Protocol version, fixed at `1`. |
+| `iss` | `string` | Platform issuer, fixed at `https://astrobox-api.astralsight.space`. |
+| `aud` | `string` | Audience, strictly matching the `issuer` registered by the creator in the console. |
+| `sub` | `string` | **Buyer's AstroBox User ID** (authoritatively determined by the platform from the login token; tamper-proof). |
+| `sellerUserId` | `string` | AstroBox User ID of the resource author. |
+| `resourceId` | `string` | Resource ID requested for decryption (quick app package name or watchface ID). |
+| `deviceId` | `string` | Target device ID (e.g., `xmb10p`). |
+| `fileHash` | `string` | SHA-256 hash of the encrypted package to be decrypted. |
+| `jti` | `string` | Unique ID for this challenge (one-time use to prevent replay attacks). |
+| `nonce` | `string` | 256-bit cryptographically secure random value. |
+| `rev` | `number` | Creator configuration revision number. Any configuration change invalidates prior challenges. |
+| `iat` | `number` | Issued-at timestamp (seconds). |
+| `exp` | `number` | Expiration timestamp (seconds); challenge validity is fixed at 120 seconds. |
+
+#### Fetching the Platform Public Key
+
+The platform public key can be retrieved from a fixed endpoint:
+- **Public Key Endpoint**: `GET https://astrobox-api.astralsight.space/resource/external_authorization/platform_key`
+- **Response Structure**:
+  ```json
+  {
+    "issuer": "https://astrobox-api.astralsight.space",
+    "kid": "...",
+    "publicKey": "-----BEGIN PUBLIC KEY-----\n..."
+  }
+  ```
+
+<Callout type="warn">
+Your creator server must fetch the public key from the fixed endpoint above or hardcode it in a secure configuration. **Never trust any public key or third-party URL carried in the request body.**
+</Callout>
+
+---
+
+### 2. Creator Authorization Endpoint Implementation
+
+#### Request Specification
+
+The client sends a `POST` request to the `authorizationUrl` configured by the creator:
+
+- **Method**: `POST`
+- **Headers**:
+  - `Content-Type: application/json`
+  - *(Requests never carry the user's AstroBox Token or Cookie, strictly protecting privacy and credential security.)*
+- **Body**:
+  ```json
+  {
+    "protocol": "astrobox-external-auth-v1",
+    "challenge": "<Platform_Signed_Challenge_JWS>"
+  }
+  ```
+
+#### Endpoint Requirements & Security Guidelines
+
+1. **HTTPS Domain**: Must use public HTTPS with a valid public-key certificate, must not redirect (the client does not follow 3xx redirects), must respond within 15 seconds, and the response body must not exceed 64 KiB.
+2. **CORS Support**: If calls from the web version of AstroBox are allowed, the endpoint must return appropriate CORS headers (allowing `POST`, `OPTIONS`, and the `Content-Type` header).
+3. **Client-Side Anti-SSRF & DNS Protection**: Before calling `authorizationUrl`, the AstroBox client performs local DNS resolution checks and strictly prohibits connections to private IPs, loopback ranges (`127.0.0.1`), LAN addresses (`192.168.x.x`, etc.), and carrier-grade NAT, preventing maliciously modified addresses from probing creator or user LANs.
+
+#### Creator Server Verification Logic
+
+Upon receiving a request, the creator server must perform the following checks in order:
+1. **Protocol Check**: Confirm `protocol === "astrobox-external-auth-v1"`.
+2. **Format & Signature Verification**:
+   - Verify `alg === "RS256"` and `typ === "astrobox-external-challenge+jwt"` in the JWS Header.
+   - Verify the signature using the AstroBox platform public key.
+3. **Claims Validation**:
+   - Check `iss === "https://astrobox-api.astralsight.space"`.
+   - Check `aud === <your registered issuer>`.
+   - Check that the current time has not exceeded `exp` (valid for 120 seconds).
+4. **Order Verification**:
+   - Query your store database using `claims.sub` (buyer's AstroBox User ID), `claims.resourceId`, and `claims.deviceId`.
+   - Confirm that the user has a valid **paid and unrefunded** order covering the requested resource and device.
+
+---
+
+### 3. Creator Issues Authorization Token (Grant JWS)
+
+After the order check passes, the creator server uses its own **RSA private key** to generate and sign a Grant JWS token and returns it to the client.
+
+#### Grant Header
+```json
+{
+  "alg": "RS256",
+  "typ": "astrobox-external-grant+jwt",
+  "kid": "<SHA-256 Base64URL of Creator Public Key>"
+}
+```
+
+#### Grant Claims Payload
+The creator must echo the security fields from the Challenge verbatim to prove that the authorization applies solely to this specific request:
+
+```json
+{
+  "v": 1,
+  "iss": "https://shop.example.com",
+  "aud": "https://astrobox-api.astralsight.space",
+  "sub": "<Copy sub from Challenge verbatim>",
+  "sellerUserId": "<Copy sellerUserId from Challenge verbatim>",
+  "resourceId": "<Copy resourceId from Challenge verbatim>",
+  "deviceId": "<Copy deviceId from Challenge verbatim>",
+  "fileHash": "<Copy fileHash from Challenge verbatim>",
+  "jti": "<Copy jti from Challenge verbatim>",
+  "nonce": "<Copy nonce from Challenge verbatim>",
+  "rev": <Copy rev from Challenge verbatim>,
+  "iat": <Current timestamp in seconds>,
+  "exp": <Grant expiration timestamp; must not exceed iat + 120 seconds, and no later than Challenge exp>
+}
+```
+
+#### Responses
+
+- **Verification passed and paid**: Return HTTP 200 in the following format:
+  ```json
+  {
+    "grant": "<Creator_Signed_Grant_JWS>"
+  }
+  ```
+- **Not purchased or refunded**: Return HTTP 403:
+  ```json
+  {
+    "error": "denied"
+  }
+  ```
+- **Invalid request format or challenge**: Return HTTP 400, e.g., `{"error": "invalid_challenge"}`.
+
+---
+
+## Minimal Creator Server Reference Implementation
+
+Below is a minimal creator-side reference implementation based on Node.js / Bun. Simply replace the `findPaidOrder` function with your own store database query logic:
+
+```typescript
+import crypto from "crypto";
+import fs from "fs";
+
+// 1. Configuration parameters
+const PLATFORM_ISSUER = "https://astrobox-api.astralsight.space";
+const PLATFORM_KEY_URL = `${PLATFORM_ISSUER}/resource/external_authorization/platform_key`;
+const CHALLENGE_TYP = "astrobox-external-challenge+jwt";
+const GRANT_TYP = "astrobox-external-grant+jwt";
+
+const ISSUER = process.env.CREATOR_ISSUER ?? "https://shop.example.com";
+const PRIVATE_KEY_PEM = fs.readFileSync(process.env.CREATOR_PRIVATE_KEY_PATH ?? "./creator-private.pem", "utf8");
+const privateKey = crypto.createPrivateKey(PRIVATE_KEY_PEM);
+
+// Compute the creator public key KID (SHA-256 Base64URL of SPKI DER)
+const creatorPublicKey = crypto.createPublicKey(privateKey);
+const creatorKid = crypto
+  .createHash("sha256")
+  .update(creatorPublicKey.export({ type: "spki", format: "der" }))
+  .digest("base64url");
+
+// 2. Cache the AstroBox platform public key
+let cachedPlatformKey: { kid: string; key: crypto.KeyObject } | null = null;
+async function getPlatformKey() {
+  if (cachedPlatformKey) return cachedPlatformKey;
+  const res = await fetch(PLATFORM_KEY_URL);
+  const data = (await res.json()) as { kid: string; publicKey: string; issuer: string };
+  if (data.issuer !== PLATFORM_ISSUER) throw new Error("Invalid platform issuer");
+  cachedPlatformKey = { kid: data.kid, key: crypto.createPublicKey(data.publicKey) };
+  return cachedPlatformKey;
+}
+
+function base64UrlDecode(str: string) {
+  return JSON.parse(Buffer.from(str, "base64url").toString("utf8"));
+}
+
+// 3. Verify the Challenge sent by the platform
+async function verifyChallenge(token: string) {
+  if (typeof token !== "string" || token.length > 8192) return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const [h, p, s] = parts;
+
+  let header: any;
+  try {
+    header = base64UrlDecode(h);
+  } catch {
+    return null;
+  }
+
+  const platform = await getPlatformKey();
+  if (header.alg !== "RS256" || header.typ !== CHALLENGE_TYP || header.kid !== platform.kid) {
+    return null;
+  }
+
+  // Verify signature
+  const isValid = crypto.verify("sha256", Buffer.from(`${h}.${p}`), platform.key, Buffer.from(s, "base64url"));
+  if (!isValid) return null;
+
+  const claims = base64UrlDecode(p);
+  const now = Math.floor(Date.now() / 1000);
+  if (claims.v !== 1 || claims.iss !== PLATFORM_ISSUER || claims.aud !== ISSUER) return null;
+  if (typeof claims.exp !== "number" || claims.exp <= now) return null;
+
+  return claims;
+}
+
+// 4. Sign the creator Grant
+function signGrant(claims: any) {
+  const now = Math.floor(Date.now() / 1000);
+  const header = { alg: "RS256", typ: GRANT_TYP, kid: creatorKid };
+  const payload = {
+    v: 1,
+    iss: ISSUER,
+    aud: claims.iss,
+    sub: claims.sub,
+    sellerUserId: claims.sellerUserId,
+    resourceId: claims.resourceId,
+    deviceId: claims.deviceId,
+    fileHash: claims.fileHash,
+    jti: claims.jti,
+    nonce: claims.nonce,
+    rev: claims.rev,
+    iat: now,
+    exp: Math.min(now + 60, claims.exp),
+  };
+
+  const tokenContent = `${Buffer.from(JSON.stringify(header)).toString("base64url")}.${Buffer.from(
+    JSON.stringify(payload)
+  ).toString("base64url")}`;
+  const signature = crypto.sign("sha256", Buffer.from(tokenContent), privateKey).toString("base64url");
+  return `${tokenContent}.${signature}`;
+}
+
+// 5. Replace with your own order query function
+async function findPaidOrder(astroboxUserId: string, resourceId: string, deviceId: string): Promise<boolean> {
+  // TODO: Query your store database:
+  // SELECT 1 FROM orders WHERE user_id = $1 AND product_id = $2 AND status = 'PAID' AND refunded = false;
+  console.log(`[Order Check] User: ${astroboxUserId}, Resource: ${resourceId}, Device: ${deviceId}`);
+  return true; // Demo only; be sure to verify orders strictly in production!
+}
+
+// 6. Unified authorization endpoint handler
+export async function handleAuthorizationEndpoint(req: Request): Promise<Response> {
+  const corsHeaders = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Cache-Control": "no-store",
+  };
+
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders });
+  if (req.method !== "POST") return new Response(null, { status: 405, headers: corsHeaders });
+
+  try {
+    const body = await req.json();
+    if (body?.protocol !== "astrobox-external-auth-v1") {
+      return Response.json({ error: "bad_request" }, { status: 400, headers: corsHeaders });
+    }
+
+    const claims = await verifyChallenge(body.challenge);
+    if (!claims) {
+      return Response.json({ error: "invalid_challenge" }, { status: 400, headers: corsHeaders });
+    }
+
+    const hasPaid = await findPaidOrder(claims.sub, claims.resourceId, claims.deviceId);
+    if (!hasPaid) {
+      return Response.json({ error: "denied" }, { status: 403, headers: corsHeaders });
+    }
+
+    const grant = signGrant(claims);
+    return Response.json({ grant }, { headers: corsHeaders });
+  } catch (err) {
+    return Response.json({ error: "server_error" }, { status: 500, headers: corsHeaders });
+  }
+}
+```
+
+---
+
+## Security Mechanisms & Notes
+
+1. **Fail-Closed & Anti-Bypass Principle**:
+   - Once a resource is registered with encryption and self-hosted website authorization, if the creator disables this channel or misconfigures it, the system will **directly deny decryption** and will never silently fall back to a free public download.
+2. **Real-Time Verification & Instant Refund Enforcement**:
+   - The protocol does not issue permanent offline decryption credentials to users. Every time a device re-downloads or reinstalls a resource, a new Challenge-Grant verification is initiated with the creator's server. If a user requests a refund on the creator's website and the order database marks it as refunded, the user's next installation attempt will be blocked immediately.
+3. **Replay Protection**:
+   - Each Challenge includes a unique `jti` and random `nonce`. After verifying the Grant, the AstroBox platform atomically consumes the challenge so the same Challenge cannot be redeemed twice.
+4. **Key Rotation**:
+   - To replace your private key, first configure the new private key on your server and generate the corresponding public key, then update the public key configuration in CreatorConsole. The cloud configuration revision `rev` will increment automatically, invalidating any pending challenges from the previous version.
+5. **Decryption Quota Limits**:
+   - To prevent a single order from being abused to request decryption keys an unlimited number of times, creators can configure a decryption limit per order for their self-hosted website in CreatorConsole (e.g., allowing decryption on a specified number of devices per order). Requests exceeding the quota will be blocked by the platform.

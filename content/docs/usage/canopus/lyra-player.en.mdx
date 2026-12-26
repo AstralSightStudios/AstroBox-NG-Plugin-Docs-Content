@@ -1,0 +1,90 @@
+---
+title: Lyra Player
+description: How to install and use the Lyra Player module
+---
+
+## Installation
+
+Go to the **Resources** page and search for "Lyra" to install it.
+
+For the detailed module installation and activation steps, please refer to the [General Guide](/en/docs/usage/canopus/install).
+
+## Compatibility
+
+Currently supported devices and firmware versions:
+
+| Device Model | Supported Firmware Versions | Notes |
+| - | - | - |
+| Xiaomi Smart Band 10 Pro (Mainland China) | `3.101.036`, `3.101.043` | |
+| Xiaomi Smart Band 11 Series (excluding Pro) (Mainland China) | `4.100.179`, `4.100.155` | |
+
+**Note**: Due to the limited performance of the smart band itself, please avoid interacting with the band's UI while playing audio to prevent playback stuttering.
+
+## Usage
+
+### Importing Music
+
+Installing Lyra Player will also bundle the **Lyra Import** quick app and the **Lyra Music Importer** plugin.
+
+Launch the "Lyra Import" quick app on your device, connect your device to AstroBox, open the installed "Lyra Music Importer" plugin, and click **Refresh Device** to get started:
+![](/assets/images/docs/usage/canopus/QQ20260818-232032.webp)
+
+You can also switch the transfer method for faster transfer speeds:
+![](/assets/images/docs/usage/canopus/QQ20260818-232042.webp)
+
+In the "Local Music" section below, you can select local audio files, cover art, and lyrics (lyrics display is not yet supported in the app and is currently a placeholder), and manually enter track metadata to import:
+
+![](/assets/images/docs/usage/canopus/QQ20260818-232051.webp)
+
+For convenience, the plugin also includes a built-in mini NetEase Cloud Music client with QR code login support. Scan the QR code, authorize login, and click "Check Scan Status" to log in:
+
+![](/assets/images/docs/usage/canopus/QQ20260818-232122.webp)
+![](/assets/images/docs/usage/canopus/QQ20260818-232208.webp)
+
+You can then browse your playlists and select tracks to import:
+
+![](/assets/images/docs/usage/canopus/QQ20260818-233021.webp)
+![](/assets/images/docs/usage/canopus/QQ20260818-233040.webp)
+
+During the import, the status panel at the top of the page displays real-time progress and transfer speed:
+
+![](/assets/images/docs/usage/canopus/QQ20260818-233132.webp)
+
+**Note**: Please keep your device screen awake during the import!
+
+You can also fetch the list of tracks currently stored on your device in the "Watch Music" section to reorder or delete songs:
+
+![](/assets/images/docs/usage/canopus/QQ20260818-235554.webp)
+
+**Note**: Do not delete the **Lyra Import** quick app after importing music, or all imported tracks will be deleted along with it.
+
+### Playing Music
+
+Make sure the `lyra_player` module has been installed, enabled, and loaded. You will then see the "Lyra" app in the app launcher:
+
+<img
+  src="/assets/images/docs/usage/canopus/20260818235053_18.webp"
+  style={{ width: "30%", borderRadius: "30px" }}
+/>
+
+Tap to launch it and open the "Local Music" page to view your imported tracks:
+
+<img
+  src="/assets/images/docs/usage/canopus/20260818234917_17.webp"
+  style={{ width: "30%", borderRadius: "30px" }}
+/>
+
+Once your earphones are connected via the [Bluetooth Audio Extension Module](/en/docs/usage/canopus/bluetooth-audio), tap a track title to start playback. On the playback screen, you can skip to the previous track, pause, or skip to the next track, and swipe up to adjust volume and access other controls:
+
+<div style={{ display: "flex", gap: "10px" }}>
+  <img
+    src="/assets/images/docs/usage/canopus/20260818235701_19.webp"
+    style={{ width: "30%", borderRadius: "30px" }}
+  />
+  <img
+    src="/assets/images/docs/usage/canopus/20260818235738_20.webp"
+    style={{ width: "30%", borderRadius: "30px" }}
+  />
+</div>
+
+**Note**: Due to the limited performance of the smart band itself, please avoid interacting with the band's UI while playing audio to prevent playback stuttering.

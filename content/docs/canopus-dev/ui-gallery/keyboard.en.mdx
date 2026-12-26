@@ -1,0 +1,162 @@
+---
+title: "Keyboard (Deprecated)"
+description: "Full-screen keyboard for editing short notes on the wrist (deprecated)."
+---
+
+The keyboard component provides a full-screen input page: an input preview at the top, a lowercase letter keypad in the middle, and Space, Delete, and Done controls at the bottom. It is deprecated and should not be used in new pages; when maintaining existing pages, note that it only supports lowercase Latin letters.
+
+```rust title="Rust"
+use aeris_ui::device::keyboard::{Keyboard, Labels};
+```
+
+<AerisPreview component="keyboard" title="Keyboard (Deprecated) Preview">
+
+```rust title="Basic usage"
+use aeris_ui::device::keyboard::{Keyboard, Labels};
+
+let mut keyboard = unsafe {
+    Keyboard::<32>::new(
+        root,
+        Labels {
+            title: "Note\0",
+            space: "Space",
+            delete: "Delete",
+            done: "Done\0",
+        },
+        on_key,
+        on_done,
+        on_back,
+    )
+};
+
+if let Some(keyboard) = keyboard.as_mut() {
+    keyboard.load(b"tea");
+
+    // Call keyboard.handle_key(event) inside on_key.
+    let note = keyboard.text();
+}
+```
+
+</AerisPreview>
+
+`Keyboard<N>` creates its own full-screen page root object and does not require an outer page. `N` is the byte capacity including the trailing NUL and must be at least 2.
+
+## Component Structure
+
+| Part | Description |
+| --- | --- |
+| Input preview | Top 328 × 98 px card; loops horizontally when text overflows. |
+| Letter keypad | Three rows of lowercase letters; each key is 31 px wide and 42 px tall. |
+| Space & Delete | Bottom row: Space is 210 px wide, Delete is 112 px wide. |
+| Done button | Full-width primary button positioned at 395 px. |
+| Header | Includes a Back button; title comes from `Labels.title`. |
+
+The key layout is fixed to `qwertyuiop / asdfghjkl / zxcvbnm` and does not include uppercase letters, digits, punctuation, or Chinese characters.
+
+## Examples
+
+### Edit Existing Text
+
+```rust title="Load"
+keyboard.load(b"tea");
+```
+
+`load` copies up to the capacity limit and appends a NUL byte at the end. Anything past `N - 1` is discarded.
+
+### Handle Key Presses
+
+```rust title="Key callback"
+extern "C" fn on_key(event: lv::Obj) {
+    app.keyboard.handle_key(event);
+}
+```
+
+The event data is the character byte; `0` means delete. The component manages string length and preview text internally so the app does not have to concatenate strings.
+
+### Save & Return
+
+```rust title="Done and back"
+extern "C" fn on_done(_event: lv::Obj) {
+    let note = app.keyboard.text();
+    app.save_note(note);
+}
+
+extern "C" fn on_back(_event: lv::Obj) {
+    // App decides whether to discard unsaved changes.
+}
+```
+
+`text()` returns the current text as `&str`, valid while the instance is alive. Whether to close the page after saving is up to the app.
+
+### Capacity
+
+```rust title="32 bytes"
+Keyboard::<32>::new(...)
+```
+
+Capacity includes the NUL terminator, allowing up to 31 ASCII characters. Multi-byte text such as Chinese is outside the supported key layout.
+
+## API Reference
+
+### `Keyboard::new`
+
+```rust
+pub unsafe fn new(
+    parent: Obj,
+    labels: Labels<'_>,
+    on_key: LvxEventCallback,
+    on_done: LvxEventCallback,
+    on_back: LvxEventCallback,
+) -> Option<Self>
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `parent` | `Obj` | Parent object for the keyboard page. |
+| `labels` | `Labels` | Title, Space, Delete, and Done labels. |
+| `on_key` | `LvxEventCallback` | Letter, Space, and Delete keys. |
+| `on_done` | `LvxEventCallback` | Done button. |
+| `on_back` | `LvxEventCallback` | Back button. |
+
+Returns `None` if `N < 2` or page creation fails.
+
+### `Labels`
+
+| Field | Description |
+| --- | --- |
+| `title` | Title; must be NUL-terminated. |
+| `space` | Space key label. |
+| `delete` | Delete key label. |
+| `done` | Done button label; must be NUL-terminated. |
+
+### Methods
+
+| Method | Return Value | Description |
+| --- | --- | --- |
+| `load(text)` | — | Loads text, truncating if it exceeds capacity. |
+| `handle_key(event)` | — | Forwards key events and updates text and preview. |
+| `text()` | `&str` | Reads the current text. |
+| `root` | `Obj` | Root object of the keyboard page. |
+
+## Theme & Styling
+
+- Letter keys use fixed dark gray `0x1F1F1F` with white text.
+- The Done button uses a `LargePrimary` capsule that follows the theme's primary color.
+- The input preview card uses the standard card surface with white text.
+- The title uses the accent color, matching standard headers.
+
+## Interaction & Adaptation
+
+- Deprecated; new pages should use alternative input methods.
+- Supports only lowercase Latin letters, Space, and Delete—no digits, punctuation, uppercase, or Chinese.
+- The keyboard creates its own full-screen page and cannot be embedded inside a normal page's content region.
+- Input length is bounded by `N` (including the NUL byte).
+- Create on the UI thread; the parent object owns destruction.
+
+## Related Components
+
+- [Page](./page.mdx): Root object for standard content pages.
+- [Header & Footer](./header.mdx): Back bar used at the top of the keyboard.
+- [Button](./capsule-button.mdx): Styling of the Done button.
+
+Device entry point: `device::keyboard::Keyboard`

@@ -1,0 +1,203 @@
+---
+title: "Slide Action"
+description: "Confirm irreversible actions with a full slide gesture."
+---
+
+Press and drag the confirmation thumb near the end of the track before releasing to confirm; releasing early resets it. The preview below shows the horizontal track on Smart Band 10 Pro and the vertical track on Smart Band 11.
+
+```rust title="Rust"
+use aeris_ui::device::{assets, confirm_slider::{self, Slider}};
+```
+
+<AerisPreview component="confirm-slider" title="Slide Action Preview">
+
+```rust title="Basic usage"
+use aeris_ui::device::{assets, confirm_slider::{self, Slider}};
+
+let slider = unsafe {
+    Slider::create(
+        root,
+        confirm_slider::STOCK_BOUNDS,
+        assets::STOP_FORE,
+        |parent, area| confirm_slider::caption_label(
+            parent, area, b"Slide\0", assets::STOP_CAPTION_ICON,
+        ),
+        on_drag,
+    )
+};
+
+extern "C" fn on_drag(event: lv::Obj) {
+    if app.slider.drag(event) {
+        app.delete_selected();
+    }
+}
+```
+
+</AerisPreview>
+
+On Smart Band 10 Pro, `STOCK_BOUNDS` starts at `y = 388 px` with a `336 × 88 px` area. The track sits flush against the bottom of this region, and the thumb starts 10 px from the left edge.
+
+## Design Variants and Rust API
+
+Figma's `Slide Action` uses `Status=Default` and `Completed` to represent the two endpoints of the slider. On a horizontal track, `SlideActionStatus::Ready` corresponds to the left end and `Completed` to the right end. Once dragged past the confirmation threshold and released, `drag` returns `true` and the thumb remains at the right end. The application can call `set_status` to display either state directly—this clears any ongoing gesture, while business logic remains up to the app.
+
+```rust title="Rust component example"
+use aeris_ui::device::confirm_slider::{SlideActionStatus, Slider};
+
+pub fn show_result(slider: &mut Slider, completed: bool) {
+    let status = if completed { SlideActionStatus::Completed } else { SlideActionStatus::Ready };
+    slider.set_status(status);
+}
+```
+
+## Smart Band 11 Vertical Confirmation Dialog
+
+On Smart Band 11, `SliderDialog::new(root, on_drag)` creates a hidden slider dialog inside the full-screen root object. Call `show()` to open it, then forward slider events to `drag(event)`. When dragged upward past the threshold and released, `drag` returns `true` and the dialog plays its exit animation. Tapping the close icon or blank space outside the track also dismisses it. You can drag directly when the preview opens, and tap **Open slider** to reopen it after closing.
+
+The track leaves 62 px on all four sides, and `BAND_11_BOUNDS` provides the full dimensions. Call `hide()` when the page pauses to collapse the dialog immediately. Calling `Slider::create` directly on Smart Band 11 also uses the vertical track and built-in icons.
+
+## Component Anatomy (Smart Band 10 Pro)
+
+| Part | Description |
+| --- | --- |
+| Track | `STOP_TRACK` background bitmap, scaled horizontally to fit the region width. |
+| Thumb | Caller-supplied static bitmap, 104 × 76 px by default. |
+| Caption | Created by the `caption` closure; fades out as the thumb moves. |
+| Drag travel | Available width minus thumb width and horizontal margins. |
+
+With the default bounds, thumb travel is 212 px. The confirmation threshold is `travel - 5`, leaving a 5 px end tolerance.
+
+## Examples
+
+### Custom Bounds
+
+```rust title="Placed in the middle of the page"
+use aeris_ui::{device::{assets, confirm_slider::{self, Slider}}, geometry::Rect};
+
+let slider = unsafe {
+    Slider::create(
+        root,
+        Rect::new(0, 300, 336, 88),
+        assets::STOP_FORE,
+        |parent, area| confirm_slider::caption_label(
+            parent, area, b"Slide\0", assets::STOP_CAPTION_ICON,
+        ),
+        on_drag,
+    )
+};
+```
+
+The region must be at least 88 px tall and 160 px wide, otherwise `None` is returned. The track always aligns to the bottom of the region rather than centering vertically.
+
+### Reset After Confirmation
+
+```rust title="Perform action and reset"
+extern "C" fn on_drag(event: lv::Obj) {
+    if app.slider.drag(event) {
+        app.delete_selected();
+        app.slider.reset();
+    }
+}
+```
+
+After confirmation, the thumb stays at the end; call `reset` once the action completes if you do not want it to stay there.
+
+### Short Drag and Cancellation
+
+Releasing early, dragging outside the bounds, or canceling the gesture returns the thumb to the start, and `drag` returns `false`. Never trigger the action on every drag event—only a release that returns `true` counts as confirmation.
+
+### Custom Caption
+
+```rust title="Image caption"
+let slider = unsafe {
+    Slider::create(
+        root,
+        confirm_slider::STOCK_BOUNDS,
+        assets::STOP_FORE,
+        |parent, area| confirm_slider::caption_image(parent, area, b"slide-caption.bin"),
+        on_drag,
+    )
+};
+```
+
+`caption` receives the parent object and caption area, and returns the created object. The component automatically adjusts that object's opacity during dragging.
+
+## States and Interaction
+
+| State | Behavior |
+| --- | --- |
+| At rest | Thumb is at the left end; caption is fully visible. |
+| Dragging | Thumb follows the touch point; caption fades out progressively. |
+| Released before threshold | Thumb resets; `drag` returns `false`. |
+| Released past threshold | Thumb stays at the end; `drag` returns `true`. |
+| Gesture canceled | Thumb resets. |
+
+## API Reference
+
+### `Slider::create`
+
+```rust
+pub unsafe fn create(
+    parent: Obj,
+    area: Rect,
+    thumb_art: &'static [u8],
+    caption: impl FnOnce(Obj, Rect) -> Obj,
+    on_drag: LvxEventCallback,
+) -> Option<Self>
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `parent` | `Obj` | Parent object to mount the control onto. |
+| `area` | `Rect` | Available bounds; at least 88 px tall and 160 px wide. |
+| `thumb_art` | `&'static [u8]` | Static bitmap path for the slider thumb. |
+| `caption` | `FnOnce(Obj, Rect) -> Obj` | Creates the caption text or image inside the caption area. |
+| `on_drag` | `LvxEventCallback` | Handler for press, drag, cancel, and release events. |
+
+### Methods
+
+| Method | Return Value | Description |
+| --- | --- | --- |
+| `drag(event)` | `bool` | Forwards the event; returns `true` on release past the threshold. |
+| `reset()` | — | Returns the thumb to the start and restores caption opacity. |
+
+### Helper Functions
+
+| Function | Description |
+| --- | --- |
+| `caption_label(parent, area, text, icon)` | Creates gray caption text paired with an icon. |
+| `caption_image(parent, area, art)` | Places a caption bitmap directly. |
+| `STOCK_BOUNDS` | Default region at the bottom of the device screen. |
+
+### Dimensions
+
+| Item | Value | Description |
+| --- | --- | --- |
+| Default bounds | 336 × 88 px | `STOCK_BOUNDS`. |
+| Thumb | 104 × 76 px | Determined by the supplied bitmap. |
+| Default travel | 212 px | `336 - 104 - 20`. |
+| End tolerance | 5 px | Confirmation threshold offset. |
+
+## Theme and Styling
+
+- Horizontal slider bitmaps on Smart Band 10 Pro and REDMI Watch 6 tint their foreground using the theme accent color; Smart Band 11's vertical slider reads the accent color and button appearance.
+- `exit-slider-fore` used for exit confirmations follows `Color::Error` (default `#F55438`).
+- `caption_label` uses a fixed gray (`0x6C6C6C`) rather than reading theme text colors.
+- The caption fades automatically as you drag, requiring no manual updates.
+- Update themed assets via the [Theme Generator](./theme.mdx).
+
+## Interaction and Adaptation
+
+- Create on the UI thread; the parent object owns destruction.
+- Only run the action when `drag` returns `true`; never confirm mid-drag.
+- Dragging out of bounds, releasing early, or canceling the gesture all reset the thumb.
+- Horizontal tracks calculate travel from available width, while vertical tracks calculate travel from available height.
+- Use [Dialog](./dialog.mdx) for standard confirmations; avoid forcing a slider when a gesture is unnecessary.
+
+## Related Components
+
+- [Stepped Slider](./stepped-slider.mdx): Discrete step adjustments.
+- [Dialog](./dialog.mdx): Confirmation without requiring a slide gesture.
+- [Button](./capsule-button.mdx): Standard action buttons.
+
+Device entry point: `device::confirm_slider::{Slider, SliderDialog}`

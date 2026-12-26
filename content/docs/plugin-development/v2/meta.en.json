@@ -1,0 +1,6 @@
+{
+  "title": "V2 Plugin Development",
+  "icon": "FileCode",
+  "description": "AstroBox v2 plugin development guide and API reference",
+  "pages": ["index", "framework", "general", "getstarted", "host-api"]
+}

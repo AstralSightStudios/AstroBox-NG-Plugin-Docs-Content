@@ -1,0 +1,26 @@
+---
+title: Overview
+description: AstroBox Plugin API Level 4
+---
+
+> If you are developing an API Level 5 plugin with a web UI, start with [V5 Plugin Development](/en/docs/plugin-development/v5). Existing projects can check [Migrating from Older Versions](/en/docs/plugin-development/v5/migration).
+
+API Level 4 is a **runtime-level** upgrade, not just a handful of new APIs:
+
+- Upgraded to a newer wasmtime with **WASI Preview 3** enabled (Level 2/3 continues running on the legacy wasmtime so existing plugins are unaffected)
+- Asynchronous host interfaces use **`async func`**, while synchronous interfaces such as persistent storage can be called directly
+- Added **HTTP Server** and **In-App Browser** capabilities
+- **Python and JavaScript become officially supported languages**
+
+<Cards>
+  <Card title="What's New in Level 4" href="/en/docs/plugin-development/v4/whats-new" />
+  <Card title="Language Selection" href="/en/docs/plugin-development/v4/getstarted/language" />
+  <Card title="Python Quick Start" href="/en/docs/plugin-development/v4/getstarted/python" />
+  <Card title="JavaScript Quick Start" href="/en/docs/plugin-development/v4/getstarted/javascript" />
+  <Card title="Persistent Storage" href="/en/docs/plugin-development/v4/host-api/storage" />
+  <Card title="HTTP Server" href="/en/docs/plugin-development/v4/host-api/http-server" />
+  <Card title="WebSocket" href="/en/docs/plugin-development/v4/host-api/websocket" />
+  <Card title="In-App Browser" href="/en/docs/plugin-development/v4/host-api/browser" />
+</Cards>
+
+> Documentation for Level 2/3 remains available at [V2 Plugin Development](/en/docs/plugin-development/v2); those interfaces will not be removed.

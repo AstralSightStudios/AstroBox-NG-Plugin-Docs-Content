@@ -1,0 +1,9 @@
+{
+  "title": "Documentation",
+  "pages": [
+    "usage",
+    "creator-tools",
+    "plugin-development",
+    "canopus-dev"
+  ]
+}

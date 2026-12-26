@@ -1,0 +1,42 @@
+---
+title: Overview
+description: Choose a V5 plugin backend and learn how the web page, plugin, and AstroBox host communicate.
+---
+
+An API Level 5 plugin consists of a **backend** and an **optional web UI**. The backend loads with the plugin and is responsible for calling host interfaces, handling device messages, and persisting data. When a user opens the plugin window, AstroBox loads the packaged HTML inside a sandbox. After the window closes, the backend continues receiving registered events until the plugin is unloaded or stopped.
+
+<Cards>
+  <Card title="Package Your First Plugin" description="Complete a request, response, and event push in JavaScript." href="/en/docs/plugin-development/v5/quickstart" />
+  <Card title="Migrate from Legacy Versions" description="Move element trees, cards, and UI callbacks to a web page and backend." href="/en/docs/plugin-development/v5/migration" />
+  <Card title="Browse Host APIs & Permissions" description="Look up calls for devices, networking, system APIs, and resource installation." href="/en/docs/plugin-development/v5/host-api" />
+  <Card title="Troubleshoot Runtime Issues" description="Diagnose import failures, blank screens, handshake timeouts, and lost messages." href="/en/docs/plugin-development/v5/troubleshooting" />
+</Cards>
+
+## Choose a Backend
+
+| Best For | Manifest `runtime` | Entry | Starting Point |
+| --- | --- | --- | --- |
+| Knowing JavaScript and wanting quick access to device or system APIs | `javascript` | `.mjs` or `.js` | [Built-in QuickJS-ng](/en/docs/plugin-development/v5/scripts) |
+| Reusing pure Python modules | `python` | `.py` | [Built-in CPython](/en/docs/plugin-development/v5/scripts) |
+| Using Rust, existing components, or bringing your own interpreter | `component` (default) | `.wasm` component | [Wasm Component](/en/docs/plugin-development/v5/component) |
+
+All three backends share the same [Web SDK](/en/docs/plugin-development/v5/web). Script plugins only need Node.js for packaging; the interpreter on the user's device is provided by AstroBox. Component development additionally requires the corresponding compilation toolchain.
+
+## Path of an Interaction
+
+Taking device list retrieval as an example, `devices.list` is a method name agreed upon by the plugin author:
+
+1. The web page calls `web.request("devices.list")`. The SDK waits until the connection is ready and routes the request to the current plugin.
+2. The backend's `onWebRequest`, `on_web_request`, or WIT `on-web-request` validates the method and parameters, then calls the host API requiring the `device` permission.
+3. The backend returns only the fields needed by the page. Once the web page receives the JSON value, it renders the list or shows an actionable error prompt on failure.
+4. When the backend later receives device events, it can notify open web pages via `emit`. A newly opened window should query current state on initial load so it does not miss earlier events.
+
+`web` in the page, `host` in script callbacks, and WIT imports in components each have distinct responsibilities. Permission checks occur at the host call site. Whitelist the methods the web page is allowed to invoke in your backend, and declare [manifest permissions](/en/docs/plugin-development/v5/manifest) as needed.
+
+## Continue by Task
+
+- **Build a multi-page plugin**: Hook up [navigation & back handling](/en/docs/plugin-development/v5/navigation) and handle [safe areas & appearance preferences](/en/docs/plugin-development/v5/appearance).
+- **Communicate with a band**: [Query devices and register interconnect messages](/en/docs/plugin-development/v5/host-api/device), then review [events & timers](/en/docs/plugin-development/v5/host-api/events).
+- **Persist settings or offline resources**: See key-value APIs, directories, and update rules in [Persistent Storage](/en/docs/plugin-development/v5/storage).
+
+During development, use the [V5 SDK](https://github.com/AstralSightStudios/AstroBox-NG-Module-PluginSystem/tree/main/sdk/v5) and [WIT definitions](https://github.com/AstralSightStudios/AstroBox-Plugin-WIT/blob/main/main.wit) matching your target host. Different builds that both declare API Level 5 may vary in available extension capabilities.

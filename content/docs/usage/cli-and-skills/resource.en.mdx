@@ -1,0 +1,310 @@
+---
+title: Resource Search & Installation
+description: Browse, search, and download resources from providers and install them to your device
+---
+
+AstroBox CLI lets you complete the entire workflow from searching for resources to installing them without opening the GUI.
+
+## Provider Overview
+
+Providers are the sources of resources in AstroBox. The CLI supports querying and managing all registered providers.
+
+### List All Providers
+
+```bash tab="Run via npx"
+npx astrobox-cli provider list
+```
+
+```bash tab="Global Install"
+astrobox-cli provider list
+```
+
+Sample output:
+
+```
+OfficialV2
+BandBBS
+```
+
+### Check Provider State
+
+```bash tab="Run via npx"
+npx astrobox-cli provider state OfficialV2
+```
+
+```bash tab="Global Install"
+astrobox-cli provider state OfficialV2
+```
+
+Possible states:
+- `Ready` — Available and ready
+- `Updating` — Updating cache
+- `Failed(<reason>)` — Failed to load
+
+### View Supported Categories
+
+```bash tab="Run via npx"
+npx astrobox-cli provider categories OfficialV2
+```
+
+```bash tab="Global Install"
+astrobox-cli provider categories OfficialV2
+```
+
+Sample output:
+
+```
+watchface
+quick_app
+Xiaomi Smart Band 10
+REDMI Watch 5
+```
+
+### Check Total Resource Count
+
+Get the total number of resource entries in a provider:
+
+```bash tab="Run via npx"
+npx astrobox-cli provider total OfficialV2
+```
+
+```bash tab="Global Install"
+astrobox-cli provider total OfficialV2
+```
+
+## Refresh Provider Cache
+
+**Refreshing the cache before searching is required**. Provider caches may become stale; refreshing ensures your search results include the latest resources.
+
+```bash tab="Run via npx"
+npx astrobox-cli provider refresh OfficialV2
+```
+
+```bash tab="Global Install"
+astrobox-cli provider refresh OfficialV2
+```
+
+To pass a custom configuration:
+
+```bash tab="Run via npx"
+npx astrobox-cli provider refresh OfficialV2 --cfg "config-string"
+```
+
+```bash tab="Global Install"
+astrobox-cli provider refresh OfficialV2 --cfg "config-string"
+```
+
+## Browse & Search Resources
+
+### Basic Paginated Browsing
+
+```bash tab="Run via npx"
+npx astrobox-cli provider page OfficialV2
+```
+
+```bash tab="Global Install"
+astrobox-cli provider page OfficialV2
+```
+
+### Filtered Paginated Browsing
+
+```bash tab="Run via npx"
+npx astrobox-cli provider page OfficialV2 \
+  --page 2 \
+  --limit 10 \
+  --category watchface \
+  --sort time
+```
+
+```bash tab="Global Install"
+astrobox-cli provider page OfficialV2 \
+  --page 2 \
+  --limit 10 \
+  --category watchface \
+  --sort time
+```
+
+### Keyword Search
+
+```bash tab="Run via npx"
+npx astrobox-cli provider page OfficialV2 --keyword "miku" --limit 20
+```
+
+```bash tab="Global Install"
+astrobox-cli provider page OfficialV2 --keyword "miku" --limit 20
+```
+
+> **Important**: Always use the `--keyword` parameter for searching instead of piping output to `grep`. `--keyword` performs filtering server-side across all pages, whereas `grep` only filters items on the currently returned page.
+
+### Parameter Reference
+
+| Parameter | Default | Description |
+|------|--------|------|
+| `--page` | `1` | Page number (1-based) |
+| `--limit` | `20` | Items per page |
+| `--keyword` | — | Search keyword |
+| `--category` | — | Comma-separated category filter |
+| `--sort` | `time` | Sort order: `time` / `name` / `random` |
+
+### Output Format
+
+```
+Page 1 · 5 items
+
+[watchface] 「矩」- 橘雪莉
+  id: 979805910807
+[quick_app] 愤怒的小球
+  id: com.Dreamqiu.angryballs
+```
+
+Each resource entry includes:
+- `restype`: Resource type (e.g., `watchface`, `quick_app`)
+- `name`: Resource name
+- `id`: Unique resource identifier (needed for subsequent operations)
+
+## View Resource Details
+
+Inspect detailed information using a resource ID:
+
+```bash tab="Run via npx"
+npx astrobox-cli provider item OfficialV2 979808740400
+```
+
+```bash tab="Global Install"
+astrobox-cli provider item OfficialV2 979808740400
+```
+
+Sample output:
+
+```
+[watchface] The Commander 体验版
+  掌控全局。
+  author: hrsthrt74
+
+Links:
+  [chats-circle] 交流群: https://...
+
+Downloads:
+  Xiaomi Smart Band 9 Pro (xmb9p)
+    version: v1.0
+    file: 体验版 The Commander for Band9Pro v1.0 by hrsthrt74.bin
+```
+
+**Key takeaway**: The `Downloads:` section lists supported device models, and the **key** in parentheses (such as `xmb9p`) is the value you must pass to `--device` when downloading. Never guess the device key; always extract it from the `provider item` output.
+
+## Get Download Link
+
+```bash tab="Run via npx"
+npx astrobox-cli provider download OfficialV2 \
+  --id 979885362176 \
+  --device xmb9p
+```
+
+```bash tab="Global Install"
+astrobox-cli provider download OfficialV2 \
+  --id 979885362176 \
+  --device xmb9p
+```
+
+Sample output:
+
+```
+Xiaomi Smart Band 9 Pro
+  version: v1.0.0
+  file:    resource.bin
+  url:     https://raw.githubusercontent.com/...
+```
+
+### Parameter Reference
+
+| Parameter | Required | Description |
+|------|------|------|
+| `--id` | Yes | Resource ID |
+| `--device` | No* | Device key (required by some providers such as `OfficialV2`) |
+| `--downloadKey` | No | Equivalent to `--device`, specifies the download entry |
+| `--trial` | No | Request a trial/preview download |
+
+> **Note**: Some download URLs may contain spaces. URL-encode them before downloading with `curl`.
+
+## Install Local Resources
+
+After downloading a file, push it to your connected device using the `install` command:
+
+### Asynchronous Install (Returns Immediately)
+
+```bash tab="Run via npx"
+npx astrobox-cli install ./app.rpk
+```
+
+```bash tab="Global Install"
+astrobox-cli install ./app.rpk
+```
+
+Output:
+
+```json
+{
+  "ok": true,
+  "message": "queued"
+}
+```
+
+### Synchronous Install (Live Progress)
+
+```bash tab="Run via npx"
+npx astrobox-cli install ./app.rpk --wait
+```
+
+```bash tab="Global Install"
+astrobox-cli install ./app.rpk --wait
+```
+
+`--wait` polls the queue status every second and renders a live progress table until installation completes or fails.
+
+### End-to-End Workflow Example
+
+```bash tab="Run via npx"
+# 1. Check status
+npx astrobox-cli status
+
+# 2. Refresh cache
+npx astrobox-cli provider refresh OfficialV2
+
+# 3. Search resources
+npx astrobox-cli provider page OfficialV2 --keyword "miku" --limit 20
+
+# 4. View details and get device key
+npx astrobox-cli provider item OfficialV2 <id>
+
+# 5. Get download link
+npx astrobox-cli provider download OfficialV2 --id <id> --device <key>
+
+# 6. Download file
+curl -L -o "resource.bin" "<url>"
+
+# 7. Install to device
+npx astrobox-cli install "./resource.bin" --wait
+```
+
+```bash tab="Global Install"
+# 1. Check status
+astrobox-cli status
+
+# 2. Refresh cache
+astrobox-cli provider refresh OfficialV2
+
+# 3. Search resources
+astrobox-cli provider page OfficialV2 --keyword "miku" --limit 20
+
+# 4. View details and get device key
+astrobox-cli provider item OfficialV2 <id>
+
+# 5. Get download link
+astrobox-cli provider download OfficialV2 --id <id> --device <key>
+
+# 6. Download file
+curl -L -o "resource.bin" "<url>"
+
+# 7. Install to device
+astrobox-cli install "./resource.bin" --wait
+```

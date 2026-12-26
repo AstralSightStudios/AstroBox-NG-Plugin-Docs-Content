@@ -1,0 +1,15 @@
+{
+  "title": "Error Reference",
+  "pages": [
+    "connection-errors",
+    "download-errors",
+    "install-errors",
+    "account-errors",
+    "music-errors",
+    "watchface-errors",
+    "plugin-errors",
+    "settings-errors",
+    "system-errors",
+    "social-errors"
+  ]
+}

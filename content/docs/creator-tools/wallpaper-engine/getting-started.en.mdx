@@ -1,0 +1,75 @@
+---
+title: Creation and Publishing Workflow
+description: Visually create wallpaper configurations with CreatorConsole and host them in your resource repository.
+---
+
+## Method 1: Using CreatorConsole (Recommended)
+
+1. Install and sign in to [CreatorConsole](/en/docs/creator-tools/index).
+2. Enter the resource publishing flow, choose the wallpaper type, and open the wallpaper editor.
+3. Build layers on the canvas: add wallpaper, asset, tint, text, or glass layers, and configure dimensions, assets, and adjustable parameters.
+4. The editor generates the JSON configuration and collects the assets used. Both the configuration and assets are published to the `wallpaper/` directory of your resource repository.
+
+## Method 2: Writing JSON Manually
+
+Referring to the [Minimal Wallpaper Configuration](./examples/basic) and [JSON Configuration Reference](./config-reference), write a Version 1 configuration structured as follows:
+
+```json
+{
+  "version": 1,
+  "templates": [
+    {
+      "id": "my-watch-xmb10p",
+      "watchface": { "name": "我的表盘", "previewKey": "my-watch" },
+      "deviceKey": "xmb10p",
+      "canvas": { "width": 336, "height": 480, "background": "#000000" },
+      "layers": [
+        { "id": "wallpaper", "name": "壁纸", "type": "wallpaper" }
+      ]
+    }
+  ]
+}
+```
+
+## Hosting Configuration and Assets
+
+Place `wallpaper.json` along with assets, masks, and fonts inside the `wallpaper/` directory of your resource repository:
+
+```text
+wallpaper/
+├── wallpaper.json
+├── assets/
+│   ├── glass.png
+│   └── border.png
+└── masks/
+    └── clear-window.png
+```
+
+Relative asset paths are resolved against the directory containing the configuration file; for example, `./assets/glass.png` resolves to `wallpaper/assets/glass.png`.
+
+## Declaring in the Resource Manifest
+
+Declare the configuration URL in the extension field of your resource manifest:
+
+```json
+{
+  "ext": {
+    "wallpaperGenerator": {
+      "configUrl": "https://raw.githubusercontent.com/owner/repo/main/wallpaper/wallpaper.json"
+    }
+  }
+}
+```
+
+## Device Keys
+
+Each template's `deviceKey` should use an AstroBox official resource device ID (such as `xmb10p`, `xmrw6`, or `xmws5`), not a hardware model number. See [AstroBox-Repo devices_v2.json](https://github.com/AstralSightStudios/AstroBox-Repo/blob/main/devices_v2.json) for the latest IDs.
+
+## Pre-Publishing Checklist
+
+- Template and layer `id` values are unique and stable;
+- Every `asset` has an accessible `src`;
+- Adjustable numeric values fully declare `min`/`max`/`default`/`step` and set `adjustable: true`;
+- Text font `src` files are accessible and in a supported format;
+- The remote server allows cross-origin (CORS) loading for images and fonts;
+- Canvas dimensions match the image slot of the target watchface.

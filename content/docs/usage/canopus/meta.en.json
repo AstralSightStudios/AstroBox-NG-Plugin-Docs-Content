@@ -1,0 +1,13 @@
+{
+  "title": "Canopus Modules",
+  "pages": [
+    "index",
+    "---General Guides---",
+    "install",
+    "manager",
+    "---Module Usage---",
+    "bluetooth-audio",
+    "lyra-player",
+    "corona"
+  ]
+}

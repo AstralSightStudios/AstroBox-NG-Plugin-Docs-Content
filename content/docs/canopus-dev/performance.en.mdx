@@ -1,0 +1,38 @@
+---
+title: Binary Size and UI Effect Performance
+description: Reduce the size of Canopus modules and assets, and lower native UI redraw and animation overhead
+---
+
+> Fair warning: this page is best fed to an AI agent as a prompt—preferably a capable one (gpt-6.1 Sol / Claude-tier models are recommended; DS V4.1F works well enough too).
+
+## Checking Package and ELF Sizes
+
+The total `.canopus` size is compressed, so run `tar -tvf` on the package first to see which files actually take up space. A common pitfall is misreading multi-firmware packages: they may bundle several ELFs, so a larger package does not mean the single ELF loaded on one device grew. Always compare using the same firmware target, SDK, and release configuration, and record both package and ELF sizes before and after changes.
+
+Inspect ELF sections with `llvm-size -A`. Growth in `.text` usually points to code and dependencies; growth in `.rodata` points first to bitmaps, glyphs, and lookup tables pulled in via `include_bytes!`. `.bss` takes virtually no space in the file, yet still consumes real memory at load time—do not ignore it just because the file size didn't change. Also note that `resident_bytes` in the verification report only counts loaded sections; bitmaps and buffers allocated after opening a page are excluded and must be measured separately.
+
+## Shrinking Modules and Assets
+
+Canopus already compiles with size optimization by default: Rust uses `opt-level=z` with Thin LTO, and C uses `-Os`. Before tweaking compiler flags, inspect which Cargo features are actually enabled in release builds. Demo pages can live behind a dedicated feature, though disabling the page entry alone is often not enough—images still referenced by resource tables will still end up in the ELF. For standalone files inside the package, check [the resource list in `Canopus.toml`](/en/docs/canopus-dev/module-project#packaging-resource-files). Devices only need the exported bitmaps; source artwork and preview images can stay in the repo without being shipped. Any ELF whose linker flags were adjusted must go through [package and verify](/en/docs/canopus-dev/release#构建与校验) again, since the loader still needs relocation information. [CLI build flags](https://github.com/AstralSightStudios/Canopus/blob/main/cli/canopus/src/project.rs)
+
+Export bitmaps at their exact display dimensions and trim empty transparent margins. When cards change width, reuse the four corners and only stretch or tile the straight edges; states that differ only in color can share one image tinted at draw time instead of bundling a separate asset per state. For fully opaque layers where the backend supports it, RGB565 saves substantial space compared to formats with alpha. Numeric animations can bundle only digits and separators, and regular fonts can be subsetted by release language; if text is dynamic, make sure fallback glyphs are not accidentally stripped out.
+
+If a target firmware only reads uncompressed bitmaps, ship compressed files in the package and decode them chunk by chunk into the data directory on first use. A single reusable buffer is enough so the full decoded image never stays resident in memory, though you still need enough disk space for the full-size bitmap. Use a version tag or hash—not just file size—to check whether an existing cached file can be reused, since size checks miss updates of equal length. Write to a temporary file first and rename only after decoding completes so the next open never reads a half-written image.
+
+## Frame Drops During Animations
+
+When animating only the foreground, leave the background plate stationary instead of letting scaling or translation trigger a full container re-layout. Create digit slots once and update only the digits that changed; in scrolling animations, skip re-assigning image sources on frames where the source hasn't changed. Skip progress bar updates when the pixel position hasn't moved, and defer drawing off-screen cards until they scroll back into view.
+
+If animating multiple digit groups at once still stutters, prioritize the animation for the group the user is actively adjusting and jump the rest directly to their new values. Users care most about the control under their finger—don't burn the frame budget just to keep everything moving. Stop frame callbacks when an animation finishes or the page exits, while keeping business logic updates independent rather than coupling the two. Compute animation progress from elapsed time and avoid catching up on dropped frames, which otherwise causes jarring fast-forwards when resuming.
+
+## Slow Modal Openings
+
+If a static backdrop behind a modal is acceptable, capture one background snapshot before opening, downscale it, apply horizontal and vertical blur passes, darken and upscale it, and use that as the modal backdrop. Reuse that image across modal open and close, recapturing only if the background truly changed. When output alpha isn't needed, RGB565 works here too.
+
+One easy-to-miss calculation: a smaller image for filtering does not mean the initial snapshot itself is smaller. When estimating peak memory, count the full-size snapshot, the filter scratch buffer, and the output image together. Minimize overlapping transparent layers, and skip outer clipping if the asset already has rounded corners. If capturing a snapshot fails—or opening still stutters with one—falling back to a semi-transparent scrim is better than forcing it. Remember to free reusable buffers when leaving the page.
+
+## Measuring on a Real Device
+
+On the same device, separate cold first-open measurements from subsequent opens so one-time unpacking cost isn't counted into every page entry. When opening feels slow, time each stage separately: unpacking, widget creation, and snapshot capture. For playback stutters, inspect frame interval logs—average FPS hides which specific frames spiked. After exiting the page, verify that memory allocated for animations is actually released.
+
+You can preview cropping and transition effects roughly in [Mirage](/en/docs/canopus-dev/mirage), but treat real-device measurements as the source of truth for frame time and peak memory. For which callbacks to stop on page exit, see [App Lifecycle](/en/docs/canopus-dev/app-lifecycle).

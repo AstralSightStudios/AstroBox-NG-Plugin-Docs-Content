@@ -1,0 +1,49 @@
+---
+title: Installation
+description: How to install the Canopus Manager and modules
+---
+
+## Supported Devices
+
+Currently supported devices and firmware versions:
+
+| Device Model | Supported Firmware Versions | Notes |
+| - | - | - |
+| Xiaomi Smart Band 9 (Mainland China) | `3.1.32` | |
+| Xiaomi Smart Band 9 Pro (Mainland China) | `3.1.190` | |
+| Xiaomi Smart Band 10 (Mainland China) | `3.1.28`, `3.1.33` | |
+| Xiaomi Smart Band 10 Pro (Mainland China) | `3.101.036`, `3.101.043` | |
+| Xiaomi Smart Band 11 Series (excluding Pro) (Mainland China) | `4.100.139`, `4.100.155`, `4.100.179`, `4.100.188`, `4.100.211`, `4.100.230` | |
+| REDMI Watch 6 (Mainland China) | `3.100.043` | |
+
+## Installing the Manager
+
+Open AstroBox, **connect your device**, go to the **Resources** page, and search for `Canopus Module Manager` to install it:
+![](/assets/images/docs/usage/canopus/install_manager.webp)
+
+After installation, a new watchface will appear on your device. Tap the "Run" button to activate the manager.
+
+Once the manager is activated, a notification will be displayed:
+
+<img src="/assets/images/docs/usage/canopus/20260818224333_14.webp" style={{ width: '30%', borderRadius: '30px' }} />
+
+## Installing Modules
+
+Before installing a module, make sure you have activated the latest version of the Canopus Module Manager.
+
+The AstroBox Official Community Source provides Canopus modules for installation. Go to the **Resources** page and set the resource type filter to **Module** to browse available modules:
+![](/assets/images/docs/usage/canopus/module_filter.webp)
+
+Before installing, verify that the target module supports your device and that your device is running a supported firmware version.
+
+Modules are installed to the device in the form of a watchface, which then calls a reserved interface on the Canopus Manager to extract and install the module. Once the module finishes installing, the manager will display a notification:
+
+<img src="/assets/images/docs/usage/canopus/20260818224548_15.webp" style={{ width: '30%', borderRadius: '30px' }} />
+
+Next, open Canopus Manager, swipe down to enter the "Modules" page, tap the module you just installed, swipe down and tap "Enable", then confirm:
+
+<img src="/assets/images/docs/usage/canopus/20260818224618_16.webp" style={{ width: '30%', borderRadius: '30px' }} />
+
+After confirming, reboot your device, switch to the manager activator watchface, and tap "Run" again to activate Canopus Module Manager. Your enabled modules will take effect together with it.
+
+Once a module has finished installing, you may delete the watchface used to extract that module, but do **not** accidentally delete the Canopus Module Manager activator watchface, or you will no longer be able to activate the manager.

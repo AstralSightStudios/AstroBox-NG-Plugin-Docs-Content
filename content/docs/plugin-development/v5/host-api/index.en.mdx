@@ -1,0 +1,62 @@
+---
+title: APIs & Permissions Reference
+description: Look up V5 host interfaces, manifest permission names, and optional Rust component callback exports by task.
+---
+
+Call host interfaces from the backend. JavaScript and Python use the `host` object passed to callbacks, while Rust uses bindings generated from WIT. The web page calls the backend through [custom requests](/en/docs/plugin-development/v5/web). The table below uses original WIT names; see [Script Backends](/en/docs/plugin-development/v5/scripts) for naming conversion rules.
+
+For example, querying connected devices in the three backends looks like `host.device.getConnectedDeviceList()`, `host.device.get_connected_device_list()`, and `astrobox::psys_host_v4::device::get_connected_device_list().await`. All three require declaring `"permissions": ["device"]` in `manifest.json`.
+
+## Look Up Permissions by Task
+
+Declare only the permissions your plugin actually uses in the manifest. The host may also request or verify user authorization per operation. Trigger calls when the user understands why they are needed, and handle denial, cancellation, and unavailable devices gracefully. Keep underscores, dots, and hyphens in permission names exact.
+
+| Task | WIT Interface or Method | Manifest Permission |
+| --- | --- | --- |
+| [List or disconnect devices](/en/docs/plugin-development/v5/host-api/device) | `device` | `device` |
+| Register quick app receiver / send message | `register.register-interconnect-recv` / `interconnect.send-qaic-message` | `register_interconnect_recv` / `interconnect` |
+| List or launch quick apps, manage watchfaces | `thirdpartyapp` / `watchface` | `thirdpartyapp` / `watchface` |
+| Register transport listener / send or request data | `register.register-transport-recv` / `transport.send`, `transport.request` | `register_transport_recv` / `request` |
+| CanopusConnect send / listen | `canopusconnect.send` / `canopusconnect.listen` | `canopusconnect.send` / `canopusconnect.listen` |
+| [Register deep links, resource providers](/en/docs/plugin-development/v5/host-api/events) | `register.register-deeplink-action` / `register.register-provider` | `register_deeplink_action` / `register_provider` |
+| Timers, plugin broadcasts, provider callbacks | `timer`, `event`, `provider-callback` | No separate permission currently; providers must register first |
+| [Start local HTTP server](/en/docs/plugin-development/v5/host-api/network) | `http-server.start` | `http-server`; binding all interfaces also requires `http-server.lan` |
+| WebSocket client / in-app browser | `websocket` / `browser` | No separate permission for WebSocket client currently; opening a browser requires `browser` |
+| Component TCP, UDP, DNS | `wasi:sockets@0.3.0` | Declare `socket.tcp`, `socket.tcp.listen`, `socket.udp`, and `socket.lan` as needed |
+| [Read / write clipboard](/en/docs/plugin-development/v5/host-api/system) | `clipboard.read-text` / `clipboard.write-text` | `clipboard.read` / `clipboard.write` |
+| Host install ID / current account | `os.device-id` / `account.get-current` | `os.device-id` / `account.profile` |
+| System info, dialogs, locale resources | Other `os` methods, `dialog`, `i18n` | No separate permission currently; operations such as file picking still require user interaction |
+| Send or remove device notifications | `notification` | `notification` |
+| [Install queue, mass transfer](/en/docs/plugin-development/v5/host-api/resources) | `queue` / `mass.send` | `queue` / `mass` for regular types, `mass.firmware` specifically for firmware |
+| [Emit web events](/en/docs/plugin-development/v5/web) | `host.emit` | No extra permission required; delivers only to this plugin's ready web page |
+
+[Storage interfaces](/en/docs/plugin-development/v5/storage) are attached through extra WIT imports, and file directories are controlled by `storage_dirs` in the manifest. The `permissions` array cannot replace interface imports or directory mounts.
+
+## How to Read WIT
+
+[psys-world-v5](https://github.com/AstralSightStudios/AstroBox-Plugin-WIT/blob/main/main.wit) lists the default importable and required exportable interfaces. When reading shared WIT files, verify first whether the interface you want appears in this world.
+
+- [Shared non-UI interfaces](https://github.com/AstralSightStudios/AstroBox-Plugin-WIT/blob/main/deps/astrobox-psys-host-v4.wit) are in `astrobox:psys-host-v4`. That file also contains legacy UI and Socket definitions, neither of which is imported by V5.
+- [V5 registration and web interfaces](https://github.com/AstralSightStudios/AstroBox-Plugin-WIT/blob/main/deps/astrobox-psys-web-v5.wit) are in `astrobox:psys-web-v5`. `register` handles listener or provider registration, `host` provides `emit`, and `backend` is implemented by the component.
+- [Additional callbacks](https://github.com/AstralSightStudios/AstroBox-Plugin-WIT/blob/main/deps/astrobox-psys-plugin-v4.wit) are in `astrobox:psys-plugin-v4`. Scripts expose optional callbacks by function name, whereas components must explicitly export the corresponding interface.
+
+## Add Callbacks to a Component
+
+For example, add `http-plugin.wit` inside `wit/` and change `world` in the [component example](/en/docs/plugin-development/v5/component) to `http-plugin`.
+
+```wit
+package astrobox:main;
+
+world http-plugin {
+    include psys-world-v5;
+    export astrobox:psys-plugin-v4/http;
+}
+```
+
+Keep the `backend` implementation, then implement `handle` in `exports::astrobox::psys_plugin_v4::http::Guest`. To add other callbacks, include the corresponding `export` lines in the same world.
+
+| Component Export | WIT Method to Implement | Script Callback |
+| --- | --- | --- |
+| `astrobox:psys-plugin-v4/http` | `handle(server-id, request)` | `onHttpRequest` / `on_http_request` |
+| `astrobox:psys-plugin-v4/canopusconnect` | `on-message(device-addr, module, payload)` | `onCanopusMessage` / `on_canopus_message` |
+| `astrobox:psys-plugin-v4/resource-install` | `on-install(request)` | `onResourceInstall` / `on_resource_install` |

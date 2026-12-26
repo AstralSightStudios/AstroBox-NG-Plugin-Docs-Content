@@ -1,0 +1,7 @@
+{
+  "title": "Complete Configuration Examples",
+  "description": "Ready-to-copy and customizable Version 1 configurations",
+  "defaultOpen": true,
+  "pagesIndex": "index",
+  "pages": ["index", "basic", "composite", "text-glass", "multi-device"]
+}

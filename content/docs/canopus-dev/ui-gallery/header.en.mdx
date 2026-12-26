@@ -1,0 +1,228 @@
+---
+title: "Header & Footer"
+description: "Host primary and secondary titles, the clock, and quick actions, with transitions between title groups."
+---
+
+Header & Footer carries the clock, current title, and page actions. Pages can use a top, bottom, or minimal layout. The three top title layouts switch between a large title and a regular title on scroll. Previews render the full page for the selected device; when scrolling vertically, list items pass beneath the fixed bar's semi-transparent gradient backdrop.
+
+```rust title="Rust"
+use aeris_ui::device::header;
+```
+
+<AerisPreview component="header" title="Header & Footer Preview">
+
+```rust title="Basic usage"
+use aeris_ui::device::header::{HeaderBar, HeaderOptions, HeaderStyle};
+
+let header = unsafe {
+    HeaderBar::new_for_viewport(root, aeris_ui::device::display_profile().viewport, "Settings", None, HeaderOptions {
+        style: HeaderStyle::Top,
+        ..HeaderOptions::default()
+    })
+};
+```
+
+</AerisPreview>
+
+## Design Variants & Rust API
+
+Figma's `Header&Footer` includes six base layouts. Switching between regular and large titles is controlled by `large_title`.
+
+| Figma `Style` | `HeaderStyle` | Behavior |
+| --- | --- | --- |
+| `Top&Regular` / `Top&LargeTitle` | `Top` (default) | Centered top layout, Settings on the left, Add on the right. |
+| `Bottom&Regular` | `Bottom` | Bottom bar displaying clock, title, and actions on both sides. |
+| `Left` / `Left&LargeTitle` | `Left` | Left-aligned text, Close on the right. |
+| `Right` / `Right&LargeTitle` | `Right` | Right-aligned text, Back on the left. |
+| `Simple` | `Simple` | Right-aligned clock. |
+| `CenterSimple` | `CenterSimple` | Centered clock. |
+
+`HeaderBar::new(page_root, title, scroll, options)` returns `Option<HeaderBar>`. `title` is a plain `&str`. `HeaderOptions::large_title` is a `bool` defaulting to `false` for `Top`, `Left`, and `Right`. Left and right callbacks are `Option<LvxEventCallback>` defaulting to `None`. Existing primary/secondary title animations still use `build/configure/show`.
+
+`HeaderStyle::ClockOnly` is deprecated; migrate existing calls to `HeaderStyle::CenterSimple`.
+
+New pages can use `HeaderBar::new_for_viewport` with `HeaderStyle::Navigation`. On Xiaomi Smart Band 11, the navigation title keeps a single text node while scrolling, scaling continuously from 7 apx down to 4.5 apx. Band 10 Pro continues to transition between separate large and regular title nodes. Band 11's `HeaderButton` and `FooterButton` variants place buttons at the top and bottom ends of the capsule respectively.
+
+REDMI Watch 6 uses a dedicated header layout. `new_for_viewport` creates a 108 px tall fixed bar: the clock is fixed at 26 px, and the left/right buttons are 76 px round buttons placed 20 px from the screen edges. `Simple` and `CenterSimple` show only the clock. `new_in` also routes to this layout when given a full-screen or safe-area rectangle.
+
+## Large Title Showcase
+
+Open the dropdown inside the `Large Title` tab to switch between three button combinations:
+
+| Preview Option | Buttons | `HeaderStyle` |
+| --- | --- | --- |
+| `2 Buttons` | Settings on left, Add on right | `Top` |
+| `Right` | Close on right | `Left` |
+| `Left` | Back on left | `Right` |
+
+Every combination supports vertical scrolling. On 10 Pro, the large title occupies a dedicated 91 px tall region below the fixed bar, returned by `large_title_area()`. On REDMI Watch 6, that region is 77 px (`105 px` for `Left` and `Right`); the large title starts 32 px from the left edge using 7 apx (47 px) font size and 8 apx line height. Pass a vertical scroll container when enabled, and use `header.content_top()` to get the starting position for your list or body. In the app's `LV_EVENT_SCROLL` (12) callback, read the offset with `lvx_object_scroll_y` and pass it to `update_scroll`. On 10 Pro, 0 px shows the large title and scrolling to 91 px shows the full regular title, while the large title fades out and the bar's regular title fades in and shifts slightly upward in between; REDMI Watch 6 uses a 77 px range. Scrolling back to the top reverses the transition, and overscroll bounce at the top is clamped to 0 px. When content is shorter than the scrollable range, the title tracks the actual offset.
+
+`page::right_header` is deprecated—migrate using `HeaderStyle::Right` and `on_left`. You can continue calling `page::header` if you need custom `about` styling. The code below shows how `scroll_bars` reserves space for the mounted header bar.
+
+```rust title="Rust component example"
+use aeris_ui::{
+    device::{display_profile, header::{HeaderBar, HeaderOptions, HeaderStyle}, lv::Obj, page},
+};
+use canopus_target_private::lvx_object_scroll_y;
+
+pub unsafe fn mount(root: Obj) -> Option<(HeaderBar, Obj, i32)> {
+    let viewport = display_profile().viewport;
+    let body = unsafe { page::scroll_in(root, viewport.vertical_content()) };
+    let header = unsafe {
+        HeaderBar::new_for_viewport(root, viewport, "Settings", Some(body), HeaderOptions {
+            style: HeaderStyle::Navigation,
+            large_title: true,
+            ..HeaderOptions::default()
+        })
+    }?;
+    page::scroll_bars(body, Some(&header), None);
+    let content_top = header.content_top();
+    Some((header, body, content_top))
+}
+
+// Call in body's LV_EVENT_SCROLL callback with the handle saved for the same page.
+pub unsafe fn on_body_scroll(header: &HeaderBar, body: Obj) {
+    header.update_scroll(unsafe { lvx_object_scroll_y(body) });
+}
+```
+
+## Primary / Secondary Title Switching (Legacy Entry)
+
+Legacy timer pages use two title sets to describe the current scope, such as "My timers" and "Quick timers". The transition between the two title groups lasts 360 ms.
+
+### Component Structure
+
+| Part | Description |
+| --- | --- |
+| Left/right backdrop | Two half-header bitmaps stitched into a 336 px wide, 94 px tall backdrop. |
+| Left button | A 68 px round button shared by Settings and Back, switching icons by scope. |
+| Right button | Primary-colored Add button; click events carry the page root object. |
+| Title | 26 px in accent color; primary and secondary titles move between two positions. |
+| Clock | 26 px, reading device or browser time. |
+
+Button dimensions are fixed at 68 × 68 px with 40 px icons. The header is drawn at 336 px wide by 94 px tall and does not automatically reflow across resolutions.
+
+## Examples
+
+### Primary / Secondary Title Toggle
+
+```rust title="Switch"
+header::configure(false, b"My timers\0", b"Quick timers\0");
+header::show(false, false);   // Primary title, immediate.
+header::show(true, true);     // Secondary title, animated.
+```
+
+Setting `quick_first` to `true` swaps the default positions of the two title groups. Switching only moves the titles and clock without altering page content; switching content remains the app's responsibility.
+
+### Secondary Page with Action Button
+
+Detail pages typically only need Back plus one action button:
+
+```rust title="Secondary header"
+use aeris_ui::device::{assets, header};
+
+unsafe {
+    header::build_secondary(
+        root,
+        [b"Tea timer\0", b"Timer\0"],
+        on_back,
+        assets::ICON_SETTINGS,
+        on_settings,
+    );
+}
+header::show_secondary(false);
+```
+
+`build_secondary` uses an independent header instance and does not affect the main header. Call `stop_secondary` before destroying the page.
+
+### Simple Back Page
+
+When you do not need two titles or an Add button, use the shorthand entry in the page module:
+
+```rust title="Back header"
+unsafe { page::right_header(root, "Details\0", on_back) };
+```
+
+### Clock Only
+
+```rust title="Timer page clock"
+// Use dark glyphs on dark timer pages; standard pages use the standard clock.
+unsafe { header::timer_clock(root, true) };
+```
+
+## States & Motion
+
+| State | Behavior |
+| --- | --- |
+| Primary title | Title centered, clock near the right edge. |
+| Secondary title | Title and clock swap positions; button icon updates accordingly. |
+| Transitioning | Title and clock move continuously over 360 ms. |
+| Idle | Transition stops and no longer requests the next frame. |
+
+Transitions are driven by the component's internal frame timer rather than per-frame caller ticks. `settle` ends the current transition immediately and snaps to the target state.
+
+## API Reference
+
+### `header::build`
+
+```rust
+pub unsafe fn build(
+    root: Obj,
+    on_settings: LvxEventCallback,
+    on_back: LvxEventCallback,
+    on_add: LvxEventCallback,
+)
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `root` | `Obj` | Page root object for the header. |
+| `on_settings` | `LvxEventCallback` | Settings button callback. |
+| `on_back` | `LvxEventCallback` | Back button callback. |
+| `on_add` | `LvxEventCallback` | Add button callback; event user data is the page root object. |
+
+### Control & Display
+
+| Function | Description |
+| --- | --- |
+| `configure(quick_first, mine, quick)` | Sets primary/secondary order and both NUL-terminated titles. |
+| `show(secondary, animated)` | Shows the primary or secondary title, optionally animated. |
+| `settle()` | Immediately finishes the current transition. |
+| `stop()` | Stops the transition timer; call before deleting the root object. |
+| `show_secondary(secondary)` | Display entry point for the secondary header. |
+| `settle_secondary()` / `stop_secondary()` | Finish and cleanup for the secondary header. |
+| `build_secondary(root, titles, on_back, action_icon, on_action)` | Creates a header with a Back button and an action button. |
+
+### Layout Constants
+
+| Constant | Value | Description |
+| --- | --- | --- |
+| `HEADER_WIDTH` | 336 | Header width. |
+| `HEADER_HEIGHT` | 94 | Header height. |
+| `BUTTON_SIZE` | 68 | Round button size. |
+| `ICON_SIZE` | 40 | Icon size. |
+| `TITLE_FONT_PX` | 26 | Title font size. |
+| `TIME_FONT_PX` | 26 | Clock font size. |
+
+## Theme & Styling
+
+- The title uses `Color::Accent`; the clock and icons use the primary text color or native asset colors.
+- The left button uses a black backdrop; the right button uses a primary-colored backdrop whose icon is recolored according to the theme.
+- The page background is provided by [Page](./page.mdx); the header only draws its two half-bar backdrop slices.
+- Update semantic colors and button assets via the [Theme Generator](./theme.mdx) when switching themes.
+
+## Interaction & Adaptation
+
+- Legacy `build/configure/show` retains the 10 Pro layout. New pages should pass the device viewport so `HeaderBar` handles edge buttons, clock, and title placement.
+- The web preview reads the browser's local time while firmware reads device time, so the two may differ.
+- Call `stop()` or `stop_secondary()` before deleting the root object so transition callbacks do not access freed objects.
+- `configure` must be called after `build`; if no instance exists, it is a no-op.
+- For simple back pages, use `HeaderBar::new` with `HeaderStyle::Right`.
+
+## Related Components
+
+- [Page](./page.mdx): Mount point for the header.
+- [Round Button](./icon-button.mdx): Round button appearance used inside headers.
+- [Scroll Area](./scroll.mdx): Fixed list region below the header.
+
+Device entry point: `device::header`

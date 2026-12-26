@@ -1,0 +1,173 @@
+---
+title: Quick Start
+description: Master the core AstroBox CLI workflows in 5 minutes
+---
+
+This guide walks you through the core operations of the AstroBox CLI in the shortest possible time. By the end of this section, you will be able to check AstroBox status, connect a device, search for resources, and install them onto your device.
+
+## Launch AstroBox
+
+If the AstroBox desktop app is not running yet, you can launch it directly via the CLI:
+
+```bash tab="Run via npx"
+npx astrobox-cli open
+```
+
+```bash tab="Global Install"
+astrobox-cli open
+```
+
+You can also specify a target page to open on launch:
+
+```bash tab="Run via npx"
+npx astrobox-cli open --url astrobox://workspace
+```
+
+```bash tab="Global Install"
+astrobox-cli open --url astrobox://workspace
+```
+
+## Step 1: Check AstroBox Status
+
+Verify whether the AstroBox desktop app is running and view currently connected devices:
+
+```bash tab="Run via npx"
+npx astrobox-cli status
+```
+
+```bash tab="Global Install"
+astrobox-cli status
+```
+
+Sample output:
+
+```
+AstroBox: connected
+Devices: 1
+- Xiaomi Smart Band 9 Pro C692 (3C:AF:B7:ED:C6:92) [connected]
+```
+
+If the first line shows a different status, verify that the AstroBox desktop app is running. You can also start it directly with `npx astrobox-cli open`.
+
+To list all saved devices (including disconnected ones), run `device list`:
+
+```bash tab="Run via npx"
+npx astrobox-cli device list
+```
+
+```bash tab="Global Install"
+astrobox-cli device list
+```
+
+To inspect full details for a device (including the `AuthKey` needed to reconnect), run `device show`:
+
+```bash tab="Run via npx"
+npx astrobox-cli device show 3C:AF:B7:ED:C6:92
+```
+
+```bash tab="Global Install"
+astrobox-cli device show 3C:AF:B7:ED:C6:92
+```
+
+## Step 2: Connect a Device
+
+If you already have the device details (MAC address and AuthKey), you can connect directly:
+
+```bash tab="Run via npx"
+npx astrobox-cli device connect \
+  --name "Xiaomi Smart Band 9 Pro" \
+  --addr "3C:AF:B7:ED:C6:92" \
+  --authkey "your-authkey"
+```
+
+```bash tab="Global Install"
+astrobox-cli device connect \
+  --name "Xiaomi Smart Band 9 Pro" \
+  --addr "3C:AF:B7:ED:C6:92" \
+  --authkey "your-authkey"
+```
+
+> **Note**: After running the command, you must **tap confirm on the physical device** to complete Bluetooth pairing.
+
+Once connected, run `npx astrobox-cli status` again to confirm the device status is `connected`.
+
+## Step 3: Search for Resources
+
+### 1. Refresh the Provider Cache
+
+Refresh the cache before searching to ensure you get the latest data:
+
+```bash tab="Run via npx"
+npx astrobox-cli provider refresh OfficialV2
+```
+
+```bash tab="Global Install"
+astrobox-cli provider refresh OfficialV2
+```
+
+### 2. Search Resources
+
+Search for watchfaces or apps using keywords:
+
+```bash tab="Run via npx"
+npx astrobox-cli provider page OfficialV2 --keyword "miku" --limit 10
+```
+
+```bash tab="Global Install"
+astrobox-cli provider page OfficialV2 --keyword "miku" --limit 10
+```
+
+### 3. View Resource Details
+
+Copy a resource ID from the search results to view its full details:
+
+```bash tab="Run via npx"
+npx astrobox-cli provider item OfficialV2 979808740400
+```
+
+```bash tab="Global Install"
+astrobox-cli provider item OfficialV2 979808740400
+```
+
+Under the `Downloads:` section of the output, note the key corresponding to your device (e.g., `xmb9p`).
+
+## Step 4: Download and Install
+
+Retrieve the download link:
+
+```bash tab="Run via npx"
+npx astrobox-cli provider download OfficialV2 \
+  --id 979808740400 \
+  --device xmb9p
+```
+
+```bash tab="Global Install"
+astrobox-cli provider download OfficialV2 \
+  --id 979808740400 \
+  --device xmb9p
+```
+
+Download the file using `curl`:
+
+```bash
+curl -L -o "resource.bin" "<url-from-previous-step>"
+```
+
+Install it to your device:
+
+```bash tab="Run via npx"
+npx astrobox-cli install "./resource.bin" --wait
+```
+
+```bash tab="Global Install"
+astrobox-cli install "./resource.bin" --wait
+```
+
+With the `--wait` flag, the CLI displays live installation progress until it finishes.
+
+
+
+
+
+
+Next, you can explore the full capabilities of [Device Management](./device), [Resource Search & Installation](./resource), and [Queue Management](./queue).

@@ -1,0 +1,236 @@
+---
+title: "Confirmation Overlay"
+description: Present operation results over a blurred backdrop, with three surface styles, custom icons, and an expandable body description.
+---
+
+Confirmation Overlay provides immediate feedback after an action completes, such as "Record saved" or "Timer reset". It displays a circular icon backplate and a title in the foreground, with an optional expandable body paragraph. The overlay does not host forms or perform actions on behalf of the app—its sole job is to communicate the result clearly.
+
+```rust title="Rust"
+use aeris_ui::device::confirmation_overlay::{self, FirstStageTap, Icon, Options, Style};
+```
+
+<AerisPreview component="confirmation-overlay" title="Confirmation Overlay Preview">
+
+```rust title="Basic usage"
+use aeris_ui::device::confirmation_overlay::{self, Style};
+
+unsafe {
+    confirmation_overlay::show(root, Style::Neutral, None, c"Record saved");
+}
+```
+
+</AerisPreview>
+
+The minimal call requires only `show`, a `Style`, and a NUL-terminated title. `root` must cover the entire device viewport. The overlay fills the whole page, and DevBox generates the backdrop blur based on the selected device canvas size. Passing `None` uses the built-in checkmark icon; the title displays up to two lines and truncates overflow with an ellipsis.
+
+## Design Variants and Rust API
+
+Figma's `Style=Simple` displays just the icon and result, matching the default `Options::description: Option<&CStr>` of `None`. `Complex` corresponds to `Some(description)`, expanding the body copy after the initial entrance settles. In Rust, `Style` independently controls the disc backplate appearance: `Neutral`, `PrimarySoft`, `Primary`, or `Error`. The `Simple` and `Complex` previews use the `Neutral` disc, while the remaining tabs demonstrate accent-colored discs with body copy, and `Error` is used for failed results.
+
+```rust title="Rust component example"
+use aeris_ui::device::{confirmation_overlay::{self, Options, Style}, lv::Obj};
+
+pub unsafe fn show_saved(root: Obj) -> bool {
+    unsafe {
+        confirmation_overlay::show_with_options(root, Style::Primary, None, c"Saved", Options {
+            description: Some(c"Your settings are ready."),
+            ..Options::default()
+        })
+    }
+}
+```
+
+## Component Anatomy (Smart Band 10 Pro)
+
+| Part | Description |
+| --- | --- |
+| Backdrop layer | Blurred page snapshot, sharing the same scrim system as [Dialog](./dialog.mdx). |
+| Disc backplate | 182 px circle in stage one; shrinks to 72 px and shifts upward in stage two. |
+| Icon | 102 px by default; custom bitmaps scale proportionally centered inside the disc. |
+| Title | 25 px, 292 px wide, positioned roughly at `y = 405 px` near the bottom of the screen. |
+| Body | Appears only in the two-stage layout; 25 px secondary text color, sliding in from off-screen bottom. |
+| Clock | Displays device time in the top-right corner, matching the header position. |
+
+REDMI Watch 6 lays out text across the safe-area width, wrapping titles and body copy at 27 px body size and 34 px line height. When the body expands, the number of lines shifted upward depends on available height so content is never clipped by the disc or bottom edge. Smart Band 11 uses a 96 px disc and a narrower body column, similarly shifting upward based on available line count when expanded.
+
+The entire overlay surface is clickable: tapping in stage one either dismisses or advances to stage two, while tapping in stage two dismisses immediately.
+
+## Examples
+
+### Three Disc Styles
+
+`Style` controls the disc color and opacity while keeping the icon and title independent:
+
+| Style | Disc |
+| --- | --- |
+| `Neutral` | Primary text color at 10% opacity, for neutral outcomes. |
+| `PrimarySoft` | Accent color at 25% opacity, for understated success outcomes. |
+| `Primary` | Solid accent color, for outcomes requiring clear emphasis. |
+
+```rust title="Primary surface"
+unsafe {
+    confirmation_overlay::show(root, Style::Primary, None, c"Timer reset");
+}
+```
+
+### Two-Stage Layout with Body Text
+
+When `description` is provided, the overlay displays stage one briefly before transitioning into stage two. The title moves smoothly upward without re-entering.
+
+```rust title="Two-stage layout"
+use aeris_ui::device::confirmation_overlay::{self, Options, Style};
+
+unsafe {
+    confirmation_overlay::show_with_options(
+        root,
+        Style::PrimarySoft,
+        None,
+        c"Record saved",
+        Options {
+            description: Some(c"You can find this record in your history."),
+            ..Options::default()
+        },
+    );
+}
+```
+
+### Custom Icon
+
+`Icon` takes a project-relative LVGL bitmap path and its original pixel dimensions. On the device, relative paths resolve against the current module's data directory and preserve aspect ratio without stretching.
+
+```rust title="Custom icon"
+use aeris_ui::device::confirmation_overlay::{self, Icon, Style};
+
+let icon = Icon { path: c"my-check.bin", width: 80, height: 80 };
+unsafe {
+    confirmation_overlay::show(root, Style::Primary, Some(icon), c"Synced");
+}
+```
+
+If width or height is `0`, the call returns `false` immediately without creating an overlay.
+
+### Dwell Time and First-Stage Tap
+
+`Options` groups both stage dwell durations and first-stage tap behavior together:
+
+```rust title="Full options"
+use aeris_ui::device::confirmation_overlay::{self, FirstStageTap, Options, Style};
+
+unsafe {
+    confirmation_overlay::show_with_options(
+        root,
+        Style::Neutral,
+        None,
+        c"Backup complete",
+        Options {
+            description: Some(c"12 files were updated."),
+            first_stage_ms: 800,
+            first_stage_tap: FirstStageTap::ShowDetails,
+            timeout_ms: Some(6000),
+        },
+    );
+}
+```
+
+- `first_stage_ms` starts counting only after stage-one entrance finishes; tapping during stage one ends this dwell early.
+- `FirstStageTap::ShowDetails` makes a stage-one tap enter stage two, while `Dismiss` closes the overlay immediately. This option has no effect when no body text is provided.
+- `timeout_ms: None` disables auto-dismiss in the final stage, so the overlay can only be closed by tapping or calling `dismiss`.
+- `timeout_ms: Some(0)` begins the exit transition as soon as the final stage is reached.
+
+## Motion and Stages
+
+| Stage | Duration | Description |
+| --- | --- | --- |
+| Backdrop fade-in | 220 ms | Snapshot scrim eases out. |
+| Content entrance | 24 ms delay, 240 ms duration | Disc and title fade in and shift slightly upward. |
+| Icon entrance | 96 ms delay, 168 ms duration | Icon scales from 25% to 100% while fading in. |
+| Stage-one dwell | 550 ms default | Proceeds to the next stage only when body text is present. |
+| Stage-two expansion | 320 ms | Disc shrinks and moves up, title moves up, and body slides in from the bottom. |
+| Exit | 180 ms content; backdrop follows 24 ms later for 196 ms | Reverses and fades out from current progress. |
+
+Animations are driven centrally by the dialog system; the overlay does not read the clock itself. Tapping mid-transition continues smoothly from the current frame instead of jumping back to the start.
+
+## API Reference
+
+### `show`
+
+```rust
+pub unsafe fn show(root: Obj, style: Style, icon: Option<Icon<'_>>, message: &CStr) -> bool
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `root` | `Obj` | Full-screen page root object for the current device, used to mount the overlay and capture the backdrop snapshot. |
+| `style` | `Style` | `Neutral`, `PrimarySoft`, or `Primary`. |
+| `icon` | `Option<Icon>` | Pass `None` to use the built-in checkmark. |
+| `message` | `&CStr` | Title as NUL-terminated UTF-8 text. |
+
+Returns `true` if the overlay began entering; returns `false` if another modal is already active, the root object is invalid, or the icon dimensions are `0`.
+
+### `show_with_options`
+
+```rust
+pub unsafe fn show_with_options(
+    root: Obj,
+    style: Style,
+    icon: Option<Icon<'_>>,
+    message: &CStr,
+    options: Options<'_>,
+) -> bool
+```
+
+Takes the same parameters as `show` plus `Options`. `Options` implements `Default` so you can override only the fields you need.
+
+### `Options`
+
+| Field | Type | Default | Description |
+| --- | --- | --- | --- |
+| `description` | `Option<&CStr>` | `None` | Enables the two-stage layout when provided. |
+| `first_stage_ms` | `u32` | 550 | Dwell time in milliseconds between stage-one entrance and stage-two expansion. |
+| `first_stage_tap` | `FirstStageTap` | `Dismiss` | Whether a stage-one tap shows details or dismisses. |
+| `timeout_ms` | `Option<u32>` | `Some(4000)` | Dwell time in milliseconds for the final stage; `None` disables auto-dismiss. |
+
+### `Icon`
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `path` | `&CStr` | Project-relative bitmap path or NUL-terminated absolute path. |
+| `width` | `u16` | Original pixel width. |
+| `height` | `u16` | Original pixel height. |
+
+### Dismissal and Cleanup
+
+| Function | Return Value | Description |
+| --- | --- | --- |
+| `dismiss(root)` | `bool` | Plays the exit animation; returns `false` if the active overlay does not belong to `root`. |
+| `hide(root)` | — | Removes immediately without animation, suitable for page pause or pre-destruction cleanup. |
+
+### Constants
+
+| Constant | Value | Description |
+| --- | --- | --- |
+| `DEFAULT_FIRST_STAGE_MS` | 550 | Default stage-one dwell time. |
+| `DEFAULT_TIMEOUT_MS` | 4000 | Default final-stage dwell time. |
+
+## Theme and Styling
+
+- Disc colors derive from `Color::Accent`, while `Neutral` uses `Color::PrimaryText` and `Error` uses a solid `Color::Error` disc.
+- Titles use `Color::PrimaryText` and body text uses `Color::SecondaryText`.
+- Backdrop blur is shared with [Dialog](./dialog.mdx) and cannot be adjusted per overlay; the scrim is tinted with `Color::Background`.
+- To change colors consistently, update semantic colors in the [Theme Generator](./theme.mdx) rather than passing raw color values at call sites.
+
+## Interaction and Adaptation
+
+- Call on the UI thread. Only one overlay can be active at a time; new calls fail while `dialog::busy()` is true.
+- Call `hide(root)` before destroying the page root object so animation timers do not access deleted objects.
+- The overlay has no confirm button. It communicates results rather than requesting decisions; use [Dialog](./dialog.mdx) when user confirmation is required.
+- Keep titles to one or two short lines, and use the body for supplemental info such as location, count, or next step; move longer content to a detail page.
+- Whether tapping stage one opens stage two must be decided at call time and cannot be changed mid-flight.
+
+## Related Components
+
+- [Dialog](./dialog.mdx): Use when requesting confirmation before an action.
+- [Status Card](./status-card.mdx): Keep a persistent status summary inline on a page.
+- [Circular Progress Indicator](./progress-ring.mdx): Use to show ongoing progress rather than a completed result.
+
+Device entry point: `device::confirmation_overlay::{show, show_with_options, dismiss, hide}`

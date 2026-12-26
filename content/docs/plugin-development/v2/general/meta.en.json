@@ -1,0 +1,5 @@
+{
+  "title": "General Resources",
+  "icon": "FileText",
+  "pages": ["manifest", "apilevel", "wasi-version", "wit-files"]
+}

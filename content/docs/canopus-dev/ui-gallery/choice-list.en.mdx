@@ -1,0 +1,211 @@
+---
+title: "Choice List"
+description: "Select one item from a group of cards, with selection indicators synchronized by the list."
+---
+
+A choice list arranges multiple single-choice cards in a vertical column, ideal for mutually exclusive settings like vibration intensity, alert style, or default account. The list only creates cards and forwards indices—the application still owns the active selection, and calling `select` updates the circular indicators across all cards at once. In `ChoiceList<N>`, `N` specifies the maximum number of items at compile time and does not expand at runtime.
+
+```rust title="Rust"
+use aeris_ui::device::choice_list::ChoiceList;
+```
+
+<AerisPreview component="choice-list" title="Choice List Preview">
+
+```rust title="Basic usage"
+use aeris_ui::device::choice_list::ChoiceList;
+use canopus_target_private::lvx_event_get_user_data;
+
+let mut choices = unsafe {
+    ChoiceList::<3>::new(
+        root,
+        14,
+        102,
+        [
+            ("Soft", "One pulse"),
+            ("Standard", "Two pulses"),
+            ("Strong", "Three pulses"),
+        ],
+        Some(0),
+        on_select,
+    )
+};
+
+extern "C" fn on_select(event: lv::Obj) {
+    let index = unsafe { lvx_event_get_user_data(event) };
+    app.vibration = index;
+    app.choices.select(index);
+}
+```
+
+</AerisPreview>
+
+The click callback receives a zero-based index; the application updates its own state and then calls `select`.
+
+## Design Variants and Rust API
+
+Each entry in `ChoiceList::new_with_options` is `(&str, &str, CardOptions)`, providing the title, subtitle, and display options from [Single-choice Card](./radio.mdx). Defaults are `show_subtitle = true` and `dimmed = false`. The older `ChoiceList::new` is deprecated; passing `CardOptions::default()` for each item preserves the original appearance.
+
+```rust title="Rust component example"
+use aeris_ui::device::{cards::CardOptions, choice_list::ChoiceList, lv::Obj};
+
+pub unsafe fn mount(root: Obj, on_select: extern "C" fn(Obj)) -> ChoiceList<2> {
+    unsafe { ChoiceList::new_with_options(root, 8, 102, [
+        ("Standard", "Recommended settings", CardOptions::default()),
+        ("Custom", "", CardOptions { show_subtitle: false, ..CardOptions::default() }),
+    ], Some(0), on_select) }
+}
+```
+
+On Smart Band 11, `ChoiceList::new_with_options` measures the wrapped height of each item. `step` sets the minimum distance between the starts of adjacent cards, while taller items push subsequent items further down. Long lists can be placed inside a vertical scroll container.
+
+REDMI Watch 6 also measures option card heights from content, with a minimum of 120 px. When placing the list inside `Viewport::scroll_bounds()`, cards leave 6 px on each side; `step` still defines the minimum distance between card origins, and an 8 px gap between cards is recommended.
+
+## Component Anatomy (Smart Band 10 Pro)
+
+| Part | Description |
+| --- | --- |
+| Option cards | One 328 × 98 px card per item, fixed at `x = 4 px`. |
+| Text column | Title and subtitle, identical to an individual [Single-choice Card](./radio.mdx). |
+| Circular indicator | 40 px circle on the right; turns blue with a white center dot when selected. |
+| Hit area | Entire card is clickable; event user data is the row's zero-based index. |
+| Row spacing | Determined by `step`; 102–112 px is typical for standard card height. |
+
+The list does not create an outer wrapper container—cards are mounted directly onto the provided parent object. No gap is added automatically between rows; all spacing comes from `step`.
+
+## Examples
+
+### No Default Selection
+
+Pass `None` for `selected` to leave all rows unselected, suitable when the user must make an explicit choice:
+
+```rust title="No default selection"
+let mut choices = unsafe {
+    ChoiceList::<2>::new(
+        root, 14, 102,
+        [("Remind me", "One alert"), ("Stay quiet", "No alert")],
+        None,
+        on_select,
+    )
+};
+```
+
+### Switching the Selection
+
+```rust title="Select the second item"
+choices.select(1);
+```
+
+`select` iterates over all created cards, setting the matching index to selected and the rest to unselected. Out-of-bounds indices do not error; they simply deselect all rows.
+
+### Animated Switching
+
+`select` updates visuals immediately without a transition. To animate, drive each single-choice card via `iter_mut`:
+
+```rust title="With animation"
+use aeris_ui::device::anim;
+
+for (index, choice) in app.choices.iter_mut() {
+    choice.animate_to(index == app.vibration);
+}
+
+// Advance on page refresh; keep requesting the next frame while any row is still animating.
+let mut moving = false;
+for (_, choice) in app.choices.iter_mut() {
+    moving |= choice.draw(anim::now_ms());
+}
+if moving {
+    wake_next_frame();
+}
+```
+
+`iter_mut` yields only successfully created rows; failed cards are skipped while preserving original row indices.
+
+### Inside a Scroll Container
+
+When there are many options, mount the list inside a scroll area rather than stacking beyond the screen:
+
+```rust title="Scrollable list"
+let list = unsafe { page::scroll_in(root, Rect::new(0, 0, page::WIDTH, 312)) };
+let mut choices = unsafe {
+    ChoiceList::<6>::new(list, 8, 102, options, Some(0), on_select)
+};
+```
+
+Card coordinates are relative to the scroll area, while scrolling and edge fading are handled by [Scroll Area](./scroll.mdx).
+
+## States and Interaction
+
+| State | Behavior |
+| --- | --- |
+| Unselected | Hollow ring; card scales down on press. |
+| Selected | Blue circle with dot inside the ring. |
+| List sync | `select` updates all rows at once; `None` clears all selections. |
+| List animation | None by default; call `animate_to` and `draw` via `iter_mut` when needed. |
+
+The list does not enforce mutual exclusion on click or automatically deselect the previous item. Clicking only delivers the index to the app, which must write back the active selection.
+
+## API Reference
+
+### `ChoiceList::new` (Compatibility Entry Point)
+
+```rust
+pub unsafe fn new<'a>(
+    parent: Obj,
+    top: i32,
+    step: i32,
+    options: impl IntoIterator<Item = (&'a str, &'a str)>,
+    selected: Option<usize>,
+    on_select: LvxEventCallback,
+) -> Self
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `parent` | `Obj` | Parent object to mount the cards onto. |
+| `top` | `i32` | Vertical position of the first row. |
+| `step` | `i32` | Row step; should be at least the 98 px card height. |
+| `options` | `(&str, &str)` iterator | Title and subtitle per item; items beyond `N` are ignored. |
+| `selected` | `Option<usize>` | Initial selected index; `None` leaves all unselected. |
+| `on_select` | `LvxEventCallback` | Click callback with the row index as event user data. |
+
+Returns the list instance. If a row fails to create, it stays empty and is skipped by subsequent `select` and `iter_mut` calls.
+
+### Methods
+
+| Method | Return Value | Description |
+| --- | --- | --- |
+| `select(index)` | — | Immediately syncs all rows, selecting the matching index. |
+| `iter_mut()` | `impl Iterator<Item = (usize, &mut Choice)>` | Iterates over created rows for reading state or running animations. |
+| `EMPTY` | `Self` | Constant with all empty slots, usable as a static initializer. |
+
+### Related Constants
+
+| Constant | Value | Description |
+| --- | --- | --- |
+| `cards::WIDTH` | 328 | Width of each card. |
+| `card::TRANSITION_MS` | 220 | Animation duration for single-choice cards. |
+
+## Theme and Styling
+
+- Card surfaces and text inherit the default styling from [Jump Card](./card.mdx), using primary and secondary text colors for titles and subtitles.
+- The selection dot uses `Color::Accent` (default `0x0091FF`) across all three devices.
+- The unselected ring is a low-opacity white stroke that maintains contrast on dark backgrounds.
+- For full palette customization, check how assets and semantic colors are handled in the [Theme Generator](./theme.mdx).
+
+## Interaction and Adaptation
+
+- Create on the UI thread; destroying the parent deletes all cards and invalidates the list instance.
+- The entire card is clickable. Row height is 98 px on Smart Band 10 Pro, and varies with text wrapping on Smart Band 11 and REDMI Watch 6.
+- `N` sets the maximum row count and cannot grow at runtime; excess items are discarded.
+- `select` performs no bounds checks; an out-of-range index leaves every row unselected.
+- On Smart Band 10 Pro, `step` should cover at least the 98 px card height. On Smart Band 11 and REDMI Watch 6, row spacing adjusts dynamically to card height.
+- The list manages UI state only; leave persistence and validation to the application.
+
+## Related Components
+
+- [Single-choice Card](./radio.mdx): Circular indicator on an individual card.
+- [Multi-select Card](./checkbox.mdx): Use when multiple or indeterminate selections are needed.
+- [Switcher](./stepper.mdx): Cycle through a small set of discrete stages with left/right arrows.
+- [Scroll Area](./scroll.mdx): Host lists when options exceed one screen.
+
+Device entry point: `device::choice_list::ChoiceList`

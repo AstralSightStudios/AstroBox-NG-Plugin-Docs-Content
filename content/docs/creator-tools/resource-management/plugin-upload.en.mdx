@@ -1,0 +1,193 @@
+---
+title: Uploading Plugins to the Official Plugin Source
+description: The complete workflow from build artifacts to submitting a PR to AstroBox-NG-Plugin-Repo.
+---
+
+<Callout>
+This page covers listing **AstroBox V2 plugins**. For watchfaces and quick apps, see [Publishing Free Resources](./free-resources) / [Publishing Paid Resources](./paid-resources), which use a different repository (`AstroBox-Repo`). Don't mix them up!
+</Callout>
+
+The official AstroBox V2 plugin source lives in a GitHub repository: [`AstralSightStudios/AstroBox-NG-Plugin-Repo`](https://github.com/AstralSightStudios/AstroBox-NG-Plugin-Repo). Its root directory contains only a single `index.txt` file, where each line is **the raw base URL of an author's repository**. A GitHub Action in that repository runs every 4 hours to automatically fetch `manifest.json` from all author repositories and aggregate them into `index.json`—which serves as the data source read by the AstroBox client's plugin marketplace.
+
+Publishing a plugin essentially comes down to three steps:
+
+1. **Local build** — Produce `manifest.json` + `<entry>.wasm` + `icon.png` + `additional_files` into an agreed folder (such as `dist/`).
+2. **Push to your own GitHub repository** — Add an `index.txt` file at the repository root containing the name of the folder holding your build artifacts.
+3. **Submit a PR to Plugin-Repo** — Append your repository's raw base URL as a new line in `index.txt`.
+
+Let's walk through each step in order.
+
+---
+
+## Step 1 · Local Build
+
+### Case A: Plugins Based on the Official Rust Template
+
+Template: [`AstroBox-NG-Plugin-Template-Rust`](https://github.com/AstralSightStudios/AstroBox-NG-Plugin-Template-Rust). The template includes `scripts/build_dist.py`, which outputs build artifacts directly to the **`dist/`** folder.
+
+First, verify your environment is ready (see the [Rust Getting Started Guide](/en/docs/plugin-development/v2/getstarted/rust)): Rust, Python 3, and `rustup target add wasm32-wasip2`.
+
+Then run:
+
+```bash
+# Debug build into the dist folder
+python scripts/build_dist.py
+
+# Release build into the dist folder (use this for official publishing)
+python scripts/build_dist.py --release
+
+# Also package a .abp archive for easy local import
+python scripts/build_dist.py --release --package
+```
+
+Once built, `dist/` should look like this:
+
+```
+dist/
+├── manifest.json          # Copied from the project root manifest.json
+├── <your-plugin>.wasm     # wasm artifact pointed to by the entry field
+├── icon.png               # Icon pointed to by the icon field
+├── ...                    # All extra files listed in additional_files
+└── <plugin-name>.abp      # Generated only with --package; optional
+```
+
+<Callout type="info">
+`build_dist.py` reads `manifest.json` in the project root and copies the corresponding files into `dist/` based on the `entry`, `icon`, and `additional_files` fields. Therefore, **every file to be published must be declared in `manifest.json`**, or it will not be copied into `dist/` and will not be downloaded by the client.
+</Callout>
+
+### Case B: Plugins Not Based on the Template (Custom / Other Languages / JS)
+
+If you didn't use the official template (for example, writing your own CMake setup, building by hand with JS, or forking an older project), you must ensure all four types of files are placed in `dist/` yourself:
+
+| Required File | Description |
+| --- | --- |
+| `manifest.json` | See [Manifest File](/en/docs/plugin-development/v2/general/manifest) for its structure. **Must reside in the same directory as the other files.** |
+| `<entry>.wasm` | Filename must strictly match the `entry` field in `manifest.json`. |
+| `icon.png` | Filename and path must match the `icon` field; PNG is recommended, SVG is not advised. |
+| All files listed in `additional_files` | None may be omitted, otherwise the plugin will report missing files at runtime after download. |
+
+The folder holding these files **does not have to be named `dist/`**—existing plugins use `dist/`, `release/`, `rel/`, etc., whichever you prefer. You will record this directory name in `index.txt` in Step 2.
+
+---
+
+## Step 2 · Create & Upload Your Plugin Repository
+
+Create a new repository under your own GitHub account (any name works, though an English name related to the plugin is recommended) and push the entire project. The target layout should look like this:
+
+```
+your-plugin-repo/
+├── index.txt              # ← Required! Must exist at the repository root
+├── dist/                  # Or release/ / rel/ / any name you choose
+│   ├── manifest.json
+│   ├── xxx.wasm
+│   ├── icon.png
+│   └── ...
+├── src/ ...               # Optional; the official repository does not read source code
+└── README.md              # Recommended
+```
+
+### How to Write `index.txt`
+
+**Each line in the root `index.txt` is the relative path to a folder containing `manifest.json`**. Most plugins only need a single line:
+
+```txt
+dist
+```
+
+If you put your build artifacts in `release/`, write:
+
+```txt
+release
+```
+
+<Callout type="warn">
+- Folder paths must **not have leading or trailing slashes**, nor `./`.
+- Blank lines and lines starting with `#` are treated as comments and ignored.
+- Every listed folder must contain a valid `manifest.json`; otherwise, the aggregation script will skip it and log a warning in the Action output.
+</Callout>
+
+<Callout type="info">
+The aggregation script loads folders line by line, so **theoretically** a single repository can host multiple plugins via multiple lines in `index.txt` (e.g., `dist/plugin-a` and `dist/plugin-b`). However, as of writing, all author repositories in the official repo use a single line—there is no production precedent yet. To avoid pitfalls, we recommend creating one repository per plugin.
+</Callout>
+
+### Push the Repository to GitHub
+
+```bash
+git init
+git add .
+git commit -m "chore: initial plugin release"
+git branch -M main            # or master, either works
+git remote add origin https://github.com/<your-username>/<your-repo>.git
+git push -u origin main
+```
+
+After pushing, confirm on GitHub that you can open the raw view of `dist/manifest.json` to verify all files are in place.
+
+---
+
+## Step 3 · Submit a Pull Request to Plugin-Repo
+
+### 3.1 Get the Line to Append to `index.txt`
+
+Every line in Plugin-Repo's `index.txt` follows this format:
+
+```txt
+https://raw.githubusercontent.com/<owner>/<repo>/refs/heads/<branch>/
+```
+
+**We recommend using the `refs/heads/<branch>/` ref-prefix format**—the aggregation script uses it verbatim without modification, giving the most reliable behavior.
+
+How do you get this link quickly? Open the `manifest.json` inside your build artifact folder on GitHub and click the **Raw** button in the top-right corner. Your browser's address bar will show:
+
+```
+https://raw.githubusercontent.com/<owner>/<repo>/refs/heads/<branch>/dist/manifest.json
+```
+
+**Remove the `dist/manifest.json` portion, keeping everything up to and including the trailing slash after `refs/heads/<branch>/`**—that is the exact line to append. Example:
+
+```
+❌ Original raw URL:
+   https://raw.githubusercontent.com/octocat/my-plugin/refs/heads/main/dist/manifest.json
+
+✅ What to put in index.txt:
+   https://raw.githubusercontent.com/octocat/my-plugin/refs/heads/main/
+```
+
+<Callout type="info">
+The aggregation script also accepts the short form `https://github.com/<owner>/<repo>` (without `raw` or branch), automatically expanding it to raw + `refs/heads/main/`. However, that fallback branch **hardcodes `main`**—if your default branch is `master` (common when forking templates), it will 404. Furthermore, every entry currently in the official `index.txt` uses the full raw form. **We recommend writing the full raw base URL directly** to avoid issues.
+</Callout>
+
+### 3.2 Submit the PR
+
+1. Open [`AstralSightStudios/AstroBox-NG-Plugin-Repo`](https://github.com/AstralSightStudios/AstroBox-NG-Plugin-Repo) and click **Fork** in the top-right corner to fork it to your own account.
+2. In your forked repository, edit `index.txt` and **append a new line at the very end** with the `https://raw.githubusercontent.com/…/refs/heads/…/` link from step 3.1. **Make sure to keep the trailing slash.**
+3. Commit your changes, then click **Contribute → Open pull request** to submit the changes to the `main` branch of upstream `AstralSightStudios/AstroBox-NG-Plugin-Repo`.
+4. Use a clear PR title specifying the plugin being submitted (e.g., `Add MyPlugin`), and include the following in the description:
+   - Plugin name and a one-sentence summary
+   - Supported API Level and WASI Version
+   - List of permissions used (matching `manifest.json`)
+   - Known issues or test status (optional)
+
+### 3.3 Wait for Review & Merge
+
+Once reviewed and merged:
+
+- Plugin-Repo's **`Generate Plugin Market Index`** Action will trigger on the next push or on its 4-hour schedule.
+- The Action reads `<raw>/index.txt` for each line in `index.txt` → finds the dist folder → fetches `manifest.json` → appends it to `index.json`.
+- The AstroBox client reads `index.json`, and your plugin will appear in the plugin marketplace.
+
+If it still hasn't appeared after more than 4 hours, check the latest `generate-index` logs on the [Actions page](https://github.com/AstralSightStudios/AstroBox-NG-Plugin-Repo/actions) and search for your repository's URL to diagnose the issue (most commonly an incorrect path in `index.txt`, wrong field types in `manifest.json`, or a branch name mismatch in the URL).
+
+---
+
+## Common Pitfalls & Quick Fixes
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Action log reports `HTTP 404 for .../index.txt` | Missing `index.txt` at repository root, or wrong branch name | Add `index.txt` / verify the branch in your URL |
+| Log reports `invalid manifest` | `name` field in `manifest.json` is empty or not a string | Fill in all required fields; see [Manifest File](/en/docs/plugin-development/v2/general/manifest) |
+| Plugin is in `index.json` but not visible in client | Client cache; restart or pull to refresh | — |
+| Marketplace still shows old version after update | Forgot to bump the `version` field in `manifest.json` | Increment following semantic versioning and wait for the next Action run |
+| PR hasn't been reviewed | Missing plugin description / suspicious permission list | Complete the PR description, or ping us in the Creator Community |
+
+If you have any other questions, feel free to ask in the [Creator Community](../community) or leave a comment directly on your PR.

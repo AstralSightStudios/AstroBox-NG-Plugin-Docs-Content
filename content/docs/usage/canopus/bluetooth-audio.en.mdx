@@ -1,0 +1,52 @@
+---
+title: Bluetooth Audio Extension
+description: How to install and use the Bluetooth Audio Extension module
+---
+
+## Installation
+
+After purchasing the module on the [Afdian product page](https://afdian.com/item/e48d9bbc9b1a11f191c352540025c377), return to AstroBox, log in to your account (BandBBS one-click login is recommended to skip registration), and bind the **same** Afdian account you used for the purchase:
+![](/assets/images/docs/usage/canopus/IMG_3612.webp)
+
+Once bound, go to the **Resources** page and search for "Bluetooth Audio Extension Module" to install it.
+
+For the detailed module installation and activation steps, please refer to the [General Guide](/en/docs/usage/canopus/install).
+
+## Compatibility
+
+Currently supported devices and firmware versions:
+
+| Device Model | Supported Firmware Versions | Notes |
+| - | - | - |
+| Xiaomi Smart Band 10 Pro (Mainland China) | `3.101.036`, `3.101.043` | |
+| Xiaomi Smart Band 11 Series (excluding Pro) (Mainland China) | `4.100.179`, `4.100.155` | |
+
+Based on testing results, current compatibility for earphones and speakers is as follows:
+
+| Earphones / Speaker Model | Compatibility | Notes |
+| - | - | - |
+| REDMI Headphones | ✅ | Works well |
+| Lenovo LE202 Earphones | ✅ | Works well |
+| Xiaomi Portable Bluetooth Speaker | ✅ | Works well |
+| Xiaomi Smart Band Multi-Function Desk Dock | ✅ | Works well |
+| REDMI Buds 8 Pro | ✅ | Entering pairing mode repeatedly may trigger a bug preventing discovery; press and hold the pairing button to factory reset if this occurs |
+| AirPods Pro 3 | ❌ | Connects, but no audio output; suspected to be caused by overly high audio quality requests |
+| Muzen Little Prince Speaker | ❌ | Bluetooth version is too old; unable to connect |
+
+## Usage
+
+**Note: Due to hardware and controller firmware limitations on the smart band, earphones must be placed in pairing mode every time you connect. Features like auto-connect on case open are not supported.**
+
+After installing, enabling, and loading the module by following the steps in the General Guide, you will find the "Earphones" app in your app list.
+
+Open the app, put your earphones into pairing mode, tap "Start Scan", and tap the discovered earphones to connect:
+
+<img src="/assets/images/docs/usage/canopus/20260818222938_11.webp" style={{ width: '30%', borderRadius: '30px' }} />
+
+Once connected, you can tap the button at the top of the page to open the details view, which displays basic information about the earphones and provides an option to disconnect:
+
+<img src="/assets/images/docs/usage/canopus/20260818223131_12.webp" style={{ width: '30%', borderRadius: '30px' }} />
+
+After connecting your earphones, you can play audio through supported players. We also expose APIs such as volume control to players—developers can check the [API documentation](https://github.com/Searchstars/Canopus-Module-BluetoothAudio/blob/main/THIRD_PARTY_PLAYBACK.md). Currently, only native apps are supported.
+
+We currently recommend using [Lyra Player](/en/docs/usage/canopus/lyra-player) for playback.

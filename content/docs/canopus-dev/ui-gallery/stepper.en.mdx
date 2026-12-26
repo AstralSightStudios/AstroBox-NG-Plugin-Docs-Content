@@ -1,0 +1,156 @@
+---
+title: "Switcher"
+description: "Switch between a small number of stages or discrete options using left and right arrows."
+---
+
+The Switcher condenses "previous / next" navigation into two large buttons with the current stage displayed in the center. It only emits direction events—bounds, labels, and the current index are all managed by your application, so you can build either a bounded wizard or a wrap-around selector.
+
+```rust title="Rust"
+use aeris_ui::device::{cards, lv};
+use canopus_target_private::{lvx_event_get_user_data, lvx_label_set_text};
+```
+
+<AerisPreview component="stepper" title="Switcher Preview">
+
+```rust title="Basic Usage"
+use aeris_ui::device::{cards, lv};
+use canopus_target_private::lvx_label_set_text;
+
+let (_row, label) = unsafe { cards::switcher(root, 126, on_step) };
+unsafe { lvx_label_set_text(label, b"Stage 1\0".as_ptr()) };
+
+extern "C" fn on_step(event: lv::Obj) {
+    let previous = unsafe { lvx_event_get_user_data(event) } == 0;
+    app.stage = if previous {
+        app.stage.saturating_sub(1)
+    } else {
+        (app.stage + 1).min(2)
+    };
+    let text = [b"Stage 1\0", b"Stage 2\0", b"Stage 3\0"][app.stage];
+    unsafe { lvx_label_set_text(app.step_label, text.as_ptr()) };
+}
+```
+
+</AerisPreview>
+
+The event user data in `on_step` is `0` (previous) or `1` (next), not the new stage value. The component does not stop automatically at either end, so bounds handling must live in your callback.
+
+## Design Variants and Rust API
+
+Figma's `Switcher` is a previous/next switcher that displays the current item. Call `cards::switcher(parent, y, on_step)`, which returns the row root object and center label; click event user data is `0` for previous and `1` for next. The label text is updated by your application. The legacy `cards::stepper` is deprecated.
+
+```rust title="Rust Component Example"
+use aeris_ui::device::{cards, lv::Obj};
+use canopus_target_private::lvx_label_set_text;
+
+pub unsafe fn mount(root: Obj, on_step: extern "C" fn(Obj)) -> (Obj, Obj) {
+    let (row, label) = unsafe { cards::switcher(root, 126, on_step) };
+    if !label.is_null() {
+        unsafe { lvx_label_set_text(label, b"April\0".as_ptr()) };
+    }
+    (row, label)
+}
+```
+
+## Component Anatomy
+
+| Part | Description |
+| --- | --- |
+| Row container | 328 × 65 px, fixed horizontal offset at 4 px. |
+| Left arrow | 65 × 65 px hit target with centered icon. |
+| Right arrow | 65 × 65 px hit target with centered icon. |
+| Center label | 198 px wide, 26 px font size, placed between the two arrows. |
+
+Both arrows provide press-scale feedback, and the center label displays the current item. On Xiaomi Smart Band 11, `cards::switcher` uses a 204 px wide layout and renders the label using the device's body `apx` size. The table above shows the dimensions for Xiaomi Smart Band 10 Pro.
+
+## Examples
+
+### Non-Wrapping Stage Wizard
+
+```rust title="Clamp Between Start and End"
+extern "C" fn on_step(event: lv::Obj) {
+    let previous = unsafe { lvx_event_get_user_data(event) } == 0;
+    app.stage = if previous {
+        app.stage.saturating_sub(1)
+    } else {
+        (app.stage + 1).min(STAGES - 1)
+    };
+    set_stage_label(app.stage);
+}
+```
+
+The arrows do not dim automatically when reaching a boundary. If you want a disabled appearance, adjust icon opacity or ignore events in your application.
+
+### Wrap-Around Switching
+
+```rust title="Wrap Around"
+extern "C" fn on_step(event: lv::Obj) {
+    let previous = unsafe { lvx_event_get_user_data(event) } == 0;
+    app.stage = if previous {
+        (app.stage + STAGES - 1) % STAGES
+    } else {
+        (app.stage + 1) % STAGES
+    };
+    set_stage_label(app.stage);
+}
+```
+
+### Updating the Label
+
+```rust title="Update Label"
+unsafe { lvx_label_set_text(label, b"Step 2 of 3\0".as_ptr()) };
+```
+
+The label is a standard LVGL label and can be updated at any time. Text that is too long will be clipped, so keep it within 198 px.
+
+## API Reference
+
+### `cards::switcher` (Compatibility Entry Point)
+
+```rust
+pub unsafe fn switcher(
+    parent: Obj,
+    y: i32,
+    on_step: LvxEventCallback,
+) -> (Obj, Obj)
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `parent` | `Obj` | Parent object to mount the switcher onto. |
+| `y` | `i32` | Vertical position; horizontal offset is fixed at 4 px. |
+| `on_step` | `LvxEventCallback` | Direction callback; event user data `0` means previous and `1` means next. |
+
+Returns `(row, label)`: use the row container for layout or later destruction, and the label for updating text. Both handles are null if creation fails.
+
+### Dimensions
+
+| Item | Value | Description |
+| --- | --- | --- |
+| Row width | 328 px | Matches standard card width. |
+| Row height | 65 px | Excludes vertical spacing. |
+| Arrow hit target | 65 × 65 px | One on each side. |
+| Label width | 198 px | Centered between the arrows. |
+
+## Theme & Styling
+
+- On Xiaomi Smart Band 10 Pro, the label uses gray `0xDDDDDD`. On Xiaomi Smart Band 11, it prefers the theme's primary text color.
+- Arrows are standalone bitmaps that scale as a whole when pressed.
+- The row container has a transparent background, letting the page background show through.
+- When matching a custom theme, check asset and text color pairings in the [Theme Generator](./theme.mdx).
+
+## Interaction & Adaptation
+
+- Create on the UI thread; the parent object is responsible for destruction.
+- The component only emits direction events—it does not hold a stage list or update the label automatically.
+- Bounds and wrap-around behavior are controlled by your application; the component performs no clamping.
+- Each 65 × 65 px hit target is comfortably sized for wrist taps, and the label separates the two buttons to reduce accidental taps.
+- Row width is 328 px on Xiaomi Smart Band 10 Pro and 204 px on Xiaomi Smart Band 11. Ensure the parent container reserves the corresponding width.
+
+## Related Components
+
+- [Choice List](./choice-list.mdx): Use a list when there are many options.
+- [Stepped Slider](./stepped-slider.mdx): Represent continuous or segmented levels on a track.
+- [Numeric Wheel](./numeric-wheel.mdx): Use for wider numeric ranges.
+
+Device-side entry point: `device::cards::stepper`

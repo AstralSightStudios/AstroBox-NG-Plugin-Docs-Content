@@ -1,0 +1,36 @@
+---
+title: Build and Release
+description: Build module packages, test on real devices, and submit for Official Community Source review
+---
+
+## Building and Verification
+
+Run in the directory containing `Canopus.toml`:
+
+```bash
+canopus package --build
+canopus package verify dist/hello_canopus-0.1.0.canopus
+```
+
+If you only want to compile a single firmware target in your project, use `canopus build --target <target-id>`. When the ELF is missing or older than the source code, `canopus package --build` automatically recompiles before packaging—no manual cleanup is needed.
+
+A `.canopus` package contains the package manifest, ELF binary, CMI2 installation receipts for each target, and resource files. `package verify` checks the structure and hashes, which catches some packaging issues, but it does not verify runtime behavior on a real device. To test startup and page interactions in the simulator first, see [Installing Canopus Modules in Mirage](/en/docs/canopus-dev/mirage#install-canopus-modules).
+
+If the package size is unexpectedly large, or animations stutter on a real device, check [Build Size and UI Effect Performance](/en/docs/canopus-dev/performance) first.
+
+## Testing on Real Devices
+
+1. Verify your device model and firmware version, then install and activate the corresponding manager. See the [Installation Guide](/en/docs/usage/canopus/install).
+2. After connecting the device in AstroBox, go to **Device → Canopus Modules**, click the **+** button in the top-right corner, and select the `.canopus` file. You can monitor installation progress and results in the queue.
+3. Enable the module in the device's manager, reboot, and reactivate the manager. For modules with UI pages, also test opening a page, navigating back, and opening it again.
+4. When testing upgrades, keep the same `module.id` and increment `version_code`. After installing and rebooting, verify that the version number updated and existing settings were preserved.
+
+If you get a prompt saying no matching artifact was found, first check whether the corresponding target actually exists inside the package rather than relying on the filename alone. If installation succeeds but activation fails, check two things: whether the manager and module ABIs match, and whether the return values of `prepare` or `activate` are being ignored. When migrating an older project to ABI 2.0, update the manager as well. See the [External Module Migration Guide](https://github.com/AstralSightStudios/Canopus/blob/main/docs/external-module-migration.md).
+
+## Submitting to the AstroBox Official Community Source
+
+Select **Module** as the resource type. Reviewers will audit your source code and recompile the release package using the steps you provide, so your build steps must be reproducible. Include the following in your submission:
+
+- Complete source code and resource files matching the release version.
+- Reproducible build steps, including the Canopus CLI version, SDK revision, dependency versions, and build commands.
+- Verified device models, firmware versions, and a description of the module's features.

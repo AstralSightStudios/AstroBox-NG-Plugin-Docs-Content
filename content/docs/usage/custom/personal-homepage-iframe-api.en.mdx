@@ -1,0 +1,299 @@
+---
+title: Personal Homepage iframe API
+description: This document describes the iframe embedding capabilities for custom sections on the AstroBox personal homepage
+---
+
+> The current protocol version is `1`, requiring AstroBox V2.1 or later to work properly.
+
+## Quick Start
+
+Use the following iframe in your custom section:
+
+```html
+<iframe
+  src="https://example.com/profile.html"
+  title="Personal homepage content"
+  width="100%"
+  data-astrobox-transparent="true"
+  data-astrobox-board-padding="none"
+  data-astrobox-board-background="transparent"
+  data-astrobox-auto-height="true"
+  data-astrobox-theme="true"
+></iframe>
+```
+
+The iframe URL must be an HTTPS URL with no username or password credentials.
+
+## iframe Attributes
+
+| Attribute | Allowed Values | Purpose |
+| --- | --- | --- |
+| `data-astrobox-transparent` | `true` / `false` | Requests the iframe page to use a transparent background and syncs the state via `config.transparent`. |
+| `data-astrobox-board-padding` | `none` / `default` | `none` removes the inner padding of the custom section container. |
+| `data-astrobox-board-background` | Safe CSS color value | Sets the background color of the custom section container, such as `transparent`, `#ffffff`, or `rgba(...)`. |
+| `data-astrobox-auto-height` | `true` / `false` | Enables cross-origin height synchronization. The App automatically resizes the iframe upon receiving the page height. |
+| `data-astrobox-theme` | `true` / `false` | Enables App light/dark theme synchronization. |
+
+At least one of transparent background, auto-height, or theme synchronization must be enabled for the page to enter the message protocol initialization flow.
+
+## Message Protocol
+
+All messages share a unified envelope:
+
+```js
+{
+  namespace: "astrobox.profile-iframe",
+  version: 1,
+  type: "message-type"
+}
+```
+
+When sending messages from the iframe page, use `window.parent.postMessage(message, "*")`. Messages must not contain sensitive data; the App also validates the iframe instance, origin, protocol version, and specific payload fields.
+
+### iframe → App: `ready`
+
+Sent after the page script finishes initializing:
+
+```js
+window.parent.postMessage(
+  {
+    namespace: "astrobox.profile-iframe",
+    version: 1,
+    type: "ready",
+  },
+  "*",
+);
+```
+
+Upon receiving this, the App immediately re-sends `config`. The page should send `ready` as early as possible rather than relying solely on initial load timing.
+
+### App → iframe: `config`
+
+```js
+{
+  namespace: "astrobox.profile-iframe",
+  version: 1,
+  type: "config",
+  theme: "light" | "dark",
+  transparent: boolean,
+  requestResize: boolean
+}
+```
+
+Field descriptions:
+
+- `theme`: The current App theme.
+- `transparent`: Whether the page is requested to use a transparent background.
+- `requestResize`: Whether the page is requested to report its height immediately.
+
+The App retries sending configuration during iframe initialization and loading, so the page's receive handler must be idempotent.
+
+### iframe → App: `resize`
+
+```js
+window.parent.postMessage(
+  {
+    namespace: "astrobox.profile-iframe",
+    version: 1,
+    type: "resize",
+    height: 640,
+  },
+  "*",
+);
+```
+
+Requirements:
+
+- `height` must be a finite number.
+- The App clamps the final height between `80px` and `5000px`.
+- It is recommended to use `ResizeObserver` on `document.body` and batch consecutive changes via `requestAnimationFrame`.
+- When `config.requestResize === true` is received, force a height report even if the height has not changed.
+
+### iframe → App: `open-resource`
+
+Used to hand an official AstroBox resource link directly to the current App to open:
+
+```js
+window.parent.postMessage(
+  {
+    namespace: "astrobox.profile-iframe",
+    version: 1,
+    type: "open-resource",
+    requestId: "resource-1",
+    href: "https://astrobox.online/open?source=resv2&id=979837445867&provider=OfficialV2",
+  },
+  "*",
+);
+```
+
+The App only accepts links that satisfy all of the following conditions:
+
+- Protocol is `https:`.
+- Domain is strictly `astrobox.online`.
+- Path is strictly `/open`.
+- `source` is strictly `resv2`.
+- `id` is 1 to 32 digits.
+- `provider` is strictly `OfficialV2`.
+- Optional `restype` contains only letters, digits, underscores, or hyphens, with a maximum length of 64 characters.
+- Contains no username, password, hash fragment, duplicate parameters, or other query parameters.
+
+After passing validation, the App opens the resource using the internal `/resource/detail` route without loading the official website relay page.
+
+### App → iframe: `open-resource-result`
+
+```js
+{
+  namespace: "astrobox.profile-iframe",
+  version: 1,
+  type: "open-resource-result",
+  requestId: "resource-1",
+  accepted: true
+}
+```
+
+`requestId` matches the `open-resource` request. Upon receiving `accepted: true`, the page should cancel its compatibility fallback timer.
+
+For compatibility with older App versions that have not yet implemented the resource message protocol, the page may wait `500ms` after sending the request; if no acknowledgment is received, navigate the current iframe to the original, allowlist-validated official website link.
+
+## Page CSS Integration
+
+It is recommended to map theme and transparency states to the root element:
+
+```css
+:root {
+  color-scheme: light;
+  --page-background: #ffffff;
+  --page-foreground: #181818;
+}
+
+:root[data-astrobox-theme="dark"] {
+  color-scheme: dark;
+  --page-background: #000000;
+  --page-foreground: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-astrobox-theme]) {
+    color-scheme: dark;
+    --page-background: #000000;
+    --page-foreground: #ffffff;
+  }
+}
+
+body {
+  margin: 0;
+  color: var(--page-foreground);
+  background: var(--page-background);
+  overflow-x: hidden;
+}
+
+:root.astrobox-transparent,
+:root.astrobox-transparent body {
+  background: transparent;
+}
+```
+
+Receiving configuration:
+
+```js
+window.addEventListener("message", (event) => {
+  if (event.source !== window.parent) return;
+
+  const message = event.data;
+  if (
+    message?.namespace !== "astrobox.profile-iframe" ||
+    message?.version !== 1 ||
+    message?.type !== "config"
+  ) {
+    return;
+  }
+
+  if (message.theme === "light" || message.theme === "dark") {
+    document.documentElement.dataset.astroboxTheme = message.theme;
+    document.documentElement.style.colorScheme = message.theme;
+  }
+
+  document.documentElement.classList.toggle(
+    "astrobox-transparent",
+    message.transparent === true,
+  );
+});
+```
+
+## Auto-Height Reference Implementation
+
+```js
+let heightFrame = 0;
+let lastHeight = 0;
+let forceReport = false;
+
+function reportHeight(force = false) {
+  forceReport ||= force;
+  if (heightFrame) return;
+
+  heightFrame = requestAnimationFrame(() => {
+    heightFrame = 0;
+    const shouldForce = forceReport;
+    forceReport = false;
+    const body = document.body;
+    const height = Math.ceil(
+      Math.max(
+        body.getBoundingClientRect().height,
+        body.offsetHeight,
+        body.scrollHeight,
+      ),
+    );
+
+    if (!height || (!shouldForce && height === lastHeight)) return;
+    lastHeight = height;
+
+    window.parent.postMessage(
+      {
+        namespace: "astrobox.profile-iframe",
+        version: 1,
+        type: "resize",
+        height,
+      },
+      "*",
+    );
+  });
+}
+
+new ResizeObserver(() => reportHeight()).observe(document.body);
+window.addEventListener("load", () => reportHeight());
+```
+
+Add the following when receiving `config`:
+
+```js
+if (message.requestResize === true) reportHeight(true);
+```
+
+## Link & Navigation Security Boundaries
+
+The App creates a controlled wrapper layer for each remote iframe. Navigation inside the iframe is only allowed to the following HTTPS origins:
+
+1. The origin of the iframe's initial URL itself.
+2. `https://astrobox.online`.
+3. `https://abox.run`.
+
+Strict origin matching is enforced here; subdomains, other ports, and HTTP URLs are not automatically permitted.
+
+The following restrictions are also enforced:
+
+- The iframe's initial URL must not include a username or password.
+- CSP `frame-src` enforces the navigation allowlist at the host wrapper layer.
+- The iframe has no permission to open new windows.
+- The iframe has no permission to navigate the top-level page.
+- Link schemes such as `mailto:`, `javascript:`, and `data:` are disallowed.
+- Page scripts, form submissions, and redirects are likewise constrained by the wrapper layer's navigation allowlist.
+- `open-resource` only translates into an internal App resource route and never executes arbitrary paths submitted by the iframe.
+
+As a second layer of defense, the page itself is still recommended to intercept `<a href>` clicks and allow only the current page origin, `https://astrobox.online`, and `https://abox.run`.
+
+## Loading Behavior
+
+- Content is hidden and a loading indicator is shown while the iframe initializes.
+- Auto-height pages are revealed once the first valid `resize` message is received.
+- If no height is received after roughly 8 seconds, the App falls back to a preset height and ends the loading state.
+- The page should send `ready` as soon as its scripts finish initializing, and continue sending `resize` whenever images, fonts, or asynchronous content alter the layout.

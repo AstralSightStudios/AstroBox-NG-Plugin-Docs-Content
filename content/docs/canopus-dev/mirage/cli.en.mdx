@@ -1,0 +1,61 @@
+---
+title: miragectl
+description: Boot virtual devices, simulate taps, and take screenshots
+---
+
+`miragectl` reads the same library as the Mirage GUI by default. `miragectl list` finds devices already created in the GUI; in scripts, prefer device IDs over names to avoid targeting the wrong device when names collide. Installing `.canopus` packages still goes through the [Apps panel](/en/docs/canopus-dev/mirage#installing-a-canopus-module)—`miragectl` itself does not handle package installation.
+
+## Building
+
+Run the following in the Mirage repository root:
+
+```bash
+swift build --package-path Packages/MirageKit --product miragectl
+export PATH="$(swift build --package-path Packages/MirageKit --show-bin-path):$PATH"
+miragectl --help
+```
+
+`miragectl qemu` prints the QEMU path and supported boards. If it cannot find QEMU, point `MIRAGE_QEMU` to the output of `make qemu`:
+
+```bash
+export MIRAGE_QEMU="$PWD/External/qemu-miwear/build/qemu-system-arm"
+miragectl qemu
+```
+
+## Creating an Isolated Test Device
+
+Specify a separate test library via `MIRAGE_LIBRARY` so you don't clutter your everyday devices. `miragectl library` prints the active path. Replace `firmware.zip` below with your full OTA package:
+
+```bash
+export MIRAGE_LIBRARY="$PWD/.mirage-test"
+miragectl firmware import "$PWD/firmware.zip"
+miragectl firmware list
+```
+
+After getting the firmware ID from `firmware list`, create the test device:
+
+```bash
+miragectl create canopus-test --firmware "<firmware-id>" --no-shell
+miragectl list
+```
+
+`miragectl profiles` lists available Profile IDs, which you can pass with `--profile` when creating a device. This flag is optional, but specifying it explicitly is usually more reliable than letting Mirage guess when a device config mismatches. [Command implementation](https://github.com/AstralSightStudios/Mirage/blob/main/Packages/MirageKit/Sources/miragectl/MirageCTL.swift)
+
+## Booting, Taking Screenshots, and Tapping
+
+You can take screenshots directly from a device already booted in the GUI. Using `canopus-test` as an example:
+
+```bash
+miragectl boot canopus-test --no-shell
+miragectl screenshot canopus-test before.png
+```
+
+If `screenshot` reports `no screen`, the firmware likely hasn't rendered a frame yet—wait a moment and try again. `tap` uses screen pixel coordinates with the origin at the top-left corner; if you aren't sure of the coordinates, capture `before.png` first and inspect the image:
+
+```bash
+miragectl tap canopus-test 100 200
+miragectl screenshot canopus-test after.png
+miragectl shutdown canopus-test
+```
+
+When `tap` returns, page transitions may not have finished animating. If you need a settled frame, wait until the animation finishes before taking a screenshot so you don't capture a misleading mid-transition state. For swipes, use `miragectl swipe DEVICE X0 Y0 X1 Y1 [MS]`, where `MS` is the swipe duration in milliseconds.

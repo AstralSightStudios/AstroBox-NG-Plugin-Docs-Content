@@ -1,0 +1,160 @@
+---
+title: Skills Overview
+description: Automate AstroBox operations in AI Agents using AstroBox CLI Skills
+---
+
+AstroBox CLI Skills (`abcli`) are structured capability definitions designed specifically for AI Agents, hosted in the [AstroBoxSkills](https://github.com/AstralSightStudios/AstroBoxSkills/tree/master/abcli) repository. They standardize AstroBox CLI commands, output parsing, and error handling into a protocol that agents can follow directly—making AI-driven AstroBox automation accurate, safe, and recoverable.
+
+## Capabilities
+
+With CLI Skills, an AI Agent can perform the following tasks in your terminal:
+
+### Device Management
+- **Check Status**: Verify whether AstroBox is running and which devices are connected
+- **Connect New Devices**: Pair bands/watches using a MAC address and AuthKey
+- **List Saved Devices**: Retrieve the list and details of previously connected devices
+
+### Resource Search & Installation
+- **Browse Providers**: Inspect the status and categories of providers such as `OfficialV2` and `BandBBS`
+- **Search Resources**: Find watchfaces, apps, and more by keyword
+- **Get Download Links**: Resolve direct download URLs for resources
+- **Install to Device**: Push local resources to a connected device
+
+### Queue Management
+- **Monitor Progress**: Track resource installation progress in real time
+- **Control the Queue**: Start, stop, or remove tasks in the installation queue
+
+### Troubleshooting
+- **Diagnose Connection Issues**: Check if the AstroBox desktop app is running and whether devices are online
+- **Handle Common Errors**: Automatically handle issues such as npx cache conflicts or disconnected devices
+
+---
+
+## Getting Started
+
+### Obtain Skills
+
+Clone the AstroBoxSkills repository locally:
+
+```bash
+git clone https://github.com/AstralSightStudios/AstroBoxSkills.git
+```
+
+Skill files are located under `abcli/`, including these core files:
+
+| File | Description |
+|------|------|
+| `SKILL.md` | Main skill definition and decision tree that agents should follow first |
+| `references/commands.md` | Full command reference including all parameters and output formats |
+| `references/errors.md` | Error catalog and recovery strategies |
+| `references/output-parsing.md` | Output parsing patterns (regular expressions and field extraction) |
+| `scripts/run_abcli.py` | Helper script that automatically handles npx concurrency conflicts |
+
+### Integration Flow
+
+CLI Skills are designed to provide **structured capability definitions** for AI Agents. When handling a user request, an agent follows these steps:
+
+1. **Read `SKILL.md`** — Understand trigger conditions, the decision tree, and core workflows
+2. **Consult `references/` as needed** — Look up parameter formats, output parsing patterns, or error recovery strategies for specific commands
+3. **Invoke the CLI** — Run commands via `npx astrobox-cli` or `scripts/run_abcli.py`
+4. **Parse output and report** — Parse plain-text output using the patterns in `output-parsing.md` and report results back to the user
+
+---
+
+## Basic Usage
+
+An agent can invoke the CLI as follows:
+
+```bash
+# Recommended: run via npx (no installation required)
+npx astrobox-cli <command> [options]
+```
+
+To prevent cache conflicts when multiple `npx` processes run concurrently, the Skills repository provides a Python helper script:
+
+```bash
+python scripts/run_abcli.py <command> [options]
+```
+
+This script automatically cleans up the cache and retries if an `ENOTEMPTY` error occurs.
+
+---
+
+## Core Workflow Examples
+
+### Connect a Device
+
+```bash
+# List existing devices
+npx astrobox-cli device list
+
+# Connect a new device (user must confirm on the physical device)
+npx astrobox-cli device connect \
+  --name "Xiaomi Smart Band 9 Pro" \
+  --addr "3C:AF:B7:ED:C6:92" \
+  --authkey "your-authkey"
+
+# Verify connection status
+npx astrobox-cli device show 3C:AF:B7:ED:C6:92
+```
+
+### Search and Install a Resource
+
+```bash
+# 1. Check AstroBox status
+npx astrobox-cli status
+
+# 2. Refresh provider cache
+npx astrobox-cli provider refresh OfficialV2
+
+# 3. Keyword search
+npx astrobox-cli provider page OfficialV2 --keyword "miku" --limit 20
+
+# 4. View details and get device key
+npx astrobox-cli provider item OfficialV2 <id>
+
+# 5. Get download link
+npx astrobox-cli provider download OfficialV2 --id <id> --device <key>
+
+# 6. Download the file (via curl or another tool)
+curl -L -o "resource.bin" "<url>"
+
+# 7. Install to device (--wait for live progress)
+npx astrobox-cli install "./resource.bin" --wait
+```
+
+### Troubleshoot Installation Issues
+
+```bash
+# Check if AstroBox is running
+npx astrobox-cli status
+
+# Inspect detailed errors in the queue
+npx astrobox-cli queue status
+```
+
+---
+
+## Key Principles
+
+1. **Always refresh the cache before searching**
+   Provider caches may be stale. An agent **must** call `provider refresh <name>` before running a keyword search, otherwise outdated or empty results may be returned.
+
+2. **Use `--keyword` instead of `grep`**
+   `provider page --keyword` filters server-side across all pages. Piping output through `grep` only inspects the current page and will miss matches on other pages.
+
+3. **Extract the device key from `provider item`**
+   The `--device` value required by `provider download` must be extracted from the `Downloads:` section of `provider item` output (the key in parentheses, e.g., `xmb9p`). **Never guess**—always read it from the item details.
+
+4. **Installations are asynchronous by default**
+   By default, `install` returns `{"ok": true, "message": "queued"}` immediately while the transfer runs in the background. Pass `--wait` to track live progress.
+
+5. **Avoid concurrent `npx` execution**
+   Running multiple `npx astrobox-cli` processes simultaneously can trigger npm cache conflicts (`ENOTEMPTY`). Agents should execute commands sequentially rather than in parallel.
+
+---
+
+## References
+
+- [AstroBox CLI Repository](https://github.com/AstralSightStudios/AstroBoxCli)
+- [AstroBoxSkills Repository](https://github.com/AstralSightStudios/AstroBoxSkills/tree/master/abcli)

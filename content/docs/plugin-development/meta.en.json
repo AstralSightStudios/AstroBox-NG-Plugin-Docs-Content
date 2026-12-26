@@ -1,0 +1,7 @@
+{
+  "title": "Plugin Development",
+  "icon": "Plug",
+  "description": "AstroBox V5, V4, V2, and V1 plugin development guides and API references",
+  "root": true,
+  "pages": ["v5", "v4", "v2", "v1"]
+}

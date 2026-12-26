@@ -1,0 +1,100 @@
+---
+title: Publishing Free Resources
+description: Learn how to publish free resources in CreatorConsole, covering the full process from filling out metadata to submitting for review.
+---
+
+AstroBox lets creators share free quick app and watchface resources with the community via CreatorConsole. This guide walks you through the entire process from filling in resource information to submitting for review.
+
+## Before You Begin
+
+Before publishing a free resource, make sure you have completed the following preparations:
+
+- Downloaded CreatorConsole and logged in with your [AstroBox Account](../account/ab).
+- Registered and configured your [GitHub Account](../account/gh).
+- Prepared your resource package in accordance with the [Resource Standards](../resource-std/content).
+
+## Open the Publishing Page
+
+After logging into CreatorConsole, click the "Publish New Resource" button at the bottom of the left navigation bar to open the resource publishing page.
+
+![](/assets/images/docs/creator-tools/paidresources/1.webp)
+
+The publishing workflow has three steps: Fill in Basic Information, Create Publishing Repository, and Submit Pull Request.
+
+## Fill in Basic Information
+
+### 1. Set Resource Type & Basic Details
+
+In the "Basic Information" section, select your resource type (quick app or watchface), and fill in the resource name, resource ID, description, and tags.
+
+Leave **Payment Type** at its default setting (Free)—no change is needed.
+
+Please note:
+- For a watchface, the ID must be a 12-digit number starting with `9798` *(alphanumeric combinations are also possible, though not recommended)*.
+- For a quick app, the ID must be set to the quick app's package name.
+- For resource tags, separate multiple tags with a semicolon `;`.
+
+### 2. Upload Media Assets
+
+In the "Media Assets" section, upload your preview screenshots, app icon, and cover image.
+- For preview screenshots, you can drag and drop or click to upload multiple images.
+- The icon aspect ratio must be 1:1.
+- The cover aspect ratio must be 3:2, with a recommended resolution of 1200×800.
+
+### 3. Fill in Author & External Links
+
+In the "Author & External Links" section, enter the author name and add external links as needed (such as an official website, documentation, or community).
+
+Please note: The author name must match the unique Name ID in your AstroBox account—**the unique Name ID, not the public display ID**. If you are unsure, open your AstroBox account dashboard (accessible via AstroBox app → Account Settings → Edit Avatar). On the My Account Info page, the non-editable field labeled "Name" is the exact author name you need to enter.
+
+![](/assets/images/docs/creator-tools/paidresources/13.webp)
+
+After entering it, toggle on the "Bind AstroBox Account" switch next to it.
+
+## Configure Resource Downloads
+
+### 1. Select Supported Devices
+
+In the "Resource Download Configuration" section, click "Batch Select Devices", check the devices supported by your resource, and click "Apply".
+
+![](/assets/images/docs/creator-tools/paidresources/3.webp)
+
+### 2. Upload Resource Packages
+
+Once devices are added, click "Upload File" on each device row to upload the resource package for that device.
+
+If multiple devices share the same package file and version number, you can fill in one row first and then click "One-Click Fill" to sync the configuration across all devices.
+
+### 3. (Optional) Enable Encryption Protection
+
+Free resources can also enable "Encrypted Upload". Encryption prevents the package from being exposed in plaintext in a public repository; anyone who downloads it must request a decryption key from AstroBox before installing—however, **everyone can obtain the key**, so this is purely an anti-redistribution measure and does not restrict access behind a paywall.
+
+If you want to charge for your resource, follow [Publishing Paid Resources](./paid-resources) instead. Note that payment and encryption are two independent features: enabling encryption without configuring a payment mapping is completely valid, and the client will allow free downloads as normal.
+
+If you neither charge for the resource nor need encryption, you can skip this step. However, whenever you enable Encrypted Upload, you must turn on the "Enable purchase and resource encryption features" switch in the "Extension Fields (ext)" section at the bottom of the page; otherwise, the client will not request a key and the encrypted package will fail to install.
+
+## Create Publishing Repository & Upload
+
+After completing basic information and download configuration, click "Next" at the bottom of the page to enter the "Create Publishing Repository" step.
+
+Enter your repository name (an English name related to the resource is recommended), then click "Create & Upload". CreatorConsole will automatically create the repository under your GitHub account and upload `manifest_v2.json` along with all resource files.
+
+![](/assets/images/docs/creator-tools/paidresources/9.webp)
+
+## Submit Pull Request
+
+Once the repository is created, click "Next" to proceed to the "Submit Pull Request" step.
+
+Enter a submission title (such as "Submit WristWords"), then click "Submit". This submits your repository's `main` branch as a Pull Request to `AstralSightStudios/AstroBox-Repo` for official review.
+
+![](/assets/images/docs/creator-tools/paidresources/10.webp)
+
+## Check Review Status
+
+After submitting, click "Resource Management" in the left navigation bar and switch to the "Review List" tab to check the review status of your uploaded resources.
+
+![](/assets/images/docs/creator-tools/paidresources/11.webp)
+
+Once approved, your resource will go live and users can browse and download it for free in the AstroBox client.
+
+If you run into any issues during setup, feel free to join the [Creator Community](../community) to discuss with us.

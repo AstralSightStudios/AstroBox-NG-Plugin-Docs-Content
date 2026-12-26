@@ -1,0 +1,217 @@
+---
+title: "Multi-select Card"
+description: "Display unchecked, indeterminate, and checked states on a single card."
+---
+
+Checkboxes are well suited for independent multi-select options or displaying the aggregate state of a group of sub-items. The square backplate transitions color and opacity across the three states, while the checkmark or dash scales in from the center without shifting the card or text.
+
+```rust title="Rust"
+use aeris_ui::{
+    device::{anim, checkbox::{self, Checkbox, State}, lv},
+    geometry::Rect,
+};
+```
+
+<AerisPreview component="checkbox" title="Multi-select Card Preview">
+
+```rust title="Basic usage"
+use aeris_ui::{
+    device::{anim, checkbox::{self, Checkbox, State}, lv},
+    geometry::Rect,
+};
+
+let mut checkbox = unsafe {
+    Checkbox::create(
+        root,
+        Rect::new(4, 108, 328, checkbox::HEIGHT),
+        "Custom",
+        "Use your own key",
+        State::Mixed,
+    )
+};
+if let Some(row) = &checkbox {
+    lv::bind(row.root(), on_toggle, 0);
+}
+
+// Advance the state in the callback, then call draw every frame.
+if let Some(row) = checkbox.as_mut() {
+    row.animate_cycle(anim::now_ms());
+}
+```
+
+</AerisPreview>
+
+The initial state only determines the first frame. Tapping does not change the state automatically—the caller must invoke `animate_cycle`, `animate_toggle`, or `animate_to` in the callback, and then pass millisecond timestamps from the same clock to `draw`.
+
+## Design Variants and Rust API
+
+Figma's `Multi-select List Cards` map to `Checkbox::create_with_options`. The initial `State` is supplied by the app, supporting `Unchecked`, `Mixed` (indeterminate), and `Checked`. Figma's `Subtitle` corresponds to `CardOptions::show_subtitle: bool` (default `true`), which vertically centers the title when disabled. `dimmed: bool` (default `false`) corresponds to the dimmed appearance across all three states while retaining click handling and state toggling. The older `Checkbox::create` is deprecated.
+
+```rust title="Rust component example"
+use aeris_ui::{
+    device::{cards::CardOptions, checkbox::{Checkbox, State}, lv::Obj},
+    geometry::Rect,
+};
+
+pub unsafe fn mount(root: Obj) -> Option<Checkbox> {
+    unsafe { Checkbox::create_with_options(
+        root, Rect::new(4, 8, 328, 100), "All Items", "", State::Mixed,
+        CardOptions { show_subtitle: false, dimmed: true },
+    ) }
+}
+```
+
+Smart Band 11 places the tri-state indicator above the text. Call `cards::choice_height(width, title, subtitle, options)` first, then pass the computed rectangle to `Checkbox::create_with_options`.
+
+REDMI Watch 6 also measures row height with `cards::choice_height`, keeping the tri-state indicator on the right. The minimum row height is 120 px, and the card expands automatically when the subtitle wraps.
+
+## Component Anatomy (Smart Band 10 Pro)
+
+| Part | Description |
+| --- | --- |
+| Card surface | Rounded backplate with 100 px height; dimensions determined by `area`. |
+| Title | 25 px medium weight, primary text color. |
+| Subtitle | 25 px regular weight, secondary text color. |
+| Square backplate | 40 × 40 px, 10 px corner radius; color interpolates with state. |
+| Icon | 32 px checkmark or dash, scaling from its center. |
+
+The square backplate and icon are sibling objects, so scaling applies only to the icon without disturbing label layout.
+
+## Examples
+
+### Tri-state List
+
+```rust title="Three states"
+use aeris_ui::{
+    device::{anim, checkbox::{self, Checkbox, State}, lv},
+    geometry::Rect,
+};
+
+const STEP: i32 = checkbox::HEIGHT + 8;
+for (index, state) in [State::Unchecked, State::Mixed, State::Checked]
+    .into_iter()
+    .enumerate()
+{
+    let area = Rect::new(4, 8 + index as i32 * STEP, 328, checkbox::HEIGHT);
+    let row = unsafe {
+        Checkbox::create(root, area, "Custom", "Use your own key", state)
+    };
+    if let Some(row) = &row {
+        lv::bind(row.root(), on_toggle, index);
+    }
+}
+```
+
+### Standard Checkbox
+
+```rust title="Two-state toggle"
+extern "C" fn on_toggle(event: lv::Obj) {
+    let index = unsafe { lvx_event_get_user_data(event) };
+    let now = anim::now_ms();
+    app.rows[index].animate_toggle(now);
+}
+```
+
+`animate_toggle` switches between `Unchecked` and `Checked`, promoting `Mixed` to `Checked`.
+
+### Tri-state Cycle
+
+```rust title="Unchecked → Mixed → Checked"
+app.row.animate_cycle(anim::now_ms());
+```
+
+Ideal for a "Select All" summary row: `Unchecked` means none selected, `Mixed` means some sub-items selected, and `Checked` means all selected. The component does not derive state from child items; the application must compute the aggregate state and pass it in.
+
+### Immediate Sync
+
+```rust title="Without animation"
+app.row.set_state(State::Checked);
+```
+
+Useful when restoring settings in bulk or rendering the initial frame. `toggle()` also switches immediately without playing a transition.
+
+## States and Motion
+
+| State | Backplate | Icon |
+| --- | --- | --- |
+| Unchecked | Primary text color, ~10% opacity | None |
+| Mixed | Accent color, ~50% opacity | Dash |
+| Checked | Accent color, 100% opaque | Checkmark |
+
+Transitions run for 220 ms using a cubic ease-out curve. Toggling mid-animation redirects smoothly from the current visual frame toward the new target without resetting to the start.
+
+## API Reference
+
+### `Checkbox::create` (Compatibility Entry Point)
+
+```rust
+pub unsafe fn create(
+    parent: Obj,
+    area: Rect,
+    title: &str,
+    subtitle: &str,
+    state: State,
+) -> Option<Self>
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `parent` | `Obj` | Parent object to mount the card onto. |
+| `area` | `Rect` | Position and size; height must be at least 100 px. |
+| `title` | `&str` | Primary title text. |
+| `subtitle` | `&str` | Subtitle text. |
+| `state` | `State` | Initial state. |
+
+Returns `None` if width is insufficient, parent is invalid, or asset creation fails.
+
+### `State`
+
+| Value | Description |
+| --- | --- |
+| `Unchecked` | Not selected. |
+| `Mixed` | Partially selected. |
+| `Checked` | Selected. |
+
+### Methods
+
+| Method | Return Value | Description |
+| --- | --- | --- |
+| `root()` | `Obj` | Card root object for binding click events. |
+| `state()` | `State` | Current state. |
+| `set_state(state)` | — | Switches immediately and stops any active animation. |
+| `toggle()` | `State` | Immediately toggles between two states; `Mixed` becomes `Checked`. |
+| `animate_to(state, now)` | — | Transitions from the current frame to the target state. |
+| `animate_toggle(now)` | `State` | Toggles between two states with animation. |
+| `animate_cycle(now)` | `State` | Cycles through Unchecked, Mixed, and Checked and returns the target state. |
+| `draw(now)` | `bool` | Advances the animation; returns whether another frame is needed. |
+
+### Dimensions
+
+| Constant | Value | Description |
+| --- | --- | --- |
+| `checkbox::HEIGHT` | 100 | Card height. |
+| Square backplate | 40 × 40 | 10 px corner radius. |
+| Icon | 32 × 32 | Checkmark or dash. |
+
+## Theme and Styling
+
+- The unchecked backplate uses `Color::PrimaryText`; `Mixed` and `Checked` use `Color::Accent`.
+- Titles use the primary text color, and subtitles use the secondary text color.
+- The card surface overlays low-opacity primary text color directly on the page without a separate card-face bitmap.
+- The accent color can be customized in the [Theme Generator](./theme.mdx).
+
+## Interaction and Adaptation
+
+- Create on the UI thread; the parent object owns destruction.
+- The entire card serves as the tap target—no extra hit-area expansion is needed.
+- Row spacing is controlled by the caller (8 px is common). Standard row height on Smart Band 10 Pro is 100 px, whereas Smart Band 11 measures row height dynamically from content.
+- Tri-state cycling and two-state toggling are separate methods; confirm the desired semantics before calling.
+- Animations only advance during `draw`, so simply stop calling it when the page is hidden.
+
+## Related Components
+
+- [Toggle Card](./switch.mdx): Simple boolean settings.
+- [Single-choice Card](./radio.mdx): Circular indicator for mutually exclusive choices.
+- [Choice List](./choice-list.mdx): Managed group of mutually exclusive options.
+
+Device entry point: `device::checkbox::Checkbox`

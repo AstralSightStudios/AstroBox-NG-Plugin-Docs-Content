@@ -1,0 +1,348 @@
+---
+title: Requirements & Installation
+icon: Download
+description: Learn about supported devices and how to install AstroBox
+---
+
+import {
+  AndroidLogo,
+  AppleLogo,
+  WindowsLogo,
+  LinuxLogo,
+} from "@phosphor-icons/react/dist/ssr";
+import { MacIcon } from "@/components/mac-icon";
+import { PlatformDownloadButton } from "@/components/platform-download-button";
+
+Welcome! Start downloading and using AstroBox here. Before beginning, click to select your device below for a quick guide.
+
+<Card
+  className="mb-3"
+  icon={<AndroidLogo className="text-green-500" weight="duotone" />}
+  title="Android Devices"
+  href="#android"
+>
+  Such as Xiaomi, REDMI, vivo, OPPO phones, etc.
+</Card>
+
+<Cards>
+  <Card
+    icon={<AppleLogo className="text-slate-500" weight="duotone" />}
+    title="iOS / iPadOS Devices"
+    href="#ios"
+  />
+  <Card
+    icon={<MacIcon className="text-fd-muted-foreground" />}
+    title="Mac Computers"
+    href="#mac"
+  />
+  <Card
+    icon={<WindowsLogo className="text-blue-500" weight="duotone" />}
+    title="Windows PCs"
+    href="#windows"
+  />
+  <Card
+    icon={<LinuxLogo className="text-yellow-500" weight="duotone" />}
+    title="Linux PCs"
+    href="#linux"
+  />
+</Cards>
+
+## Android Devices [#android]
+
+### 1. Download and Install the Package
+
+<Callout>Note: Uninstall V1 before installing V2, otherwise issues may occur.</Callout>
+
+You can download the AstroBox installer from the official website, or click the button below to download directly.
+
+Please note that the Android version **requires Android 10 or higher at minimum**, and **Android 15 or higher is recommended** for a better experience. We do not provide extensive fixes for versions below Android 15, as many features cannot be supported on older versions. Thank you for your understanding.
+
+If you know your device is relatively old or experience crashes later on, we recommend downloading the build with bundled WebView.
+
+<PlatformDownloadButton
+  platform="android"
+  label="Download AstroBox for Android"
+  showPostDialog={false}
+/>
+
+Once downloaded, locate the installer file and tap to install it. It is usually in the `Download` folder of your phone's file manager, or in a browser subfolder under `Download` (for example, `Download/Via` for Via, or `Download/QuarkDownloads` for Quark).
+
+### 2. First Launch & Permission Setup
+
+When you open the app for the first time, you will be asked to grant several permissions. All of these permissions must be granted completely; otherwise, device connection will fail.
+
+First is Location permission—make sure to grant Precise Location as well. We do not collect your location data; this is required by Android for Bluetooth connections.
+
+![](/assets/images/docs/usage/install/1.webp)
+
+Next, Bluetooth permission must also be set to Always Allow so that AstroBox can connect to your wearable device.
+
+![](/assets/images/docs/usage/install/2.webp)
+
+We also recommend manually checking and enabling the Nearby Devices permission. Typically, you can long-press the AstroBox icon on your home screen, tap App Info, select "Permissions", and enable "Nearby devices".
+
+![](/assets/images/docs/usage/install/3.webp)
+
+After that, simply complete the OOBE setup flow to start using AstroBox.
+
+## iOS / iPadOS Devices [#ios]
+
+<Callout>Note: Uninstall V1 before installing V2, otherwise issues may occur.</Callout>
+
+To ensure a smooth user experience, unlike other platforms, please note the following special requirement:
+
+AstroBox is now available on the App Store. We will no longer distribute `.ipa` builds of AstroBox, and we recommend downloading and installing directly from the App Store.
+
+<PlatformDownloadButton
+  platform="ios"
+  label="Install iOS Version"
+  showPostDialog={false}
+/>
+
+Please note that the iOS version **requires iOS 26.1 or higher at minimum**, and **iOS 26.5 or higher is recommended** for a better experience. We do not provide extensive fixes for versions below 26.5, as many features cannot be supported on older versions. Thank you for your understanding.
+
+After installation succeeds, simply complete the OOBE setup flow to start using AstroBox.
+
+## Mac Computers [#mac]
+
+### 1. Download the Installer
+
+You can download the AstroBox installer from the official website, or click the buttons below to download directly.
+
+Before downloading, make sure you choose the build matching your device—we provide builds for both `ARM` and `x86` devices. If your Mac uses an Apple Silicon M-series or A-series chip, download the `ARM` build; otherwise, download the `x86` build.
+
+<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+  <PlatformDownloadButton
+    platform="macOS"
+    label="Download AstroBox for macOS (x86)"
+    showPostDialog={false}
+  />
+  <PlatformDownloadButton
+    platform="macOS"
+    label="Download AstroBox for macOS (ARM)"
+    showPostDialog={false}
+  />
+</div>
+
+### 2. Install AstroBox
+
+<Callout>Note: Uninstall V1 before installing V2, otherwise issues may occur.</Callout>
+
+#### Install via One-Line Script
+
+You can also run the following command in Terminal; the script will automatically download, install, and bypass Gatekeeper (no need to download the dmg beforehand):
+
+```bash
+curl -fsSL https://abox.run/install.sh | bash
+```
+
+#### Manual Installation
+
+Double-click to open the `dmg` file, then drag the AstroBox icon into the `Applications` folder.
+
+![](/assets/images/docs/usage/install/mac-installdmg.webp)
+
+Next, press `Command + Space` on your keyboard (Command is to the left of the Spacebar) to open Spotlight Search, type `Terminal`, and open the Terminal app.
+
+Enter the following command in Terminal, press Return, and type your password. Nothing will be displayed while typing your password—simply press Return when finished.
+
+```bash
+sudo xattr -r -d com.apple.quarantine /Applications/AstroBox.app
+```
+
+### 3. Open AstroBox
+
+Next, open `Finder -> Applications` and locate AstroBox. On first launch, we recommend **Right-clicking -> Open** to launch AstroBox. The app will request Bluetooth and other permissions during startup—please click Allow for all of them. After that, simply complete the OOBE setup flow to start using AstroBox.
+
+## Windows PCs [#windows]
+
+### 1. Before Installing
+
+Before installing, please make sure your Windows PC has Bluetooth capability. Connecting wearable devices with AstroBox on Windows relies on Bluetooth.
+
+### 2. Start Installation
+
+<Callout>Note: Uninstall V1 before installing V2, otherwise issues may occur.</Callout>
+
+You can download the AstroBox installer from the official website, or click the button below to download directly.
+
+<PlatformDownloadButton
+  platform="windows"
+  label="Download AstroBox for Windows"
+  showPostDialog={false}
+/>
+
+Once the download finishes, open the installer and follow the prompts to complete installation. Then launch the app and complete the OOBE setup flow to start using AstroBox.
+
+## Linux PCs [#linux]
+
+### One-Line Installation
+
+For Linux, we provide a one-line installation script. Open a terminal, paste and run the following command, and the script will automatically detect your distribution and complete installation:
+
+```bash
+curl -fsSL https://abox.run/install.sh | bash
+```
+
+Afterwards, open your Application Launcher—AstroBox will appear there. Click to launch it, or right-click to pin it to your Dock or Panel.
+
+You can also launch it from the command line:
+
+```sh
+astrobox-ng
+```
+
+Next, open the app and complete the OOBE setup flow to start using AstroBox.
+
+If you prefer manual installation, follow the guide below.
+
+### Manual Installation
+
+#### 1. Identify Your Distribution
+
+Run the following command in your terminal, or check the OS name on the About page in Settings, to confirm which distribution family you are using:
+
+```sh
+grep PRETTY_NAME /etc/os-release && uname -m
+```
+
+Example output:
+
+```sh
+PRETTY_NAME="Arch Linux"
+x86_64
+```
+
+If the second line does not show `x86_64`, you will not be able to install the software—AstroBox only provides Linux packages for `x86_64`.
+
+<details>
+    <summary>Click to view supported distributions</summary>
+    
+    Debian Family
+    
+    - Debian
+    - Ubuntu
+    - Linux Mint
+    - Deepin
+    - Kali Linux
+    
+    RedHat Family
+    
+    - RHEL (Red Hat Enterprise Linux)
+    - Fedora
+    - CentOS Stream
+    - Rocky Linux
+    - AlmaLinux
+    
+    SUSE Family
+    
+    - openSUSE (Leap / Tumbleweed)
+    - SLES (SUSE Linux Enterprise Server)
+    
+    Arch Family
+    
+    - Arch Linux
+    - Manjaro
+    - EndeavourOS
+
+    Other Distributions
+    
+    - **Gentoo**
+    - **Alpine Linux**
+    - **NixOS**
+    - **Slackware**
+    - **Void Linux**
+
+</details>
+
+#### 3. Choose the Right Package
+
+We provide `.deb`, `.rpm`, and `.pkg.tar.zst` packages. Due to upstream dependency issues, `.AppImage` is temporarily unavailable.
+
+You can download the AstroBox package from the official website, or click the button below to download directly.
+
+<PlatformDownloadButton
+  platform="linux"
+  label="Download AstroBox for Linux"
+  showPostDialog={false}
+/>
+
+- For the Debian family, use the `.deb` package.
+- For the RedHat and SUSE families, use the `.rpm` package.
+- For the Arch family, you can install using `.pkg.tar.zst`, or proceed to the next step to use the recommended and simpler [AUR](https://aur.archlinux.org/) installation.
+
+#### 4. Install AstroBox
+
+<Callout>Note: Uninstall V1 before installing V2, otherwise issues may occur.</Callout>
+
+Currently supported: Debian-based, RedHat / SUSE-based, and Arch-based distributions.
+
+---
+
+`Debian Family`
+
+After downloading, install via terminal:
+
+```sh
+sudo apt update # Update package sources
+sudo apt install ./AstroBoxNG_2.0.0.deb
+```
+
+---
+
+`RedHat Family`
+
+```sh
+sudo dnf makecache # Update package sources
+sudo dnf install ./AstroBoxNG_2.0.0.rpm
+```
+
+---
+
+`SUSE Family`
+
+Compatible with `openSUSE Leap` and `Tumbleweed`
+
+```sh
+sudo zypper refresh # Update package sources
+sudo zypper install ./AstroBoxNG_2.0.0.rpm
+```
+
+---
+
+`Arch Family`
+
+- Install via AUR (Recommended)
+
+Install easily from the [AUR](https://aur.archlinux.org/) by running the following command in your terminal:
+
+> If you do not have an AUR helper installed, refer to the [AUR Helper Installation Guide](https://wiki.archlinuxcn.org/wiki/AUR_%E5%8A%A9%E6%89%8B).
+
+```sh
+yay -S astrobox-ng
+```
+
+Or using paru:
+
+```sh
+paru -S astrobox-ng
+```
+
+- Install from Package File
+
+```sh
+sudo pacman -Sy # Sync package databases
+sudo pacman -U ./AstroBoxNG_2.0.0.pkg.tar.zst
+```
+
+#### 5. Launch AstroBox
+
+Open your Application Launcher—AstroBox will appear there. Click to open it, or right-click to pin it to your Dock or Panel.
+
+You can also launch it from the command line:
+
+```sh
+astrobox-ng
+```
+
+Next, open the app and complete the OOBE setup flow to start using AstroBox.

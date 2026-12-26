@@ -1,0 +1,83 @@
+---
+title: "Why AstroBox?"
+description: Why publish your resources on AstroBox
+---
+
+You may have spent countless hours polishing a watchface or building a quick app, and now you're looking for a place worthy of it. We believe the best place to showcase the high quality of your resources is the AstroBox resource community.
+
+![Comparison of resource feeds between Product A, Product B, and AstroBox](/assets/images/docs/creator-tools/why-astrobox/feed-comparison.webp)
+
+We made a quick comparison of resource feeds for wearable devices.
+
+## High-Quality Community Content Is the Baseline
+
+AstroBox's home screen is a cover-first resource feed. We enforce strict display standards: every resource must have an exact 3:2 cover image, and every cover is manually reviewed. Low-effort, duplicate, and reposted content will not enter the feed.
+
+For you, this means two things:
+
+- **Your work won't get buried in clutter.** In a clean, curated feed, thoughtfully crafted creations stand out instead of being crowded out by full-screen screenshots and garbled titles.
+- **Your work gets recommended to the right audience.** Starting in v2.2, AstroBox recommends resources based on users' devices and preferences—the descriptions and tags you write help your work reach users who are genuinely interested.
+
+To learn why we curate this way, read "Our Selection Principles" in [Resource Content Standards](/en/docs/creator-tools/resource-std/content).
+
+## Publish Once, Reach Every Screen
+
+According to Microsoft Clarity statistics for AstroBox V2, since launch, iOS/iPadOS users have accounted for over 45% of the user base, approaching 1 million users.
+
+Serving this massive Apple user base, AstroBox is the only product in its category available on the iOS App Store, and the world's first project to support connecting Xiaomi wearable devices and installing third-party resources on both PC and iOS.
+
+| Platform | Availability |
+| --- | --- |
+| iOS / iPadOS | [App Store](https://apps.apple.com/us/app/astrobox-wearable-toolkit/id6785374105) |
+| macOS | Official website download; native builds for both Intel and Apple Silicon |
+| Windows | Official website or GitHub Releases |
+| Linux | Official website or GitHub Releases |
+| Android | Official website or GitHub Releases |
+
+As for platform adaptation, merely running isn't good enough. We built full adaptations for iPadOS and iPhone Duo (v2.2.5), giving tablets and large-screen devices dedicated layouts rather than scaled-up phone interfaces.
+
+Publish once, and users across all five major platforms can discover and install your resources. Below is AstroBox's current device support list:
+
+<DeviceSupportList showHeader={false} />
+
+For installation instructions on each platform, see [Requirements and Installation](/en/docs/usage/install).
+
+## Build Anything with the Plugin System
+
+AstroBox is more than just a resource installer. With its plugin system, you can build almost anything inside AstroBox—from a single card on the device details page to a complete re-implementation of a software client.
+
+A plugin can:
+
+- **Have a complete UI.** UI Builder provides buttons, input fields, dropdown menus, images, video, audio, SVG, and more, along with layout and animation capabilities—allowing plugins to render full, custom pages inside AstroBox.
+- **Reach the user's wrist directly.** Send and receive bidirectional messages with quick apps on the band, launch quick apps, switch watchfaces, and even send and receive low-level protocol data directly.
+- **Connect to the outside world.** Make network requests; spin up a local HTTP server to receive OAuth callbacks; and open a controllable in-app browser to intercept navigation, read cookies, inject scripts, and replicate third-party app login flows.
+- **Become part of AstroBox.** Register Deeplinks, add cards to the device details page, or even register a brand-new resource community source.
+
+Combine these capabilities and you can re-implement an entire app client (or even take over someone else's app): complete sign-in inside the in-app browser, fetch data over network APIs, render a full UI with UI Builder, and push new messages to the user's wrist as notifications or Super Island alerts.
+
+For resource creators, plugins can also pair with your resources: the quick app on the band handles display and interaction, while the plugin on the phone or computer handles networking, computation, and sign-in, communicating in real time via Interconnect. Declare the plugin as a bundled install when publishing your resource, and AstroBox will install it automatically alongside your resource.
+
+Plugins are built with WebAssembly—compile once and run across AstroBox on every platform. You can write plugins in Rust, Python, or JavaScript. Plugins run inside a WASI sandbox; required permissions must be declared in the manifest and granted by the user. To get started, read the [Plugin Development Docs](/en/docs/plugin-development/v4).
+
+## A Modern Technical Foundation
+
+AstroBox is powered by Rust and WebAssembly. Its platform-agnostic core uses a highly extensible ECS architecture supporting simultaneous multi-device connections. All five major platforms share the exact same core, meaning your resources go through the exact same installation pipeline on every platform. The core is also specially adapted for WebAssembly, allowing it to run in browsers and even on microcontrollers.
+
+## Open, Transparent Review
+
+AstroBox's review guidelines are completely public, with every rule numbered; all review feedback is posted publicly in GitHub Pull Requests.
+
+Publishing free resources requires no fees whatsoever—quality is the only bar.
+
+## Get Started Now
+
+<Cards>
+  <Card title="Quick Start" href="/en/docs/creator-tools" />
+  <Card title="Resource Standards" href="/en/docs/creator-tools/resource-std/content" />
+  <Card title="Publish Free Resources" href="/en/docs/creator-tools/resource-management/free-resources" />
+  <Card title="Publish Paid Resources" href="/en/docs/creator-tools/resource-management/paid-resources" />
+  <Card title="Plugin Development" href="/en/docs/plugin-development/v4" />
+  <Card title="Upload a Plugin" href="/en/docs/creator-tools/resource-management/plugin-upload" />
+</Cards>
+
+Have questions? Join the [Creator Community](/en/docs/creator-tools/community) and talk with us.

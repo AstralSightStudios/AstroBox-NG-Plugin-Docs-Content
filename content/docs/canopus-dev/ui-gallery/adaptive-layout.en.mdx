@@ -1,0 +1,93 @@
+---
+title: Adaptive Layout and apx
+description: Lay out Aeris UI components based on device safe areas and compute default font sizes with apx.
+---
+
+Read the current device's `Viewport` using `device::display_profile()`. `bounds()` returns the full screen bounds, while `content()` returns the rectangular safe area relative to the page root object. Use the screen bounds for background fills and mounting full-screen pagers. Use the safe area when laying out cards, text, and buttons that must remain fully visible. When you need a full-height list that avoids the horizontal edges of the screen, use `Viewport::scroll_bounds()`. [Device profile source](https://github.com/ClaralightDesign/Aeris-UI/blob/c6e9917/crates/aeris-ui/display-profiles.json)
+
+| Preview Device | Screen Size | Safe Area Size | 4 apx |
+| --- | --- | --- | --- |
+| Xiaomi Smart Band 10 Pro | 336 × 480 | 336 × 480 | 25 px |
+| Xiaomi Smart Band 11 | 212 × 520 | 188 × 392 | 22 px |
+| REDMI Watch 6 | 432 × 514 | 388 × 470 | 27 px |
+
+The native target for REDMI Watch 6 is the `redmi-watch-6` feature, corresponding to firmware `3.100.043`. The screen corner radius is 103 px, and `scroll_bounds()` leaves 6 px on both the left and right sides so that scrollable list cards extend beneath the header without touching the screen edges.
+
+Cards on Smart Band 11 place controls above the text, and Switcher and Action Card use native layouts. REDMI Watch 6 keeps controls on the right, laying out cards with 27 px body text and a minimum row height of 120 px, expanding further when text wraps across multiple lines. Previews for Card Menu and the legacy keyboard scale their fixed layouts proportionally to fit inside the safe area.
+
+## Font Sizes and Card Variables on REDMI Watch 6
+
+REDMI Watch 6's Figma apx mode converts each apx at 6.75 px and rounds to the nearest integer, providing pixel values for integer and half-step increments from 0 to 16 apx. Layouts are still expressed using `Apx` and `TextSize` so that the same page source maintains consistent proportions across all three wearable devices.
+
+| Role | apx | REDMI Watch 6 |
+| --- | --- | --- |
+| Body | 4 | 27 px, line height 5 apx (34 px) |
+| Heading | 4.5 | 30 px |
+| Display | 5 | 34 px |
+| Large Title | 7 | 47 px, line height 8 apx (54 px) |
+| Numeric | 6.5 | 44 px |
+
+The header has a fixed height of 108 px, the clock is fixed at 26 px, and left/right buttons are 76 px, positioned 20 px from the screen edges. Large titles and list card text start 32 px from the left edge of the screen, with an 8 px gap between list cards.
+
+`CardSpacing::for_viewport` provides the four Figma card variables—query them per device when building custom cards:
+
+| Device | Corner Radius | Horizontal Padding | Vertical Padding | Text-to-Control Gap |
+| --- | --- | --- | --- | --- |
+| Xiaomi Smart Band 10 Pro | 32 px | 18 px | 16 px | 12 px |
+| Xiaomi Smart Band 11 | 26 px | 14 px | 12 px | 8 px |
+| REDMI Watch 6 | 36 px | 22 px | 20 px | 12 px |
+
+Do not hardcode list item heights. For Jump Card, Toggle / Single-choice Card, Status Card, and Action Card, obtain the current device's height using `cards::jump_card_height`, `cards::choice_height`, `cards::toggle_height`, `cards::status_card_height`, and `countdown_card::height` respectively before computing the starting position of the next item. The height of Stepped Slider is provided by `SteppedSlider::height()`.
+
+## Comparing Devices in Gallery
+
+The documentation remembers your "Preview Device" selection in the current browser. That choice persists when you switch component pages, open the theme generator, or refresh the page.
+
+In Gallery, you can swipe horizontally to browse the card, button, and feedback showcase pages. Tapping **Inputs** or **Input Controls** on the card showcase page opens the numeric wheel and confirm slider. On Smart Band 11, the inputs page opens the vertical slider dialog via **Open slider**. When comparing across devices, pay attention to how titles shift on scroll, pagination dot positions, and control font sizes. [Gallery source](https://github.com/ClaralightDesign/Aeris-UI/tree/c6e9917/examples/gallery)
+
+Gallery 0.2.1 provides two native install targets: `xiaomi-band-10-pro-3.101.043` and `redmi-watch-6-3.100.043`. Once installed, you can launch it by tapping **Open UI** in the module details of Canopus Manager. To build the REDMI Watch 6 installation package, run `sh examples/gallery/build.sh redmi-watch-6-3.100.043`; the device-side Supervisor must support Canopus SDK `b12b70d3`.
+
+<AerisPreview component="gallery" title="Aeris UI Gallery" />
+
+## Laying Out Controls by Available Width
+
+`layout` can be used independently of device features. `Box::children` wraps content, `Flex::row` and `Flex::column` arrange controls, and `Grid::columns` creates equal-width columns. `Leaf::new` can store the caller's custom control data. Empty containers can be used to draw backplates or reserve space.
+
+```rust title="Lay out settings by available width"
+use aeris_ui::{
+    layout::{Box as LayoutBox, Flex, Grid, Leaf},
+    utilities,
+};
+
+let tags = [
+    Leaf::new("Daily").class(utilities!("w-[120px]")),
+    Leaf::new("Workout").class(utilities!("w-[144px]")),
+];
+let tiles = [Leaf::new("Display"), Leaf::new("Sound")];
+let columns = if content.w >= 300 { 2 } else { 1 };
+let children = [
+    Flex::row(&tags).class(utilities!("w-full flex-wrap gap-2")),
+    Grid::columns(columns, &tiles).class(utilities!("w-full gap-2")),
+];
+let root = LayoutBox::children(&children).class(utilities!("w-full p-3 gap-y-3"));
+```
+
+1. Implement `Measure<T>` for your leaf data, returning the preferred width and the height at a given width.
+2. Call `layout::compute(&root, content, &metrics, &mut scratch)`. Initialize `scratch` with `LayoutSlot::EMPTY`; it must have enough capacity for all nodes in the layout tree. If the layout is mounted inside a scroll container that already applies a safe-area offset, pass a rectangle starting at the container's origin to avoid applying the offset twice.
+3. On the UI thread, call `device::layout::mount` and use callbacks to create each leaf control. Recompute the layout and rebuild the corresponding subtree whenever the safe-area dimensions change.
+
+`utilities!` parses class names at compile time. Spacing increments in steps of 4 device pixels—for example, `p-3` is 12 px, while `p-[18px]` specifies 18 px directly. Grids support 1–8 columns, column spanning, and automatic row heights. [Full settings page example](https://github.com/ClaralightDesign/Aeris-UI/blob/c6e9917/devbox/component-previews/src/layout.rs)
+
+## Expressing Logical Font Sizes with apx
+
+`TextSize` maps font roles to apx values: Body 4 apx, Heading 4.5 apx, Display 5 apx, Large Title 7 apx, and Numeric 6.5 apx. Each device scales and rounds according to its own apx ratio, so the same font role yields different pixel values on different screens.
+
+```rust
+use aeris_ui::{device::display_profile, Apx, TextSize};
+
+let viewport = display_profile().viewport;
+let body_px = TextSize::Body.pixels(viewport);
+let heading_px = viewport.apx(Apx::from_halves(9)); // 4.5 apx
+```
+
+You can explicitly specify a logical font size using `lv::text_apx` or `cards::text_apx`. Components requiring fixed sizes can still use `lv::text_px`. Select any text element in DevBox's "Elements" panel to inspect its apx source, actual rendered pixel size, and standalone line height. [Aeris DevBox](/en/docs/canopus-dev/devbox)

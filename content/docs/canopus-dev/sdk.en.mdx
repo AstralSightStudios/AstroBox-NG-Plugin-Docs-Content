@@ -1,0 +1,42 @@
+---
+title: SDK and Lifecycle
+description: Canopus module entry points, services, and page interfaces
+---
+
+## Registering a Module
+
+The Rust template exports `canopus_module_descriptor`, and `canopus build` wires up the registration entry point during linking—you only need to implement the callbacks in the template. The C template uses `CANOPUS_MODULE_ENTRY(s_descriptor)`. [Rust template](https://github.com/AstralSightStudios/Canopus/tree/main/templates/rust-ui) · [C template](https://github.com/AstralSightStudios/Canopus/tree/main/templates/c-ui)
+
+| Callback | Purpose |
+| --- | --- |
+| `prepare` | Check required services and initialize state. Return a non-zero value if any required service is missing. |
+| `activate` | Start module features, such as registering pages or starting timers. Return `0` on success. |
+| `deactivate` | Stop features, cancel subscriptions, and stop timers. |
+| `stop` | Release handles and memory held by the module. |
+| `query` | Report module status through the status writer. |
+
+Enabling, disabling, or removing a module in the manager does not take effect immediately on the currently running module; changes take effect the next time Canopus starts. For what to do when pages open, go back, or the screen turns off, see [App Lifecycle](/en/docs/canopus-dev/app-lifecycle). [Module ABI header](https://github.com/AstralSightStudios/Canopus/blob/main/sdk/c/canopus_abi.h)
+
+## Services
+
+Device services are obtained from the callback parameter `ctx`. Relative paths in `fs` are rooted at the module's data directory, not the device root directory—this is a common pitfall when reading or writing configuration files. Standard `time` timers may pause when the screen turns off; whether tasks can continue running depends on whether the firmware supports background timers.
+
+Use `kv` to read module settings. For example, if `show_seconds` has not been saved yet, the following snippet returns `true`:
+
+```rust
+fn show_seconds(ctx: &canopus_abi::CanopusContext) -> bool {
+    canopus_runtime::kv::get_bool(ctx, "show_seconds", true)
+}
+```
+
+Write values using `kv::set_bool`; the C API is available under `ctx->kv`.
+
+Each service group has its own version—for example, `fs.rmdir` requires FS group version ≥ 2. Check availability with `canopus_services_has` in C or `canopus_abi::services_has` in Rust. However, the presence of a service group does not guarantee every operation in that group is supported; individual calls may still return `ERR_UNSUPPORTED`, so it is good practice to keep a fallback path at call sites. [Services Specification](https://github.com/AstralSightStudios/Canopus/blob/main/docs/canopus-services-specification.md)
+
+## Manager Pages
+
+`rust-ui` and `c-ui` call `set_entry` inside `activate` to register the **Open UI** entry on the manager's module details page. If you want your module to appear in the wearable's app list, that is a separate path using the Launcher service—do not confuse the two entry points. [Page Interface](https://github.com/AstralSightStudios/Canopus/blob/main/docs/canopus-services-specification.md#212-ctx-ui--语义-ui-树事件与模块页面) · [Launcher Service](https://github.com/AstralSightStudios/Canopus/blob/main/docs/canopus-services-specification.md#213-ctx-launcher--模块自己的启动器入口)
+
+Submit the initial UI tree before `on_open` returns, and perform subsequent updates on the UI task. Buttons handle `ACTIVATE`, and switches handle `VALUE_CHANGED`. Before using scrolling or extended styles, check `capabilities` rather than assuming the target firmware supports them.
+
+When integrating Aeris UI, verify the target device firmware first, and unify the Canopus dependency source and revision across both your module and Aeris UI; otherwise, Cargo may pull in two different copies of the ABI types. [Getting Started with Aeris UI](/en/docs/canopus-dev/ui-gallery/getting-started)

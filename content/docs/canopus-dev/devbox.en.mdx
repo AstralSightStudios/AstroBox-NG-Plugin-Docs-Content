@@ -1,0 +1,202 @@
+---
+title: Aeris DevBox
+description: Preview Canopus apps in the browser, debug devices side by side, and inspect LVGL objects, layers, and rendering performance.
+---
+
+DevBox is the local browser debugger for Aeris UI. Once integrated, it compiles your app's Rust pages, state, and navigation to WebAssembly so you can interact with the UI directly and inspect the current screen's LVGL objects. By default, it previews Xiaomi Smart Band 10 Pro. After configuring multiple devices for your project, you can debug them side by side in the same workbench.
+
+![Aeris DevBox highlighting the "15 秒" button in Qingling Timer, with the LVGL object tree and style panel shown on the right](/assets/images/docs/canopus-dev/devbox.png)
+
+*Hovering over the "15 秒" button on the canvas highlights its bounds in the inspector and displays its 152 × 112 px dimensions, padding, and object properties.*
+
+## What Debugging Steps DevBox Saves
+
+Inspecting UI through the standard Canopus workflow requires building a `.canopus` package for a target firmware, installing it in Mirage or on a real device, and opening the module page from the manager. With DevBox, day-to-day UI and interaction debugging happens right in your local browser.
+
+- **Verify UI changes immediately on save.** Hot reload (enabled by default) attempts to restore the current page, scroll position, and supported widget states after a successful build. After adjusting button spacing, page layouts, or interaction logic, you can click buttons and switch pages right away without repackaging and reinstalling on every change.
+- **Pinpoint exact objects from the screen.** When text is clipped or a button is misplaced, select the element directly on the canvas to inspect its position in the LVGL object tree, dimensions, padding, and computed styles.
+- **Reproduce component issues in isolation.** Open a target component in a standalone scene to skip the navigation flow needed to reach that page and repeatedly test the same layout or interaction.
+- **Let an AI assistant drive the preview and re-verify.** Connected via MCP or the Agent CLI, an AI assistant can wait for the latest build, read logs and the LVGL object tree, reproduce taps, swipes, or back navigation in an isolated browser preview, and verify the updated UI with screenshots. [Connecting an AI Assistant](#connecting-an-ai-assistant)
+- **Export screenshots and screen recordings directly.** Capture the full device screen or a selected region to compare layouts before and after edits. Record full page transitions, gestures, and animations for bug reports or demos. [Screenshots and Screen Recording](#screenshots-and-screen-recording)
+
+Module installation, enabling, and startup can be verified in Mirage, while vibration and system notifications still require testing on a real device. Features involving firmware APIs or AstroBox activation must be verified against the matching firmware and companion environment. [Testing Modules in Mirage](/en/docs/canopus-dev/mirage) · [On-Device Testing](/en/docs/canopus-dev/release#真机测试)
+
+## Running Your Own App
+
+### Installing the Toolchain and Launcher
+
+Prepare Rust, Cargo, Make, Node.js (20.19+ or 22.12+), pnpm, Emscripten 4.0.20, and the LVGL 9.4.0 source code. The example below uses a macOS / Linux shell. [Emscripten SDK Installation](https://emscripten.org/docs/getting_started/downloads.html) · [LVGL v9.4.0](https://github.com/lvgl/lvgl/releases/tag/v9.4.0)
+
+```bash
+rustup target add wasm32-unknown-emscripten
+cd /path/to/emsdk
+./emsdk install 4.0.20
+./emsdk activate 4.0.20
+source ./emsdk_env.sh
+export LVGL_DIR=/path/to/lvgl
+```
+
+`LVGL_DIR` points to the source root directory containing `lvgl.h`. When opening a new terminal, reload `emsdk_env.sh` and set `LVGL_DIR` again. If your toolchain is installed in a custom location, you can also specify the compiler and archiver via `EMCC` and `EMAR`.
+
+Install the launcher from Git. If you already have the Aeris UI source tree, you can also run `cargo install --locked --path crates/cargo-aeris-devbox` in its root directory.
+
+```bash
+cargo install --locked --git https://github.com/ClaralightDesign/Aeris-UI.git cargo-aeris-devbox
+```
+
+The launcher locates Aeris UI from your app's Cargo dependencies and uses the DevBox bundled with that version. Your app itself must also reference a revision that includes DevBox. Both Git dependencies and local path dependencies are supported.
+
+### Registering the Browser Entry Point
+
+Merge the following configuration into your app's `Cargo.toml`. If `[lib]`, `[features]`, or other library types already exist, merge these entries into the existing sections.
+
+```toml title="Cargo.toml"
+[lib]
+crate-type = ["staticlib"]
+
+[features]
+devbox = ["aeris-ui/devbox"]
+```
+
+Register the browser startup function in your library entry point. Replace `browser::start` with your project's function, whose signature is `fn(aeris_ui::devbox::Obj) -> bool`. DevBox passes the LVGL root object on the UI thread, and your app returns `true` after initializing and opening the home page.
+
+```rust title="src/lib.rs"
+#[cfg(all(feature = "devbox", target_os = "emscripten"))]
+mod browser;
+
+#[cfg(all(feature = "devbox", target_os = "emscripten"))]
+aeris_ui::devbox_app!(browser::start);
+```
+
+Share your existing pages, business state, and navigation as much as possible. Keep code and dependencies tied to firmware addresses under device-specific targets, and provide adapters for services like storage and clock in the browser entry point. If you want pressing Esc on the preview canvas to trigger your app's own back flow, export `pub extern "C" fn aeris_devbox_back()` with `#[unsafe(no_mangle)]` under the browser target.
+
+### Configuring and Running
+
+Create `aeris.config.toml` in your app directory with DevBox settings under `[devbox]`. All paths are relative to the config file; the same file can also define [app themes](/en/docs/canopus-dev/ui-gallery/theme). Existing `devbox.json` files continue to work.
+
+```toml title="aeris.config.toml"
+[devbox]
+title = "My Watch App"
+manifest = "Cargo.toml"
+features = ["devbox"]
+devices = ["xiaomi-band-10-pro-3.101.043", "xiaomi-band-11-4.100.155", "redmi-watch"]
+hot_reload = true
+auto_refresh = true
+agent_cli = false
+mcp = false
+source = "src/lib.rs"
+watch = ["assets", "build.rs"]
+```
+
+| Field | Purpose |
+| --- | --- |
+| `title` | App name displayed in the toolbar. |
+| `manifest` | `Cargo.toml` for the app crate. Workspace projects should point to the member manifest containing the `staticlib` target. |
+| `features` | Cargo features to enable for the browser build. |
+| `devices` | Ordered list of device IDs; the first item is the default device. If omitted, only Xiaomi Smart Band 10 Pro is launched. |
+| `source` | Default project file opened in the "Source" panel. |
+| `watch` | Additional assets, build scripts, or directories to watch. Rust sources in the app and local Cargo dependencies are watched automatically. |
+| `icon` | Custom icon path for the browser tab. If omitted, reads `[native_app].icon` from `Canopus.toml`. |
+| `[[devbox.scenes]]` | Standalone test scenes. Each entry specifies a unique `id`, a display `title`, and an optional `source`. |
+
+Run the following command in the app directory and open the URL printed in the terminal. The first build compiles Rust and LVGL; subsequent builds reuse the local cache.
+
+```bash
+cargo aeris-devbox
+```
+
+Use `cargo aeris-devbox configs/watch.toml` to select a different config file, or set `AERIS_DEVBOX_PORT=5180 cargo aeris-devbox` to specify the local port.
+
+To provide standalone test scenes for components, add `[[devbox.scenes]]` to the config and register the entry point with `aeris_ui::devbox_scenes!(browser::render)`.
+
+```toml title="aeris.config.toml"
+[[devbox.scenes]]
+id = "settings"
+title = "Settings"
+source = "src/settings.rs"
+```
+
+The scene function signature is `fn(aeris_ui::devbox::Obj, &str) -> bool`, where the second parameter is the scene ID. IDs must start with a lowercase letter or digit and may contain lowercase letters, digits, hyphens, and underscores, up to 127 characters. When using a scenes entry point, register only that single mount macro for the preview target.
+
+## Debugging the UI
+
+### Comparing Different Devices
+
+Select a device screen or its name in the toolbar to switch the active inspection target. Each device maintains its own preview state, scenes, and local storage. Apps query the current screen and safe area via `aeris_ui::device::display_profile().viewport`. [Device Dimensions and apx](/en/docs/canopus-dev/ui-gallery/adaptive-layout)
+
+In addition to the two Smart Bands above, `devices` supports `redmi-watch` (REDMI Watch 6, 432 × 514, 103 px corner radius). Running `cargo aeris-devbox --demo` in the Aeris UI repo root lets you compare the same Gallery across all three devices directly. Omitting `devices` shows only Xiaomi Smart Band 10 Pro by default.
+
+### Zoom, Pan, and Rulers
+
+At 100%, the Smart Band 10 Pro screen renders at **168 × 240 CSS pixels**, with the device bezel scaling proportionally. The zoom menu accepts values down to 0.1%, and trackpad pinch supports continuous zooming. Two-finger scrolling pans the view; you can also drag empty space in the preview area, or hold Space or the middle mouse button to drag from over the screen. Rulers, element coordinates, and screenshot exports use device pixels.
+
+| Shortcut | Action |
+| --- | --- |
+| ⌘/Ctrl + `+` or `-` | Zoom canvas in or out |
+| ⌘/Ctrl + `0` | Reset zoom to 100% and center |
+| ⌘/Ctrl + `R` | Show or hide rulers |
+| ⌘/Ctrl + `I` | Show or hide the inspector panel |
+| ⌘/Ctrl + `E` | Open or close Settings |
+| ⌘/Ctrl + `S` | Open or close Screenshots & Recording |
+
+⌘ applies on macOS and Ctrl on other platforms. Shortcuts for rulers, the inspector panel, settings, and screenshots apply in the DevBox shell. If focus is inside the app screen, click an empty area outside the canvas first.
+
+### Inspecting Objects and Build Logs
+
+- **Elements** supports searching the object tree. Selecting an object on the canvas lets you inspect its styles, layout, event callback count, and attributes.
+- **Console** aggregates build logs and app runtime logs. When a build error notification appears, click "View Details" to jump to the console, or click "Copy Prompt" to copy the error context.
+- **Source** (in versions with file tree support) lets you browse the app crate directory corresponding to `manifest`. Expand folders to open multiple files, switch between tabs on the right, and close them. The source viewer includes line numbers and syntax highlighting for common languages. Scenes can specify their default file via `source`.
+- **Assets** provides asset browsing, theme generation, and glyph tools; see [Assets Panel](#assets-panel). **Performance** shows recent frame intervals and preview WASM memory, and can record up to 60 seconds to inspect individual draw durations and Canvas commits. Samples come from the browser preview.
+- **Layers** displays visible objects in draw order. Drag the 3D preview or use arrow keys to rotate, and click an outline to locate the element in the list. DevBox highlights backdrop blur used by dialogs and result overlays.
+- Both **Elements** and the canvas selection tooltip display text `apx` source values, actual rendered font size, weight, color, and line height. On Smart Band 11, titles that shrink on scroll update their font size in real time.
+
+### Saving, Building, and Hot Reload
+
+`hot_reload` and `auto_refresh` are enabled by default. After a successful build, DevBox starts the new version in the background and replays the current session's interactions, swapping in once the page, scroll position, and supported widget states are restored. If building or restoration fails, you can continue using the previous version; when restoration fails, you can also choose "Start New Version from Home". The app's local storage persists across hot reloads.
+
+Disabling `auto_refresh` lets you trigger hot reloads manually. Disabling `hot_reload` still builds on save, and clicking "Reload" opens the new version from the home page. Temporary toggles inside toolbar "Settings" apply for the lifetime of the current server run and revert to project config on restart.
+
+"Reload All Devices" in the toolbar reloads all previews using the latest successful build. "Rebuild All Devices" compiles the shared WASM once and updates all devices upon success; when hot reload is enabled, each device preserves its own page and interaction state. "Reload" and "Rebuild" inside Settings apply only to the current device.
+
+Both "Rebuild" and "Clean Build Cache" submit a build. Cleaning removes only the current project's DevBox Cargo and LVGL build caches, and you can continue using the existing preview while it runs.
+
+### Assets Panel
+
+The "Assets" view has three tabs:
+
+- **Asset Browser** lists project files, built-in Aeris UI assets, and bitmaps registered on the current screen in a thumbnail grid. Selecting an item shows its preview, dimensions, byte size, and reference locations. Pick or drag in images, LVGL v9 ARGB8888 `.bin` files, and Aeris `.bin.lz4` files to resize, preview fit/center-crop/stretch results, and export as PNG, `.bin`, or `.bin.lz4`.
+- **Theme Generator** edits the nine color tokens and glass/flat button appearances. The color picker uses the page background as its contrast reference (switching to primary text when editing the background); curves and dot grids mark AA and AAA contrast targets. Clicking "Apply to Project" writes changes back to `aeris.config.toml` and rebuilds; you can also test, copy, or download theme configs in an isolated preview. [Theme Configuration](/en/docs/canopus-dev/ui-gallery/theme)
+- **Glyph Tool** inspects glyphs and metrics of existing Aeris A8 `.font` files, or rasterizes TTF/OTF fonts into `.font` using built-in character sets and font sizes. Ensure the character set and glyph order used at runtime match your export settings.
+
+### Connecting an AI Assistant
+
+Use a Cargo launcher and Aeris UI revision that support Agent integration. Install headless Chromium from your app directory, then start DevBox.
+
+```bash
+cargo aeris-devbox agent install-browser
+cargo aeris-devbox
+```
+
+Open "Settings" in the preview toolbar and enable the option you need. Both options are off by default; when enabled, they share an isolated headless browser preview separate from the main workbench canvas.
+
+- **Connect via MCP.** Click "Copy MCP Config" and paste the URL and `Authorization` header into an MCP client that supports Streamable HTTP and custom headers.
+- **Connect via Agent CLI.** Click "Copy Session Path". Both you and your AI assistant can run `cargo aeris-devbox agent <command> --session <session-path>` to control the preview. Run `cargo aeris-devbox agent --help` to see available commands.
+
+Taking Qingling Timer as an example, you can instruct the assistant to wait for the build to complete, read the LVGL object tree, locate and tap "15 秒", and take a screenshot to verify whether the countdown started. After making a fix, have the assistant repeat the same steps on the new build. When troubleshooting compiler errors on their own, you can also click "Copy Prompt" in the build error banner and paste the error context directly to your assistant.
+
+### Screenshots and Screen Recording
+
+Click "Screenshots & Recording" in the toolbar and choose Full Screen or Region mode. Full Screen captures the entire device preview. Region mode lets you drag a selection box on the device screen (press Esc to cancel). "Settings → Screenshot" exports a full PNG directly. Versions with image format selection allow exporting PNG, WebP, or JPG from the screenshot menu.
+
+Before recording, select MP4, WebP, or GIF, set the frame rate preset, and choose whether to include the mouse cursor. Click the timer pill in the toolbar to stop and export. The MP4 preset exports MP4 or WebM depending on browser encoding support; actual capture frame rates for WebP and GIF may be lower than the selected preset.
+
+## Troubleshooting
+
+| Symptom | Resolution |
+| --- | --- |
+| `cargo aeris-devbox` not found | Install the launcher and ensure Cargo's binary directory is in `PATH`. |
+| Cannot open `aeris.config.toml` | Run from the app directory or pass the config file path as an argument. |
+| Error saying current Aeris UI revision lacks DevBox | Check which Aeris UI version your app actually resolves to, and verify `aeris-ui/devbox` is enabled for the browser build. |
+| LVGL or `emcc` not found | Check that `LVGL_DIR/lvgl.h` exists and run `emcc --version` in your current terminal. |
+| Screen does not update after editing assets | Add the asset paths to `watch`, verify "Auto-refresh on save" is enabled, and check build output in the Console. |
+| Files missing from the file tree | Confirm the files reside inside the app crate directory corresponding to `manifest`. The file tree skips hidden directories, dependencies, build artifacts, and symlinks. |
