@@ -34,9 +34,9 @@ canopus doctor
 
 `canopus sdk status` 显示当前使用的 SDK。已有源码时可以设置 `CANOPUS_ROOT`，用下载版时可以运行 `canopus sdk update` 更新 SDK。[CLI 命令参考](https://github.com/AstralSightStudios/Canopus/blob/main/docs/cli.md)
 
-## 小米手环 11
+## 小米手环 9 / 9 Pro / 10 / 11 与 REDMI Watch 6
 
-小米手环 11 可以加载 `portable` 模块，创建工程时省略 `--target`。
+小米手环 9 / 9 Pro / 10 / 11 与 REDMI Watch 6 均使用分段加载器，可以直接加载 `portable` 模块，创建工程时省略 `--target`（具体支持的固件版本见[安装说明](/docs/usage/canopus/install)）。
 
 ```bash
 canopus new hello_canopus --lang rust --ui

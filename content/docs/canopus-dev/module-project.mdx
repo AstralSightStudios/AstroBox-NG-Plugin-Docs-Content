@@ -7,8 +7,8 @@ description: Canopus.toml、固件 target 和资源文件
 
 在创建工程之前，建议你先想清楚模块要跑在哪类设备上，这两个类型不是随便选的：
 
-- `portable` 只调用 Supervisor 服务。你编译一次，打包时会为各个兼容 target 生成安装回执，小米手环 11 可以直接加载这种模块。
-- `target` 按设备和固件分别编译。小米手环 10 Pro 只能走这条路，创建工程时得把 `--target` 带上。
+- `portable` 只调用 Supervisor 服务。你编译一次，打包时会为各个兼容 target 生成安装回执，小米手环 9 / 9 Pro / 10 / 11 与 REDMI Watch 6 可以直接加载这种模块。
+- `target` 按设备和固件分别编译。小米手环 10 Pro（`3.101.036`、`3.101.043`）只能走这条路，创建工程时得把 `--target` 带上。
 
 `canopus target list --active` 列的是 SDK 里的构建目标，`canopus target info <target-id>` 能查到它对应的设备和固件。但 SDK 包含这个 Target 不代表真机能装，以[管理器安装说明](/docs/usage/canopus/install)为准。
 
