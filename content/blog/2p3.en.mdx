@@ -1,0 +1,228 @@
+---
+title: "AstroBox 2.3 Changelog"
+description: "BOUNDLESS TOGETHER: New community formats (Events / Articles / Notes), built-in CreatorConsole, Resource Encryption V2, Web-based Plugin API Level 5, and global upgrades"
+date: "2026-12-31"
+author: "AstroBox"
+tags: ["Release Notes"]
+cover: "/assets/images/blog/2p3/cover.webp"
+---
+
+Hey everyone! Long time no see~ As 2026 comes to a close, we wish you all a Happy New Year in advance!
+
+Across past major releases, we have continuously refined visible pages, introduced new module capabilities, and explored ways to make your daily experience smoother. Along the way, we also saw that the AstroBox community has deeper potential and stronger creator vitality than ever before—with plenty of community-facing, creator-focused, and user-centered improvements worth unlocking.
+
+In version 2.3, we put the community front and center, rolling out a wave of new features alongside broad polish across the app. Let's walk through what's new!
+
+---
+
+## Performance & Motion Polish
+
+In version 2.2, we completed a thorough performance overhaul, and we aren't stopping there. Version 2.3 pushes in-app fluidity even further by hunting down micro-stutters, refining animation handoffs, and tightening motion details across the board.
+
+- For resource detail cards, we further improved rapid open/close fluidity and introduced parallel animations:
+
+  <DocVideo src="/assets/images/blog/2p3/anim-resource-card.mp4" alt="Parallel open and close animation for resource detail cards" width={320} height={694} />
+
+- Enabling and disabling plugins now features smooth animations with full parallel and interruptible transitions:
+
+  <DocVideo src="/assets/images/blog/2p3/anim-plugin-toggle.mp4" alt="Parallel and interruptible animation when toggling plugins" width={320} height={694} />
+
+- Top-bar action buttons no longer pop in or vanish abruptly—they transition smoothly instead:
+
+  <DocVideo src="/assets/images/blog/2p3/anim-topbar-buttons.mp4" alt="Smooth transition for top-bar action buttons" width={600} height={100} />
+
+- On iOS, page enter/exit transitions now align more closely with native conventions, and swipe-back gestures can start from the center of the screen:
+
+  <DocVideo src="/assets/images/blog/2p3/anim-ios-swipe-back.mp4" alt="iOS page transitions and center-screen swipe back" width={320} height={694} />
+
+- Page corners now adapt to your device's actual screen corner radius—including the sharp outer-display corners of iPhone Duo:
+
+  <DocVideo src="/assets/images/blog/2p3/anim-corner-radius.mp4" alt="Page corners matching physical device display corner radius" width={360} height={324} />
+
+- Switching between navigation bar tabs is noticeably faster:
+
+  <DocVideo src="/assets/images/blog/2p3/anim-nav-switch.mp4" alt="Rapid switching across navigation bar tabs" width={320} height={694} />
+
+- Minor frame drops when entering and leaving complex pages have been eliminated wherever possible:
+
+  <DocVideo src="/assets/images/blog/2p3/anim-complex-page.mp4" alt="Improved fluidity when entering and exiting complex pages" width={320} height={694} />
+
+> We also tuned predictive back animations for Xiaomi HyperOS (which was needed because Xiaomi got the multiplier wrong—if you patch it back with a system module, it will become wrong again).
+
+---
+
+## Community Updates
+
+As a resource-focused community, AstroBox previously offered only a narrow set of content types: resources, a handful of static Markdown posts, and resource comments as the sole UGC format.
+
+To make the feed richer and more alive, version 2.3 introduces three brand-new content formats: **Events**, **Articles**, and **Notes**—all designed around resources at their core.
+
+### Events
+
+First up: **Events**—if you browse the App Store often, you already know the idea.
+
+Many creators want to run campaigns for their resources, such as announcing major updates or seasonal discounts. Without a dedicated format, creators ended up squeezing promotions into descriptions, comment sections, or even usernames:
+
+![Creators previously had to announce promotions inside usernames](/assets/images/blog/2p3/community-event-old-username.webp)
+
+That put promotional text where it didn't belong (nobody reading a description wants a sale banner in the way) and couldn't surface updates prominently to interested users.
+
+With Events, creators can publish multiple dedicated events per resource, complete with custom covers, titles, and full details:
+
+![Create a new resource Event in CreatorConsole](/assets/images/blog/2p3/community-event-create.webp)
+
+Published Events enter our recommendation pool and appear in the home feed for relevant audiences. Tapping an Event opens its full story with a direct link to the associated resource.
+
+### Notes
+
+Next is **Notes**. Unlike Events (published by resource creators), anyone can publish Notes—think of them as rich, image-enabled, long-form reviews for a resource.
+
+By combining photo attachments with a minimum length threshold, Notes encourage deeper, higher-signal reviews that help others see what a resource is truly like. If a creator loves a Note, they can mark it as a **Featured Note**, promoting it into the home feed recommendation pool:
+
+![Community Notes displayed on the home feed](/assets/images/blog/2p3/community-notes.webp)
+
+Notes serve as a resource discovery mechanism grounded in real user experience.
+
+### Articles
+
+Finally, **Articles**. Unlike Events and Notes, which tie to a single resource, Articles stand on their own across the entire AstroBox ecosystem. Share watchface setups, review an entire series of works, or write technical deep-dives for fellow creators.
+
+Articles support richer media than ever before: images, inline animated emojis, short videos, and embedded links to multiple resources or plugins that open straight to their detail pages:
+
+![Articles editor toolbar supporting images, emojis, videos, and resources/plugins](/assets/images/blog/2p3/community-article-editor.webp)
+
+Anyone can publish Articles and comment on them, and Articles are personalized in the home feed based on reader interests. Every Article requires a cover, and our editors regularly feature standout Articles with high-quality content and covers to give them extra reach.
+
+### Organizations
+
+Beyond the three new content formats, version 2.3 introduces **Organizations**. Resources no longer have to be published under an individual account—they can be bound to a multi-member Organization and showcased under its identity. User profiles also display all Organizations they belong to as badges.
+
+In CreatorConsole, CreatorPro subscribers can create Organizations, invite members, and assign Team Seats. Members with a Team Seat can view AstroBox analytics across all Organization resources, publish Events, and curate Featured Notes.
+
+### New Resource Types
+
+We are also introducing two new resource types:
+
+1. **Series**: Bundles multiple resources of different types under one listing. A Series does not host a file itself—instead it references existing resources in the community catalog (including hidden ones). Series can link to a single Afdian purchase URL (bundle supported) so one purchase unlocks every referenced item. Users can open "Select Model" to browse compatible items and batch-add them to the install queue:
+
+   ![Batch selecting and installing items from a Series resource](/assets/images/blog/2p3/community-series-install.webp)
+
+2. **Other**: Hands installation completely over to a plugin outside AstroBox's built-in installers. You can upload any file type and delegate installation to a plugin from the AstroBox Plugin Market. As long as a plugin implements the handler, it can install virtually anything—from Chaos and Chem modules to brand-new formats we haven't even built yet.
+
+---
+
+## Creator Services
+
+### Built-in CreatorConsole
+
+CreatorConsole has always been the primary portal for publishing to AstroBox, yet treating it purely as a local-first standalone app no longer scales as our user base and feature set grow. TestFlight review cycles left iOS users behind on updates, and quick fixes forced desktop users to grab CI builds manually from GitHub Actions.
+
+To solve this, we now deploy CreatorConsole's frontend live online, implement its required IPC commands directly inside AstroBox, and surface it right inside the quick menu:
+
+![Built-in CreatorConsole entry inside AstroBox Quick Space](/assets/images/blog/2p3/creator-console-entry.webp)
+
+In short, CreatorConsole is now built into AstroBox and stays continuously up to date—while the standalone app remains available if you prefer it.
+
+### Resource Encryption V2
+
+This release also introduces **Resource Encryption V2**, a stronger package encryption scheme built on post-quantum cryptography and protected by virtualization obfuscation. Creators can enable it when uploading or updating resource packages:
+
+![Selecting Resource Encryption V2 when uploading or updating packages](/assets/images/blog/2p3/creator-encryption-v2.webp)
+
+> **Note**: Universal extraction methods still exist against any Vela resource encryption today. Stronger encryption significantly raises the bar and lowers extraction risk, though it cannot guarantee absolute immunity.
+
+### Content Boost
+
+To complement the revamped home feed and new content formats, creators can now self-serve **Content Boost** directly instead of contacting community moderators.
+
+Content Boost supports Resources, Events, and Articles across multiple tiers, delivering personalized promotion into users' home feeds at your chosen intensity:
+
+![Enabling Content Boost and selecting promotion tiers](/assets/images/blog/2p3/creator-content-boost.webp)
+
+---
+
+## Plugin System
+
+### All-New Web UI (API Level 5)
+
+We know AstroBox's previous plugin UI layers held creators back: API Level 1's JSON UI was a design dead-end, and the declarative UI in v2–v4 still felt awkward for event binding and dynamic interfaces.
+
+With **API Level 5** in version 2.3, we are removing those guardrails and rebuilding plugin UIs completely around the **Web stack**—rendering web pages paired with built-in IPC bridges. Use React, Vue, vanilla HTML/CSS, or any external library you like; the creative freedom is yours.
+
+To showcase what Web-based plugin UIs can do, creator **蜃晞芒** built a brand-new plugin for *Arknights on Band*:
+
+![Arknights on Band new plugin UI - Onboarding Guide](/assets/images/blog/2p3/plugin-ui-arknights-guide.webp)
+
+![Arknights on Band new plugin UI - Resource Pack Manager](/assets/images/blog/2p3/plugin-ui-arknights-packs.webp)
+
+![Arknights on Band new plugin UI - Gallery Browser](/assets/images/blog/2p3/plugin-ui-arknights-gallery.webp)
+
+We also provide customizable built-in Nav and Router primitives for Web plugin UIs—allowing plugin routes to integrate cleanly with system-level predictive back navigation.
+
+### Better JS / Python Plugin Runtime
+
+API Level 4 brought official JavaScript and Python plugin support, but bundling a ~15 MB interpreter inside every plugin badly hurt download sizes, startup speed, and memory usage.
+
+Starting with API Level 5, AstroBox ships built-in **QuickJS-NG** and **CPython** runtimes that plugins can declare in their manifest—making JS and Python plugins dramatically lighter and faster to load.
+
+Additional new APIs and stability fixes (including CanopusConnect reliability improvements) are covered in the documentation.
+
+---
+
+## Globalization
+
+According to Microsoft Clarity, over **3.5 million** users have used AstroBox to date. Many international users love trying AstroBox, yet even with app i18n, language barriers across resources/community content and payment friction remained major hurdles. Version 2.3 addresses this head-on:
+
+### Resource Metadata i18n
+
+Provide per-language metadata for resources—including titles, descriptions, icons, covers, and previews—directly in CreatorConsole:
+
+![Editing multilingual resource metadata in CreatorConsole](/assets/images/blog/2p3/i18n-resource-metadata.webp)
+
+### Plugin Metadata i18n
+
+Provide localized titles and descriptions for plugins, and query AstroBox's active locale via plugin APIs to localize your plugin UI accordingly.
+
+### New International Payment Platform: DodoPayments
+
+Version 2.3 officially adds **DodoPayments** alongside Afdian. DodoPayments supports nearly every global currency along with Visa, MasterCard, Apple Pay, and Google Pay.
+
+AstroBox can route users to currency-specific checkout links with tailored regional pricing. You can configure it in CreatorConsole today, with full docs arriving soon:
+
+![DodoPayments checkout and webhook configuration in CreatorConsole](/assets/images/blog/2p3/i18n-dodopayments-config.webp)
+
+![DodoPayments product mapping and per-currency Product ID setup](/assets/images/blog/2p3/i18n-dodopayments-mapping.webp)
+
+### More International Regions for Xiaomi Account Login
+
+Importing devices via Xiaomi Account login now supports more international regions and lets you choose the server region manually:
+
+![Selecting server region when signing in with a Xiaomi Account](/assets/images/blog/2p3/i18n-xiaomi-region.webp)
+
+---
+
+## Quality-of-Life Improvements
+
+1. Added experimental support for OPPO Watch S
+2. Fixed multiple issues that could cause crashes on Android
+3. Resolved the Linux kernel 5.7+ requirement for essential features on Android
+4. Continued frontend performance tuning and system-specific optimizations
+5. Significantly improved file transfer experience on Android
+6. Significantly improved device connection experience on iOS
+7. Added the new pull-down Quick Space menu on the home page (previously rolled out to 500 users in 2.2.7)
+8. Added an in-app Ticket system for direct communication with the AstroBox team
+9. Added content blocking for specific resources, creators, keywords, download counts, and ratings
+10. Integrated native macOS Dynamic Island / ActivityKit live installation progress (a treat for PROLED users)
+11. Added automatic price display for resources using AstroBox's paid unlock flow
+12. Creator profile resource lists can now be sorted by downloads, views, and rating
+13. Creators can generate universal multi-SKU CDKs that automatically activate for the user's connected device SKU
+14. Improved UX and guidance for Canopus and module installation
+15. Added an active downloading indicator to resource download buttons
+16. Added a compatibility check screen on launch for unsupported Android environments
+17. Added an explicit cover-blur flag for NSFW resources
+
+---
+
+That wraps up the highlights of AstroBox 2.3! If you run into any issues, feel free to reach out via **Me → Support Tickets** inside AstroBox. We will keep iterating, refining, and growing with you in the new year—building a thriving wearable toolbox community that is truly **BOUNDLESS TOGETHER**.
+
+Happy New Year!
